@@ -42,6 +42,30 @@ function putTimeOnDay(day: Date, time: string | undefined) {
   return new Date(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), hours, minutes);
 }
 
+// The office rules for the check in time (clock of this computer):
+// after 09:30 the employee is late, after 12:00 it is only a half day.
+const LATE_AFTER_HOUR = 9;
+const LATE_AFTER_MINUTE = 30;
+const HALF_DAY_AFTER_HOUR = 12;
+
+// Looks at the check in moment and tells if the day is late or a half day.
+function readCheckInRule(checkIn: Date) {
+  const minutesOfDay = checkIn.getHours() * 60 + checkIn.getMinutes();
+  const lateLimit = LATE_AFTER_HOUR * 60 + LATE_AFTER_MINUTE;
+  const halfDayLimit = HALF_DAY_AFTER_HOUR * 60;
+
+  // After 12:00 the day is a half day. We do not call it late as well,
+  // because "half day" already says the person came very late.
+  if (minutesOfDay > halfDayLimit) {
+    return { status: "half_day" as const, isLate: false };
+  }
+  // Between 09:30 and 12:00 the person is present, but late.
+  if (minutesOfDay > lateLimit) {
+    return { status: "present" as const, isLate: true };
+  }
+  return { status: "present" as const, isLate: false };
+}
+
 // ---------------------------------------------------------------------------
 // Routes
 // ---------------------------------------------------------------------------
@@ -101,11 +125,13 @@ export async function checkIn(actor: ServiceActor) {
     };
   }
   const now = new Date();
+  const rule = readCheckInRule(now);
   // The HR may have already made the row (for example marked "absent"),
   // so we fill that same row instead of making a second one.
   if (existingAttendance) {
     existingAttendance.checkIn = now;
-    existingAttendance.status = "present";
+    existingAttendance.status = rule.status;
+    existingAttendance.isLate = rule.isLate;
     await repository.saveAttendance(existingAttendance);
     return {
       status: "success",
@@ -113,7 +139,7 @@ export async function checkIn(actor: ServiceActor) {
       data: existingAttendance,
     };
   }
-  const attendance = await repository.insertAttendance(organizationId, me, today, now);
+  const attendance = await repository.insertAttendance(organizationId, me, today, now, rule.status, rule.isLate);
   return {
     status: "success",
     message: "Checked in",
@@ -289,6 +315,16 @@ export async function markAttendance(actor: ServiceActor, input: MarkAttendanceI
       message: "This employee is on an approved leave on this day, so it can only be saved as 'On leave'. Write a check in time if the person did come to work.",
     };
   }
+  // When the HR saves a "present" day with a check in time, the same office
+  // rule is used: after 09:30 it is late, after 12:00 it is a half day.
+  // Any other status the HR chose by hand is kept as it is.
+  let status = input.status;
+  let isLate = false;
+  if (input.status === "present" && checkIn) {
+    const rule = readCheckInRule(checkIn);
+    status = rule.status;
+    isLate = rule.isLate;
+  }
   const values = {
     organization: organizationId,
     employee: employee._id,
@@ -297,7 +333,8 @@ export async function markAttendance(actor: ServiceActor, input: MarkAttendanceI
     checkIn: checkIn,
     checkOut: checkOut,
     workedHours: countWorkedHours(checkIn, checkOut),
-    status: input.status,
+    status: status,
+    isLate: isLate,
     remarks: input.remarks || "",
   };
   // upsert means "change the row if it is there, otherwise make it".

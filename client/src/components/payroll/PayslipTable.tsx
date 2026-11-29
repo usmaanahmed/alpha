@@ -1,0 +1,281 @@
+import { useState } from "react";
+import {
+  useReactTable,
+  getCoreRowModel,
+  getSortedRowModel,
+  getFilteredRowModel,
+  getPaginationRowModel,
+} from "@tanstack/react-table";
+import type {
+  ColumnDef,
+  SortingState,
+  ColumnFiltersState,
+  VisibilityState,
+} from "@tanstack/react-table";
+import { ReceiptText } from "lucide-react";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { DataTableShell } from "@/components/table/DataTableShell";
+import { DataTableToolbar } from "@/components/table/DataTableToolbar";
+import { DataTableViewOptions } from "@/components/table/DataTableViewOptions";
+import { DataTablePagination } from "@/components/table/DataTablePagination";
+import { DataTableColumnHeader } from "@/components/table/DataTableColumnHeader";
+import { DataTableRowActions } from "@/components/table/DataTableRowActions";
+import { isOneOf, countValues } from "@/components/table/facets";
+import { EmployeeAvatar } from "@/components/common/EmployeeAvatar";
+import { PayslipStatusBadge } from "@/components/payroll/PayslipStatusBadge";
+import { formatMoney } from "@/types/salary.types";
+import { PAYSLIP_STATUS_OPTIONS } from "@/types/payroll.types";
+import type { Payslip } from "@/types/payroll.types";
+
+// An amount lined up on the right, so a column of money reads at a glance.
+function Money(props: { amount: number; className?: string }) {
+  return (
+    <span className={"block text-right tabular-nums " + (props.className || "")}>
+      {formatMoney(props.amount)}
+    </span>
+  );
+}
+
+// The allowed actions come from the permissions of the logged in person.
+// The server checks the same permissions again.
+interface PayslipTableProps {
+  data: Payslip[];
+  isLoading: boolean;
+  isFetching?: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
+  onView: (payslip: Payslip) => void;
+  onEdit: (payslip: Payslip) => void;
+  onMarkPaid: (payslip: Payslip) => void;
+  onDelete: (payslip: Payslip) => void;
+}
+
+export function PayslipTable(props: PayslipTableProps) {
+  const [sorting, setSorting] = useState<SortingState>([]);
+  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
+  const [searchText, setSearchText] = useState("");
+
+  const columns: ColumnDef<Payslip>[] = [
+    {
+      id: "employee",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Employee" />
+      ),
+      accessorFn: (payslip) => payslip.employee?.name || "",
+      cell: ({ row }) => (
+        <div className="max-w-64">
+          <EmployeeAvatar
+            name={row.original.employee?.name || "Employee removed"}
+            photo={row.original.employee?.photo || ""}
+            subtitle={row.original.employee?.designation || ""}
+          />
+        </div>
+      ),
+    },
+    {
+      accessorKey: "grossSalary",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Gross" />
+      ),
+      size: 120,
+      cell: ({ row }) => <Money amount={row.original.grossSalary} />,
+    },
+    {
+      id: "extras",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Medical + Eid" />
+      ),
+      // Paid on top of the gross salary.
+      accessorFn: (payslip) => payslip.medical + payslip.eidBonus,
+      size: 130,
+      cell: ({ row }) => (
+        <Money amount={row.original.medical + row.original.eidBonus} />
+      ),
+    },
+    {
+      accessorKey: "lateDays",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Late" />
+      ),
+      size: 110,
+      cell: ({ row }) => {
+        const payslip = row.original;
+
+        return (
+          <div className="text-right text-sm tabular-nums">
+            <p>{payslip.lateDays} days</p>
+            <p className="text-xs text-muted-foreground">
+              {payslip.lateDayOffs > 0
+                ? "- " + payslip.lateDayOffs + " day off"
+                : "no cut"}
+            </p>
+          </div>
+        );
+      },
+    },
+    {
+      accessorKey: "halfDays",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Half days" />
+      ),
+      size: 120,
+      cell: ({ row }) => {
+        const payslip = row.original;
+        let note = "none";
+
+        if (payslip.halfDays > 0) {
+          note = payslip.leaveDaysTaken + " from leave";
+
+          if (payslip.unpaidHalfDayDays > 0) {
+            note = note + ", " + payslip.unpaidHalfDayDays + " unpaid";
+          }
+        }
+
+        return (
+          <div className="text-right text-sm tabular-nums">
+            <p>{payslip.halfDays}</p>
+            <p className="text-xs text-muted-foreground">{note}</p>
+          </div>
+        );
+      },
+    },
+    {
+      accessorKey: "totalDeductions",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Deductions" />
+      ),
+      size: 120,
+      cell: ({ row }) => (
+        <Money amount={row.original.totalDeductions} className="text-destructive" />
+      ),
+    },
+    {
+      accessorKey: "netSalary",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Net" />
+      ),
+      size: 120,
+      cell: ({ row }) => (
+        <Money amount={row.original.netSalary} className="font-semibold" />
+      ),
+    },
+    {
+      accessorKey: "status",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Status" />
+      ),
+      filterFn: isOneOf,
+      size: 90,
+      cell: ({ row }) => <PayslipStatusBadge status={row.original.status} />,
+    },
+    {
+      id: "actions",
+      header: "",
+      enableHiding: false,
+      size: 48,
+      cell: ({ row }) => {
+        const isDraft = row.original.status === "draft";
+
+        return (
+          <DataTableRowActions>
+            <DropdownMenuItem onClick={() => props.onView(row.original)}>
+              View payslip
+            </DropdownMenuItem>
+            {props.canEdit && isDraft ? (
+              <DropdownMenuItem onClick={() => props.onEdit(row.original)}>
+                Edit deductions
+              </DropdownMenuItem>
+            ) : null}
+            {props.canEdit && isDraft ? (
+              <DropdownMenuItem onClick={() => props.onMarkPaid(row.original)}>
+                Mark as paid
+              </DropdownMenuItem>
+            ) : null}
+            {props.canDelete && isDraft ? (
+              <DropdownMenuItem
+                variant="destructive"
+                onClick={() => props.onDelete(row.original)}
+              >
+                Delete
+              </DropdownMenuItem>
+            ) : null}
+          </DataTableRowActions>
+        );
+      },
+    },
+  ];
+
+  const table = useReactTable({
+    data: props.data,
+    columns: columns,
+    state: {
+      sorting: sorting,
+      columnFilters: columnFilters,
+      columnVisibility: columnVisibility,
+      globalFilter: searchText,
+    },
+    onSortingChange: setSorting,
+    onColumnFiltersChange: setColumnFilters,
+    onColumnVisibilityChange: setColumnVisibility,
+    onGlobalFilterChange: setSearchText,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    getFilteredRowModel: getFilteredRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+    initialState: {
+      pagination: { pageSize: 25 },
+    },
+  });
+
+  function ticked(columnId: string) {
+    return (table.getColumn(columnId)?.getFilterValue() as string[]) || [];
+  }
+
+  function setTicked(columnId: string, next: string[]) {
+    table
+      .getColumn(columnId)
+      ?.setFilterValue(next.length === 0 ? undefined : next);
+  }
+
+  const isFiltered = columnFilters.length > 0 || searchText !== "";
+
+  return (
+    <div className="flex flex-col gap-3">
+      <DataTableToolbar
+        searchValue={searchText}
+        onSearchChange={setSearchText}
+        searchPlaceholder="Search employee name..."
+        isFiltered={isFiltered}
+        onReset={() => {
+          setColumnFilters([]);
+          setSearchText("");
+        }}
+        shownCount={table.getFilteredRowModel().rows.length}
+        totalCount={props.data.length}
+        filterGroups={[
+          {
+            id: "status",
+            title: "Status",
+            options: PAYSLIP_STATUS_OPTIONS,
+            counts: countValues(props.data, (payslip) => payslip.status),
+            selected: ticked("status"),
+            onChange: (next) => setTicked("status", next),
+          },
+        ]}
+        right={<DataTableViewOptions table={table} />}
+      />
+
+      <DataTableShell
+        table={table}
+        isLoading={props.isLoading}
+        isFetching={props.isFetching}
+        emptyIcon={<ReceiptText className="h-5 w-5" />}
+        emptyTitle="No payslip for this month"
+        emptyDescription="Press 'Generate payroll' to make the payslips of this month."
+      />
+
+      <DataTablePagination table={table} />
+    </div>
+  );
+}

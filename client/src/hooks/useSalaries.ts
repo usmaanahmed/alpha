@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import {
   getSalariesRequest,
   getSalaryRequest,
+  getSalarySettingsRequest,
   createSalaryRequest,
   updateSalaryRequest,
   deleteSalaryRequest,
@@ -25,6 +26,15 @@ export function useSalaries(options: SalaryListOptions = {}, enabled = true) {
     // read the list again instead of showing the old answer.
     queryKey: ["salaries", options],
     queryFn: () => getSalariesRequest(options),
+    enabled: enabled,
+  });
+}
+
+// The allowance percentages, for the live preview of the salary form.
+export function useSalarySettings(enabled: boolean) {
+  return useQuery({
+    queryKey: ["payrollSettings", "salary-form"],
+    queryFn: () => getSalarySettingsRequest(),
     enabled: enabled,
   });
 }

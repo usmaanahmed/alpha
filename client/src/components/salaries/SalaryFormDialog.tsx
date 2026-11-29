@@ -21,36 +21,37 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { PersonInline } from "@/components/common/PersonInline";
-import { AllowanceRows } from "@/components/salaries/AllowanceRows";
+import { DeductionFields } from "@/components/payroll/DeductionFields";
+import { MoneyLine } from "@/components/payroll/MoneyLine";
 import { salarySchema } from "@/validators/salary.schema";
 import type { SalaryFormValues } from "@/validators/salary.schema";
 import { useEmployees } from "@/hooks/useEmployees";
-import { useCreateSalary, useUpdateSalary } from "@/hooks/useSalaries";
 import {
-  SALARY_TYPE_OPTIONS,
-  getSalaryTypeSuffix,
-  formatMoney,
-} from "@/types/salary.types";
+  useCreateSalary,
+  useUpdateSalary,
+  useSalarySettings,
+} from "@/hooks/useSalaries";
+import { EMPTY_DEDUCTIONS, calculateSalary } from "@/types/payroll.types";
 import type { Salary } from "@/types/salary.types";
 
 // The empty form we start from when we create a new salary structure.
 const emptyForm: SalaryFormValues = {
   employeeId: "",
-  salaryType: "monthly",
   basicSalary: 0,
-  grossSalary: 0,
-  netSalary: 0,
-  allowances: [],
+  deductions: EMPTY_DEDUCTIONS,
 };
 
 // One dialog for both jobs:
 // - salary is null  -> we are creating a new salary structure
 // - salary is given -> we are editing that one
 //
+// Only the basic salary and the deductions are typed. The allowances, the
+// gross and the net salary are counted from the payroll settings and shown
+// live under the basic salary.
+//
 // takenEmployeeIds is everybody who already HAS a salary structure. An
 // employee can have only one, so those people are not offered in the
-// dropdown. The server refuses a second one as well: this only keeps the
-// person from choosing something that would be refused anyway.
+// dropdown. The server refuses a second one as well.
 export function SalaryFormDialog(props: {
   isOpen: boolean;
   salary: Salary | null;
@@ -58,6 +59,7 @@ export function SalaryFormDialog(props: {
   onClose: () => void;
 }) {
   const employeesQuery = useEmployees();
+  const settingsQuery = useSalarySettings(props.isOpen);
   const createSalary = useCreateSalary();
   const updateSalary = useUpdateSalary();
 
@@ -78,22 +80,15 @@ export function SalaryFormDialog(props: {
 
     form.reset({
       employeeId: props.salary.employee ? props.salary.employee._id : "",
-      salaryType: props.salary.salaryType,
       basicSalary: props.salary.basicSalary,
-      grossSalary: props.salary.grossSalary,
-      netSalary: props.salary.netSalary,
-      allowances: (props.salary.allowances || []).map((allowance) => ({
-        name: allowance.name,
-        amount: allowance.amount,
-        description: allowance.description,
-      })),
+      deductions: props.salary.deductions,
     });
   }, [props.isOpen, props.salary, form]);
 
   const employeeId = form.watch("employeeId");
-  const salaryType = form.watch("salaryType");
   const basicSalary = form.watch("basicSalary");
-  const allowances = form.watch("allowances") || [];
+  const deductions = form.watch("deductions");
+  const settings = settingsQuery.data;
 
   // The people we may still give a salary to: the ones without a salary
   // structure, plus the person of the salary we are editing right now
@@ -106,21 +101,15 @@ export function SalaryFormDialog(props: {
     return !props.takenEmployeeIds.includes(employee._id);
   });
 
-  // Basic salary plus every allowance. It is only a hint: the gross and the
-  // net salary are written by hand, because an organization may count them
-  // differently (a deduction, a tax, a bonus). The button below simply saves
-  // the typing when the sum IS the answer.
-  let suggestedGross = isNaN(basicSalary) ? 0 : basicSalary;
+  // The live preview. It needs the percentages, so it waits for them.
+  let preview = null;
 
-  allowances.forEach((allowance) => {
-    if (!isNaN(allowance.amount)) {
-      suggestedGross = suggestedGross + allowance.amount;
-    }
-  });
-
-  function applySuggestedGross() {
-    form.setValue("grossSalary", suggestedGross, { shouldValidate: true });
+  if (settings) {
+    preview = calculateSalary(basicSalary, settings, deductions);
   }
+
+  // The deduction messages of zod, one per line.
+  const deductionErrors = form.formState.errors.deductions;
 
   function onSubmit(values: SalaryFormValues) {
     if (props.salary) {
@@ -143,8 +132,8 @@ export function SalaryFormDialog(props: {
             {props.salary ? "Edit salary structure" : "Create salary structure"}
           </DialogTitle>
           <DialogDescription>
-            Every employee has one salary structure: what they earn, and the
-            allowances paid on top of it.
+            Write the monthly basic salary and the deductions. House rent,
+            utilities and medical come from the payroll settings.
           </DialogDescription>
         </DialogHeader>
 
@@ -193,114 +182,79 @@ export function SalaryFormDialog(props: {
             ) : null}
           </div>
 
-          {/* --- The salary type --- */}
+          {/* --- The basic salary --- */}
           <div className="flex flex-col gap-2">
-            <Label>Salary type</Label>
-            <Select
-              value={salaryType}
-              onValueChange={(value) =>
-                form.setValue(
-                  "salaryType",
-                  value as "monthly" | "daily" | "hourly",
-                  { shouldValidate: true }
-                )
-              }
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Choose the salary type" />
-              </SelectTrigger>
-              <SelectContent>
-                {SALARY_TYPE_OPTIONS.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <p className="text-xs text-muted-foreground">
-              The three amounts below are all counted {getSalaryTypeSuffix(salaryType)}.
-            </p>
-            {form.formState.errors.salaryType ? (
+            <Label htmlFor="salary-basic">Basic salary (PKR per month)</Label>
+            <Input
+              id="salary-basic"
+              type="number"
+              step="0.01"
+              min="0"
+              placeholder="0"
+              {...form.register("basicSalary", { valueAsNumber: true })}
+            />
+            {form.formState.errors.basicSalary ? (
               <p className="text-sm text-destructive">
-                {form.formState.errors.salaryType.message}
+                {form.formState.errors.basicSalary.message}
               </p>
             ) : null}
           </div>
 
-          {/* --- The three amounts --- */}
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="salary-basic">Basic salary</Label>
-              <Input
-                id="salary-basic"
-                type="number"
-                step="0.01"
-                min="0"
-                placeholder="0"
-                {...form.register("basicSalary", { valueAsNumber: true })}
-              />
-              {form.formState.errors.basicSalary ? (
-                <p className="text-sm text-destructive">
-                  {form.formState.errors.basicSalary.message}
-                </p>
-              ) : null}
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="salary-gross">Gross salary</Label>
-              <Input
-                id="salary-gross"
-                type="number"
-                step="0.01"
-                min="0"
-                placeholder="0"
-                {...form.register("grossSalary", { valueAsNumber: true })}
-              />
-              {form.formState.errors.grossSalary ? (
-                <p className="text-sm text-destructive">
-                  {form.formState.errors.grossSalary.message}
-                </p>
-              ) : null}
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="salary-net">Net salary</Label>
-              <Input
-                id="salary-net"
-                type="number"
-                step="0.01"
-                min="0"
-                placeholder="0"
-                {...form.register("netSalary", { valueAsNumber: true })}
-              />
-              {form.formState.errors.netSalary ? (
-                <p className="text-sm text-destructive">
-                  {form.formState.errors.netSalary.message}
-                </p>
-              ) : null}
-            </div>
+          {/* --- The counted amounts, live --- */}
+          <div className="rounded-md border border-dashed p-3">
+            {!preview ? (
+              <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Reading the payroll settings...
+              </p>
+            ) : (
+              <>
+                <MoneyLine label="Basic salary" amount={preview.basicSalary} />
+                <MoneyLine
+                  label={"House rent (" + settings?.houseRentPercent + "% of basic)"}
+                  amount={preview.houseRent}
+                  sign="+"
+                />
+                <MoneyLine
+                  label={"Utilities (" + settings?.utilitiesPercent + "% of basic)"}
+                  amount={preview.utilities}
+                  sign="+"
+                />
+                <MoneyLine label="Gross salary" amount={preview.grossSalary} strong />
+                <MoneyLine
+                  label={"Medical (" + settings?.medicalPercent + "% of basic)"}
+                  amount={preview.medical}
+                  sign="+"
+                />
+                <MoneyLine
+                  label="Deductions"
+                  amount={preview.totalDeductions}
+                  sign="-"
+                />
+                <MoneyLine
+                  label="Net salary (a normal month)"
+                  note="Late arrivals, half days and the eid bonus are added by the monthly payroll."
+                  amount={preview.netSalary}
+                  strong
+                />
+              </>
+            )}
           </div>
 
-          {/* The hint: basic salary plus the allowances. */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-dashed px-3 py-2 text-sm">
-            <span className="text-muted-foreground">
-              Basic salary + allowances ={" "}
-              <span className="font-semibold tabular-nums text-foreground">
-                {formatMoney(suggestedGross)}
-              </span>
-            </span>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              onClick={applySuggestedGross}
-            >
-              Use as gross salary
-            </Button>
-          </div>
-
-          {/* --- The allowances, added and removed without a reload --- */}
-          <AllowanceRows form={form} />
+          {/* --- The four deductions --- */}
+          <DeductionFields
+            value={deductions}
+            grossSalary={preview ? preview.grossSalary : 0}
+            onChange={(next) =>
+              form.setValue("deductions", next, { shouldValidate: true })
+            }
+            errors={{
+              loan: deductionErrors?.loan?.value?.message,
+              meal: deductionErrors?.meal?.value?.message,
+              leave: deductionErrors?.leave?.value?.message,
+              tax: deductionErrors?.tax?.value?.message,
+            }}
+          />
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={props.onClose}>

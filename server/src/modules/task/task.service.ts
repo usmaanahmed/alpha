@@ -229,7 +229,9 @@ function addPermissionFlags(task: TaskDetails, me: LoggedInEmployee | null, myEm
   return {
     ...task,
     canEdit: canEdit,
-    canUpdateStatus: canEdit || isMyTask,
+    // While the task is in review the assignee cannot change the status,
+    // so the status control is hidden for them (the server checks it too).
+    canUpdateStatus: canEdit || (isMyTask && task.status !== "in_review"),
     canReassign: canEdit && !isClosed,
     // May this person add to the task: write a comment, hang a file on it?
     //
@@ -597,6 +599,15 @@ export async function updateTaskStatus(actor: ServiceActor, input: TaskStatusInp
       return {
         status: "forbidden",
         message: "This task is not yours",
+      };
+    }
+    // Rule: once the task is in review, the person doing the work cannot move
+    // it anymore. Only the one who gave the task out (or the organization)
+    // decides what happens after the review.
+    if (task.status === "in_review" && isMyTask && !iCreatedThisTask) {
+      return {
+        status: "forbidden",
+        message: "This task is in review, only the person who assigned it can change its status",
       };
     }
   }

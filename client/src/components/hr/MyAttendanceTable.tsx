@@ -115,7 +115,7 @@ export function MyAttendanceTable(props: {
       enableSorting: false,
       filterFn: isOneOf,
       size: 120,
-      cell: ({ row }) => <AttendanceStatusBadge status={row.original.status} />,
+      cell: ({ row }) => <AttendanceStatusBadge status={row.original.status} isLate={row.original.isLate} />,
     },
     {
       accessorKey: "remarks",

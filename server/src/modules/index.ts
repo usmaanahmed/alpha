@@ -13,6 +13,7 @@ import leaveRoutes from "./leave/leave.routes.js";
 import attendanceRoutes from "./attendance/attendance.routes.js";
 import chequeRoutes from "./cheque/cheque.routes.js";
 import salaryRoutes from "./salary/salary.routes.js";
+import payrollRoutes from "./payroll/payroll.routes.js";
 import dashboardRoutes from "./dashboard/dashboard.routes.js";
 import notificationRoutes from "./notification/notification.routes.js";
 
@@ -34,6 +35,7 @@ router.use("/leave-types", leaveTypeRoutes);
 router.use("/leaves", leaveRoutes);
 router.use("/attendance", attendanceRoutes);
 router.use("/salaries", salaryRoutes);
+router.use("/payroll", payrollRoutes);
 
 // The finance module.
 router.use("/cheques", chequeRoutes);

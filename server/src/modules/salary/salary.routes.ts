@@ -2,6 +2,7 @@ import express from "express";
 import {
   createSalary,
   getAllSalaries,
+  getSalarySettings,
   getSalary,
   updateSalary,
   deleteSalary,
@@ -32,12 +33,21 @@ router.use(requireOrganizationOrEmployee);
 // The organization must have the salaries module enabled.
 router.use(requireModule(MODULES.SALARIES));
 
-// The list. It also answers the search, the filter and the sort, which are
-// written on the address (see the comment on getAllSalaries).
+// The list. It also answers the search and the sort, which are written on
+// the address (see the comment on getAllSalaries).
 router.get(
   "/",
   requirePermission(PERMISSIONS.SALARIES_VIEW),
   getAllSalaries
+);
+
+// The allowance percentages of the payroll settings, read-only, for the
+// live preview of the salary form. It must come before "/:id", otherwise
+// express would read the word "settings" as an id.
+router.get(
+  "/settings",
+  requirePermission(PERMISSIONS.SALARIES_VIEW),
+  getSalarySettings
 );
 
 router.post(

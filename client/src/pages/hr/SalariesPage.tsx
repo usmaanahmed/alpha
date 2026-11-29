@@ -13,7 +13,7 @@ import { PERMISSIONS } from "@/lib/permissions";
 import type { Salary } from "@/types/salary.types";
 
 // The salary structures of the organization: one per employee, with the
-// allowances paid on top of the basic salary.
+// basic salary and the deductions.
 export function SalariesPage() {
   const { can } = useAuth();
   const salariesQuery = useSalaries();
@@ -67,7 +67,7 @@ export function SalariesPage() {
     <div>
       <PageHeader
         title="Salaries"
-        description="The salary structure of every employee: the basic, gross and net amounts, and the allowances paid on top of them."
+        description="The basic salary and the deductions of every employee. House rent, utilities and medical are counted from the payroll settings."
         action={
           can(PERMISSIONS.SALARIES_CREATE) ? (
             <Button onClick={openCreateForm}>
@@ -109,7 +109,7 @@ export function SalariesPage() {
         description={
           "The salary structure of " +
           (salaryToDelete?.employee?.name || "this employee") +
-          " will be removed, together with all of its allowances. The employee keeps their job."
+          " will be removed. The employee keeps their job, and payslips already made stay as they are."
         }
         isPending={deleteSalary.isPending}
         onConfirm={confirmDelete}

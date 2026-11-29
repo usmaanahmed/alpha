@@ -16,7 +16,14 @@ export async function findAttendance(organizationId: string, me: LoggedInEmploye
   });
 }
 
-export async function insertAttendance(organizationId: string, me: LoggedInEmployee, today: Date, now: Date) {
+export async function insertAttendance(
+  organizationId: string,
+  me: LoggedInEmployee,
+  today: Date,
+  now: Date,
+  status: "present" | "half_day",
+  isLate: boolean,
+) {
   return Attendance.create({
     organization: organizationId,
     employee: me.employee._id,
@@ -25,7 +32,8 @@ export async function insertAttendance(organizationId: string, me: LoggedInEmplo
     checkIn: now,
     checkOut: null,
     workedHours: 0,
-    status: "present",
+    status: status,
+    isLate: isLate,
   });
 }
 
@@ -101,6 +109,7 @@ export async function updateAttendance(
   checkOut: Date | null;
   workedHours: number;
   status: "present" | "absent" | "half_day" | "on_leave" | "holiday";
+  isLate: boolean;
   remarks: string;
 },
 ) {

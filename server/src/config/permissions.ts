@@ -63,6 +63,14 @@ export const PERMISSIONS = {
   SALARIES_EDIT: "salaries.edit",
   SALARIES_DELETE: "salaries.delete",
 
+  // The monthly payroll: the payslips made from the salaries and the
+  // attendance, and the organization-wide payroll settings.
+  PAYROLL_VIEW: "payroll.view",
+  PAYROLL_GENERATE: "payroll.generate",
+  PAYROLL_EDIT: "payroll.edit",
+  PAYROLL_DELETE: "payroll.delete",
+  PAYROLL_SETTINGS: "payroll.settings",
+
   ATTENDANCE_VIEW_ALL: "attendance.view_all",
   ATTENDANCE_EDIT: "attendance.edit",
 
@@ -318,6 +326,37 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
         key: PERMISSIONS.SALARIES_DELETE,
         label: "Delete",
         description: "Remove the salary structure of an employee",
+      },
+    ],
+  },
+  {
+    key: "payroll",
+    label: "Payroll",
+    items: [
+      {
+        key: PERMISSIONS.PAYROLL_VIEW,
+        label: "View",
+        description: "Open the monthly payroll and read the payslips",
+      },
+      {
+        key: PERMISSIONS.PAYROLL_GENERATE,
+        label: "Generate",
+        description: "Make the payslips of a month from the salaries and the attendance",
+      },
+      {
+        key: PERMISSIONS.PAYROLL_EDIT,
+        label: "Edit",
+        description: "Change the deductions of a draft payslip and mark it as paid",
+      },
+      {
+        key: PERMISSIONS.PAYROLL_DELETE,
+        label: "Delete",
+        description: "Remove a draft payslip",
+      },
+      {
+        key: PERMISSIONS.PAYROLL_SETTINGS,
+        label: "Settings",
+        description: "Set the allowance percentages and the late arrival rule",
       },
     ],
   },

@@ -22,6 +22,7 @@ export const MODULES = {
   MEETINGS: "meetings",
   CHEQUES: "cheques",
   SALARIES: "salaries",
+  PAYROLL: "payroll",
   ATTENDANCE: "attendance",
   LEAVES: "leaves",
   LEAVE_TYPES: "leave_types",
@@ -61,8 +62,6 @@ export const FEATURES = {
   CHEQUES_DASHBOARD: "cheques.dashboard",
   CHEQUES_REMINDERS: "cheques.reminders",
   CHEQUES_SCAN: "cheques.scan",
-
-  SALARIES_ALLOWANCES: "salaries.allowances",
 
   ATTENDANCE_CALENDAR: "attendance.calendar",
   ATTENDANCE_SELF_CHECKIN: "attendance.self_checkin",

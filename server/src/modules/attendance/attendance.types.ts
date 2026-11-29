@@ -34,6 +34,7 @@ export interface AttendanceDocument extends mongoose.Document {
   // Counted by the server from checkIn and checkOut.
   workedHours: number;
   status: AttendanceStatus;
+  isLate: boolean;
   remarks: string;
   createdAt: Date;
   updatedAt: Date;

@@ -20,16 +20,8 @@ import { DataTableViewOptions } from "@/components/table/DataTableViewOptions";
 import { DataTablePagination } from "@/components/table/DataTablePagination";
 import { DataTableColumnHeader } from "@/components/table/DataTableColumnHeader";
 import { DataTableRowActions } from "@/components/table/DataTableRowActions";
-import { isOneOf, countValues } from "@/components/table/facets";
 import { EmployeeAvatar } from "@/components/common/EmployeeAvatar";
-import {
-  SALARY_TYPE_OPTIONS,
-  getSalaryTypeLabel,
-  getAllowances,
-  getTotalAllowances,
-  formatMoney,
-  formatSalaryDate,
-} from "@/types/salary.types";
+import { formatMoney, formatSalaryDate } from "@/types/salary.types";
 import type { Salary } from "@/types/salary.types";
 
 // An amount, always with two decimals and always lined up on the right, so a
@@ -80,15 +72,6 @@ export function SalaryTable(props: SalaryTableProps) {
       ),
     },
     {
-      accessorKey: "salaryType",
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Type" />
-      ),
-      filterFn: isOneOf,
-      size: 110,
-      cell: ({ row }) => getSalaryTypeLabel(row.original.salaryType),
-    },
-    {
       accessorKey: "basicSalary",
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Basic" />
@@ -97,41 +80,50 @@ export function SalaryTable(props: SalaryTableProps) {
       cell: ({ row }) => <Money amount={row.original.basicSalary} />,
     },
     {
-      accessorKey: "grossSalary",
+      id: "grossSalary",
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Gross" />
       ),
+      // Basic + house rent + utilities, counted by the server.
+      accessorFn: (salary) => salary.breakdown.grossSalary,
       size: 120,
-      cell: ({ row }) => <Money amount={row.original.grossSalary} />,
+      cell: ({ row }) => <Money amount={row.original.breakdown.grossSalary} />,
     },
     {
-      accessorKey: "netSalary",
+      id: "medical",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Medical" />
+      ),
+      accessorFn: (salary) => salary.breakdown.medical,
+      size: 110,
+      cell: ({ row }) => <Money amount={row.original.breakdown.medical} />,
+    },
+    {
+      id: "totalDeductions",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Deductions" />
+      ),
+      accessorFn: (salary) => salary.breakdown.totalDeductions,
+      size: 120,
+      cell: ({ row }) => (
+        <span className="block text-right tabular-nums text-destructive">
+          {formatMoney(row.original.breakdown.totalDeductions)}
+        </span>
+      ),
+    },
+    {
+      id: "netSalary",
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Net" />
       ),
+      // What a normal month pays, before late arrivals and half days.
+      accessorFn: (salary) => salary.breakdown.netSalary,
       size: 120,
-      cell: ({ row }) => <Money amount={row.original.netSalary} />,
-    },
-    {
-      id: "totalAllowances",
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Allowances" />
+      cell: ({ row }) => (
+        <span className="block text-right font-semibold tabular-nums">
+          {formatMoney(row.original.breakdown.netSalary)}
+        </span>
       ),
-      // Sorting reads the total amount, which is what a person compares.
-      accessorFn: (salary) => getTotalAllowances(salary),
-      size: 140,
-      cell: ({ row }) => {
-        const count = getAllowances(row.original).length;
-
-        return (
-          <div className="text-right">
-            <Money amount={getTotalAllowances(row.original)} />
-            <p className="text-xs text-muted-foreground">
-              {count === 1 ? "1 allowance" : count + " allowances"}
-            </p>
-          </div>
-        );
-      },
     },
     {
       accessorKey: "createdAt",
@@ -195,16 +187,6 @@ export function SalaryTable(props: SalaryTableProps) {
     },
   });
 
-  function ticked(columnId: string) {
-    return (table.getColumn(columnId)?.getFilterValue() as string[]) || [];
-  }
-
-  function setTicked(columnId: string, next: string[]) {
-    table
-      .getColumn(columnId)
-      ?.setFilterValue(next.length === 0 ? undefined : next);
-  }
-
   const isFiltered = columnFilters.length > 0 || searchText !== "";
 
   return (
@@ -220,16 +202,6 @@ export function SalaryTable(props: SalaryTableProps) {
         }}
         shownCount={table.getFilteredRowModel().rows.length}
         totalCount={props.data.length}
-        filterGroups={[
-          {
-            id: "salaryType",
-            title: "Salary type",
-            options: SALARY_TYPE_OPTIONS,
-            counts: countValues(props.data, (salary) => salary.salaryType),
-            selected: ticked("salaryType"),
-            onChange: (next) => setTicked("salaryType", next),
-          },
-        ]}
         right={<DataTableViewOptions table={table} />}
       />
 

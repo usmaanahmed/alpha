@@ -48,6 +48,12 @@ export const PERMISSIONS = {
   SALARIES_EDIT: "salaries.edit",
   SALARIES_DELETE: "salaries.delete",
 
+  PAYROLL_VIEW: "payroll.view",
+  PAYROLL_GENERATE: "payroll.generate",
+  PAYROLL_EDIT: "payroll.edit",
+  PAYROLL_DELETE: "payroll.delete",
+  PAYROLL_SETTINGS: "payroll.settings",
+
   ATTENDANCE_VIEW_ALL: "attendance.view_all",
   ATTENDANCE_EDIT: "attendance.edit",
 

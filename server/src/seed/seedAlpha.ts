@@ -53,7 +53,7 @@ import { toDayText, isWeekend } from "../utils/date.util.js";
 //                    the approved leaves really used
 //   attendance    -> the last 24 days of everybody, with present, half days,
 //                    absences, the holidays and the approved leaves
-//   salaries      -> one salary with allowances for every employee
+//   salaries      -> one salary (basic + deductions) for every employee
 //   notifications -> a few lines in the bell of the people involved
 //
 // It does NOT create people: it uses the employees that are already in the
@@ -343,142 +343,33 @@ const HOLIDAYS: HolidayPlan[] = [
 // The salaries
 // ---------------------------------------------------------------------------
 
-// The gross and the net are written out by hand here and never counted, in
-// exactly the way the salary form works: the person filling it in decides the
-// three numbers.
+// Only the basic salary and the deductions are written here. The allowances
+// (house rent, utilities, medical) and the gross and net salary are counted
+// by the server from the payroll settings, exactly like the salary form.
 interface SalaryPlan {
   employee: string;
   basicSalary: number;
-  grossSalary: number;
-  netSalary: number;
-  allowances: { name: string; amount: number; description: string }[];
+  // Income tax as a percentage of the gross salary.
+  taxPercent: number;
+  // A monthly loan installment in PKR (0 = no loan).
+  loanInstallment: number;
+  // The meal deduction in PKR.
+  meal: number;
 }
 
 const SALARIES: SalaryPlan[] = [
-  {
-    employee: "ayesha",
-    basicSalary: 180000,
-    grossSalary: 232000,
-    netSalary: 214000,
-    allowances: [
-      { name: "House Rent", amount: 36000, description: "20% of basic" },
-      { name: "Fuel", amount: 12000, description: "Monthly fuel card" },
-      { name: "Medical", amount: 4000, description: "Health cover" },
-    ],
-  },
-  {
-    employee: "bilal",
-    basicSalary: 95000,
-    grossSalary: 118000,
-    netSalary: 110000,
-    allowances: [
-      { name: "House Rent", amount: 19000, description: "20% of basic" },
-      { name: "Medical", amount: 4000, description: "Health cover" },
-    ],
-  },
-  {
-    employee: "hina",
-    basicSalary: 105000,
-    grossSalary: 130000,
-    netSalary: 121000,
-    allowances: [
-      { name: "House Rent", amount: 21000, description: "20% of basic" },
-      { name: "Medical", amount: 4000, description: "Health cover" },
-    ],
-  },
-  {
-    employee: "danish",
-    basicSalary: 175000,
-    grossSalary: 236000,
-    netSalary: 217000,
-    allowances: [
-      { name: "House Rent", amount: 35000, description: "20% of basic" },
-      { name: "Fuel", amount: 18000, description: "Client visits" },
-      { name: "Mobile", amount: 8000, description: "Company line" },
-    ],
-  },
-  {
-    employee: "sana",
-    basicSalary: 78000,
-    grossSalary: 101000,
-    netSalary: 96000,
-    allowances: [
-      { name: "House Rent", amount: 15000, description: "20% of basic" },
-      { name: "Fuel", amount: 8000, description: "Client visits" },
-    ],
-  },
-  {
-    employee: "kamran",
-    basicSalary: 220000,
-    grossSalary: 285000,
-    netSalary: 259000,
-    allowances: [
-      { name: "House Rent", amount: 44000, description: "20% of basic" },
-      { name: "Fuel", amount: 15000, description: "Monthly fuel card" },
-      { name: "Medical", amount: 6000, description: "Family cover" },
-    ],
-  },
-  {
-    employee: "zainab",
-    basicSalary: 62000,
-    grossSalary: 76000,
-    netSalary: 73000,
-    allowances: [
-      { name: "House Rent", amount: 12000, description: "20% of basic" },
-      { name: "Medical", amount: 2000, description: "Health cover" },
-    ],
-  },
-  {
-    employee: "imran",
-    basicSalary: 140000,
-    grossSalary: 178000,
-    netSalary: 165000,
-    allowances: [
-      { name: "House Rent", amount: 28000, description: "20% of basic" },
-      { name: "Medical", amount: 5000, description: "Family cover" },
-      { name: "Mobile", amount: 5000, description: "Company line" },
-    ],
-  },
-  {
-    employee: "maryam",
-    basicSalary: 85000,
-    grossSalary: 105000,
-    netSalary: 99000,
-    allowances: [
-      { name: "House Rent", amount: 17000, description: "20% of basic" },
-      { name: "Medical", amount: 3000, description: "Health cover" },
-    ],
-  },
-  {
-    employee: "usman",
-    basicSalary: 98000,
-    grossSalary: 122000,
-    netSalary: 114000,
-    allowances: [
-      { name: "House Rent", amount: 19600, description: "20% of basic" },
-      { name: "Medical", amount: 4400, description: "Health cover" },
-    ],
-  },
-  {
-    employee: "tariq",
-    basicSalary: 55000,
-    grossSalary: 68000,
-    netSalary: 65000,
-    allowances: [
-      { name: "House Rent", amount: 11000, description: "20% of basic" },
-      { name: "Mobile", amount: 2000, description: "Data package" },
-    ],
-  },
-  {
-    employee: "farhan",
-    basicSalary: 45000,
-    grossSalary: 55000,
-    netSalary: 53000,
-    allowances: [
-      { name: "House Rent", amount: 9000, description: "20% of basic" },
-      { name: "Mobile", amount: 1000, description: "Data package" },
-    ],
-  },
+  { employee: "ayesha", basicSalary: 180000, taxPercent: 10, loanInstallment: 15000, meal: 3000 },
+  { employee: "bilal", basicSalary: 95000, taxPercent: 5, loanInstallment: 0, meal: 3000 },
+  { employee: "hina", basicSalary: 105000, taxPercent: 5, loanInstallment: 5000, meal: 3000 },
+  { employee: "danish", basicSalary: 175000, taxPercent: 10, loanInstallment: 0, meal: 3000 },
+  { employee: "sana", basicSalary: 78000, taxPercent: 2.5, loanInstallment: 0, meal: 3000 },
+  { employee: "kamran", basicSalary: 220000, taxPercent: 12.5, loanInstallment: 20000, meal: 3000 },
+  { employee: "zainab", basicSalary: 62000, taxPercent: 0, loanInstallment: 0, meal: 3000 },
+  { employee: "imran", basicSalary: 140000, taxPercent: 7.5, loanInstallment: 10000, meal: 3000 },
+  { employee: "maryam", basicSalary: 85000, taxPercent: 2.5, loanInstallment: 0, meal: 3000 },
+  { employee: "usman", basicSalary: 98000, taxPercent: 5, loanInstallment: 0, meal: 3000 },
+  { employee: "tariq", basicSalary: 55000, taxPercent: 0, loanInstallment: 0, meal: 3000 },
+  { employee: "farhan", basicSalary: 45000, taxPercent: 0, loanInstallment: 0, meal: 3000 },
 ];
 
 // ---------------------------------------------------------------------------
@@ -2010,11 +1901,13 @@ async function seedAlpha() {
     await Salary.create({
       organization: orgId,
       employee: employeeId,
-      salaryType: "monthly",
       basicSalary: plan.basicSalary,
-      grossSalary: plan.grossSalary,
-      netSalary: plan.netSalary,
-      allowances: plan.allowances,
+      deductions: {
+        loan: { mode: "amount", value: plan.loanInstallment },
+        meal: { mode: "amount", value: plan.meal },
+        leave: { mode: "amount", value: 0 },
+        tax: { mode: "percent", value: plan.taxPercent },
+      },
     });
 
     salaryCount = salaryCount + 1;
@@ -2468,7 +2361,7 @@ async function seedAlpha() {
   console.log(
     "  " + balanceByKey.size + " leave balance rows for " + thisYear
   );
-  console.log("  " + salaryCount + " salaries with allowances");
+  console.log("  " + salaryCount + " salaries with their deductions");
   console.log(
     "  " +
       attendanceRows.length +

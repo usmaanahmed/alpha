@@ -1,14 +1,20 @@
-// Salary rules live here. Amounts remain the values supplied by the form.
+// Salary rules live here.
+//
+// The form only sends the basic salary and the deductions. The allowances,
+// the gross and the net salary are counted here with the percentages from
+// the payroll settings, so they can never disagree with those settings.
 import mongoose from "mongoose";
 import * as salaryRepository from "./salary.repository.js";
+import { readPayrollSettings } from "../../utils/payrollSettings.util.js";
+import { calculateSalary, cleanDeductions } from "../../utils/payrollMath.util.js";
+import type { PayrollSettingsValues } from "../../types/payroll.types.js";
 import type {
-  Allowance,
-  AllowanceInput,
-  AllowanceResult,
   SalaryInput,
   SalaryResult,
   SalaryListOptions,
   SalaryFilter,
+  SalaryRow,
+  SalaryDetails,
 } from "./salary.types.js";
 
 // Find the employee the form chose, but only inside MY organization.
@@ -33,41 +39,49 @@ async function findEmployee(organizationId: string, employeeId: string) {
   return { employee: employee, message: "" };
 }
 
-// Read the allowance rows the form sent and hand back a clean list.
+// Put the counted amounts next to one salary.
 //
-// zod has already checked each row on its own (a name is written, the amount
-// is not negative). What is left for us is the rule that needs the whole
-// list: the same allowance name cannot appear twice in one salary. We check
-// it here as well, because the browser is never the real lock.
-function readAllowances(sent: AllowanceInput[]): AllowanceResult {
-  const allowances: Allowance[] = [];
-  const seenNames: string[] = [];
+// The salary page shows what the employee earns in a normal month, so the
+// eid bonus is left out here (false). It is only added by the monthly payroll
+// in the month the organization gives it.
+function addBreakdown(salary: SalaryRow, settings: PayrollSettingsValues): SalaryDetails {
+  // Old salaries were saved before the deductions existed, so we clean them.
+  const deductions = cleanDeductions(salary.deductions);
+  const breakdown = calculateSalary(salary.basicSalary, settings, deductions, false);
 
-  for (const row of sent) {
-    const name = String(row.name || "").trim();
-    const key = name.toLowerCase();
+  return {
+    _id: salary._id,
+    organization: salary.organization,
+    employee: salary.employee,
+    basicSalary: salary.basicSalary,
+    deductions: deductions,
+    createdAt: salary.createdAt,
+    updatedAt: salary.updatedAt,
+    breakdown: breakdown,
+  };
+}
 
-    if (seenNames.includes(key)) {
-      return {
-        allowances: [],
-        message: 'The allowance "' + name + '" is written twice',
-      };
-    }
+// Read one salary again after saving it, with its counted amounts.
+async function readSalaryDetails(organizationId: string, salaryId: string) {
+  const salary = await salaryRepository.findSalaryDetails(organizationId, salaryId);
 
-    seenNames.push(key);
-
-    allowances.push({
-      name: name,
-      amount: Number(row.amount) || 0,
-      description: String(row.description || "").trim(),
-    });
+  if (!salary) {
+    return null;
   }
 
-  return { allowances: allowances, message: "" };
+  const settings = await readPayrollSettings(organizationId);
+  return addBreakdown(salary, settings);
+}
+
+// GET /api/salaries/settings
+// The allowance percentages, so the salary form can show the gross and the
+// net salary while the person is still typing the basic salary.
+export async function getSalarySettings(organizationId: string) {
+  return readPayrollSettings(organizationId);
 }
 
 // POST /api/salaries
-// Create the salary structure of one employee, with its allowances.
+// Create the salary structure of one employee.
 export async function createSalary(
   organizationId: string,
   input: SalaryInput
@@ -99,23 +113,13 @@ export async function createSalary(
     };
   }
 
-  const checked = readAllowances(input.allowances || []);
-
-  if (checked.message) {
-    return {
-      status: "invalid",
-      message: checked.message,
-    };
-  }
-
   const salary = await salaryRepository.insertSalary(
     organizationId,
     String(found.employee._id),
-    input,
-    checked.allowances
+    input
   );
 
-  const savedSalary = await salaryRepository.findSalaryDetails(organizationId, String(salary._id));
+  const savedSalary = await readSalaryDetails(organizationId, String(salary._id));
 
   return {
     status: "success",
@@ -130,11 +134,6 @@ export async function getAllSalaries(
   options: SalaryListOptions
 ) {
   const filter: SalaryFilter = { organization: organizationId };
-
-  // Ignore unknown salary types, matching the existing list behavior.
-  if (options.salaryType === "monthly" || options.salaryType === "daily" || options.salaryType === "hourly") {
-    filter.salaryType = options.salaryType;
-  }
 
   if (options.search !== "") {
     const employees = await salaryRepository.findEmployeesByName(organizationId, options.search);
@@ -153,14 +152,23 @@ export async function getAllSalaries(
     sortOrder = 1;
   }
 
-  const sortableFields = ["basicSalary", "grossSalary", "netSalary", "createdAt"];
+  // Only these two are real fields of the database. The others are sorted
+  // below, after the amounts are counted.
   let sortField = "createdAt";
 
-  if (sortableFields.includes(options.sortBy)) {
-    sortField = options.sortBy;
+  if (options.sortBy === "basicSalary") {
+    sortField = "basicSalary";
   }
 
-  const salaries = await salaryRepository.findSalaries(filter, sortField, sortOrder);
+  const rows = await salaryRepository.findSalaries(filter, sortField, sortOrder);
+
+  // Count the amounts of every salary with the same settings.
+  const settings = await readPayrollSettings(organizationId);
+  const salaries: SalaryDetails[] = [];
+
+  for (const row of rows) {
+    salaries.push(addBreakdown(row, settings));
+  }
 
   // Employee names are in another collection, so compare the populated names here.
   // A missing employee uses an empty name and does not crash the list.
@@ -181,19 +189,31 @@ export async function getAllSalaries(
     });
   }
 
+  // The gross and the net salary are counted, not saved, so they are sorted here.
+  if (options.sortBy === "grossSalary") {
+    salaries.sort(function (first, second) {
+      return (first.breakdown.grossSalary - second.breakdown.grossSalary) * sortOrder;
+    });
+  }
+
+  if (options.sortBy === "netSalary") {
+    salaries.sort(function (first, second) {
+      return (first.breakdown.netSalary - second.breakdown.netSalary) * sortOrder;
+    });
+  }
+
   return salaries;
 }
 
 // GET /api/salaries/:id
-// One salary structure with all its allowances, for the view dialog.
+// One salary structure with all its amounts, for the view dialog.
 export async function getSalary(
   organizationId: string,
   salaryId: string
 ): Promise<SalaryResult> {
-
   // The organization id is part of the search, so nobody can read the salary
   // of another organization by guessing an id.
-  const salary = await salaryRepository.findSalaryDetails(organizationId, salaryId);
+  const salary = await readSalaryDetails(organizationId, salaryId);
 
   if (!salary) {
     return {
@@ -210,13 +230,12 @@ export async function getSalary(
 }
 
 // PUT /api/salaries/:id
-// Change the salary information and the allowances of one employee.
+// Change the basic salary and the deductions of one employee.
 export async function updateSalary(
   organizationId: string,
   salaryId: string,
   input: SalaryInput
 ): Promise<SalaryResult> {
-
   const salary = await salaryRepository.findSalaryById(organizationId, salaryId);
 
   if (!salary) {
@@ -253,27 +272,12 @@ export async function updateSalary(
     }
   }
 
-  const checked = readAllowances(input.allowances || []);
-
-  if (checked.message) {
-    return {
-      status: "invalid",
-      message: checked.message,
-    };
-  }
-
   salary.employee = new mongoose.Types.ObjectId(String(found.employee._id));
-  salary.salaryType = input.salaryType;
   salary.basicSalary = input.basicSalary;
-  salary.grossSalary = input.grossSalary;
-  salary.netSalary = input.netSalary;
-  // The whole list is replaced: the form sends the rows exactly as they
-  // should be after saving, so the rows the user removed simply are not in
-  // it any more.
-  salary.allowances = checked.allowances;
+  salary.deductions = input.deductions;
   await salaryRepository.saveSalary(salary);
 
-  const savedSalary = await salaryRepository.findSalaryDetails(organizationId, String(salary._id));
+  const savedSalary = await readSalaryDetails(organizationId, String(salary._id));
 
   return {
     status: "success",
@@ -287,7 +291,6 @@ export async function deleteSalary(
   organizationId: string,
   salaryId: string
 ): Promise<SalaryResult> {
-
   const salary = await salaryRepository.findSalaryById(organizationId, salaryId);
 
   if (!salary) {
@@ -297,9 +300,9 @@ export async function deleteSalary(
     };
   }
 
-  // The allowances live inside the salary itself, so removing the salary
-  // removes them with it and there is nothing else to clean up. The employee
-  // keeps their job, they simply have no salary structure any more.
+  // The employee keeps their job, they simply have no salary structure any
+  // more. Payslips that were already made stay as they are, because they
+  // keep their own copy of every amount.
   await salaryRepository.removeSalary(String(salary._id));
 
   return {

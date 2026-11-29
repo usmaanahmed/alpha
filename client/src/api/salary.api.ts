@@ -1,21 +1,16 @@
 import { axiosClient } from "./axiosClient";
 import type { Salary } from "@/types/salary.types";
+import type { PayrollSettings, SalaryDeductions } from "@/types/payroll.types";
 
 // What the "create salary" and "edit salary" form sends to the server.
+// Only the basic salary and the deductions: the rest is counted.
 export interface SalaryValues {
   employeeId: string;
-  salaryType: "monthly" | "daily" | "hourly";
   basicSalary: number;
-  grossSalary: number;
-  netSalary: number;
-  allowances: {
-    name: string;
-    amount: number;
-    description: string;
-  }[];
+  deductions: SalaryDeductions;
 }
 
-// The search, the filter and the sort the list can be asked for. Every one of
+// The search and the sort the list can be asked for. Every one of
 // them is optional: without any of them the server sends every salary of the
 // organization, newest first.
 //
@@ -25,7 +20,6 @@ export interface SalaryValues {
 // another tool talking to the API.
 export interface SalaryListOptions {
   search?: string;
-  salaryType?: "monthly" | "daily" | "hourly" | "";
   sortBy?: "employeeName" | "basicSalary" | "grossSalary" | "netSalary" | "createdAt";
   sortOrder?: "asc" | "desc";
 }
@@ -33,10 +27,9 @@ export interface SalaryListOptions {
 // All salary structures of the logged in organization.
 export async function getSalariesRequest(options: SalaryListOptions = {}) {
   const response = await axiosClient.get("/salaries", {
-    // axios turns this object into "?search=ali&salaryType=monthly".
+    // axios turns this object into "?search=ali&sortBy=basicSalary".
     params: {
       search: options.search || undefined,
-      salaryType: options.salaryType || undefined,
       sortBy: options.sortBy || undefined,
       sortOrder: options.sortOrder || undefined,
     },
@@ -45,7 +38,14 @@ export async function getSalariesRequest(options: SalaryListOptions = {}) {
   return response.data.data as Salary[];
 }
 
-// One salary structure with all its allowances.
+// The allowance percentages of the payroll settings, for the live preview
+// of the salary form.
+export async function getSalarySettingsRequest() {
+  const response = await axiosClient.get("/salaries/settings");
+  return response.data.data as PayrollSettings;
+}
+
+// One salary structure with all its amounts.
 export async function getSalaryRequest(id: string) {
   const response = await axiosClient.get("/salaries/" + id);
   return response.data.data as Salary;

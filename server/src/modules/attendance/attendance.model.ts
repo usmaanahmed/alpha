@@ -42,6 +42,12 @@ const attendanceSchema = new mongoose.Schema({
     enum: ["present", "absent", "half_day", "on_leave", "holiday"],
     default: "present",
   },
+  // true when the employee checked in after 09:30. The status stays
+  // "present", so every count of present people keeps working.
+  isLate: {
+    type: Boolean,
+    default: false,
+  },
   remarks: {
     type: String,
     default: "",

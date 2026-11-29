@@ -28,6 +28,7 @@ const MODULE_OF_PATH: Record<string, string> = {
   attendance: "attendance",
   cheques: "cheques",
   salaries: "salaries",
+  payroll: "payroll",
   roles: "roles",
 };
 

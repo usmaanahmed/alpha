@@ -26,6 +26,7 @@ import { LeaveTypesPage } from "@/pages/hr/LeaveTypesPage";
 import { LeaveRequestsPage } from "@/pages/hr/LeaveRequestsPage";
 import { MyLeavesPage } from "@/pages/hr/MyLeavesPage";
 import { SalariesPage } from "@/pages/hr/SalariesPage";
+import { PayrollPage } from "@/pages/hr/PayrollPage";
 import { AttendancePage } from "@/pages/hr/AttendancePage";
 import { AttendanceCalendarPage } from "@/pages/hr/AttendanceCalendarPage";
 import { MyAttendancePage } from "@/pages/hr/MyAttendancePage";
@@ -165,6 +166,9 @@ export function AppRoutes() {
           <Route element={<PermissionRoute permission={PERMISSIONS.SALARIES_VIEW} />}>
             <Route path="salaries" element={<SalariesPage />} />
           </Route>
+          <Route element={<PermissionRoute permission={PERMISSIONS.PAYROLL_VIEW} />}>
+            <Route path="payroll" element={<PayrollPage />} />
+          </Route>
 
           {/* The finance module */}
           <Route element={<PermissionRoute permission={PERMISSIONS.CHEQUES_VIEW} />}>
@@ -288,6 +292,9 @@ export function AppRoutes() {
 
           <Route element={<PermissionRoute permission={PERMISSIONS.SALARIES_VIEW} />}>
             <Route path="salaries" element={<SalariesPage />} />
+          </Route>
+          <Route element={<PermissionRoute permission={PERMISSIONS.PAYROLL_VIEW} />}>
+            <Route path="payroll" element={<PayrollPage />} />
           </Route>
 
           <Route element={<PermissionRoute permission={PERMISSIONS.CHEQUES_VIEW} />}>

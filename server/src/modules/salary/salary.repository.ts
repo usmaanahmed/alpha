@@ -6,7 +6,6 @@ import type {
   SalaryInput,
   SalaryEmployee,
   SalaryFilter,
-  Allowance,
 } from "./salary.types.js";
 
 const EMPLOYEE_FIELDS = "name email photo designation status";
@@ -36,8 +35,10 @@ export async function findSalaryById(organizationId: string, salaryId: string) {
 export async function findSalaryDetails(organizationId: string, salaryId: string) {
   // This simple type tells TypeScript that populate replaces the employee id
   // with employee fields (or null if that employee no longer exists).
+  // lean() gives plain data, so the service can add the counted amounts.
   return Salary.findOne({ _id: salaryId, organization: organizationId })
-    .populate<{ employee: SalaryEmployee | null }>("employee", EMPLOYEE_FIELDS);
+    .populate<{ employee: SalaryEmployee | null }>("employee", EMPLOYEE_FIELDS)
+    .lean();
 }
 
 export async function findSalaries(
@@ -55,17 +56,13 @@ export async function findSalaries(
 export async function insertSalary(
   organizationId: string,
   employeeId: string,
-  input: SalaryInput,
-  allowances: Allowance[]
+  input: SalaryInput
 ) {
   return Salary.create({
     organization: organizationId,
     employee: employeeId,
-    salaryType: input.salaryType,
     basicSalary: input.basicSalary,
-    grossSalary: input.grossSalary,
-    netSalary: input.netSalary,
-    allowances: allowances,
+    deductions: input.deductions,
   });
 }
 

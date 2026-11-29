@@ -10,6 +10,7 @@ import { Attendance } from "../modules/attendance/attendance.model.js";
 import { LeaveRequest } from "../modules/leave/leave.model.js";
 import { LeaveBalance } from "../modules/leave/leaveBalance.model.js";
 import { Salary } from "../modules/salary/salary.model.js";
+import { Payslip } from "../modules/payroll/payroll.model.js";
 import { Meeting } from "../modules/meeting/meeting.model.js";
 import { Notification } from "../modules/notification/notification.model.js";
 import { Department } from "../modules/department/department.model.js";
@@ -114,6 +115,8 @@ async function removeSeedData() {
   });
 
   await removeWith("salaries", Salary, { employee: { $in: seedIds } });
+
+  await removeWith("payslips", Payslip, { employee: { $in: seedIds } });
 
   await removeWith("meetings", Meeting, {
     $or: [

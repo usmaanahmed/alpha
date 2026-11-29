@@ -212,7 +212,10 @@ export function AttendanceDayTable(props: {
       size: 120,
       cell: ({ row }) =>
         row.original.attendance ? (
-          <AttendanceStatusBadge status={row.original.attendance.status} />
+          <AttendanceStatusBadge
+            status={row.original.attendance.status}
+            isLate={row.original.attendance.isLate}
+          />
         ) : (
           <span className="text-xs text-muted-foreground">Not marked</span>
         ),

@@ -442,6 +442,15 @@ export function buildMenuGroups(user: AuthUser | null): MenuGroup[] {
     });
   }
 
+  // The monthly payslips, right under the salaries they are made from.
+  if (can(PERMISSIONS.PAYROLL_VIEW)) {
+    hrItems.push({
+      label: "Payroll",
+      to: base + "/payroll",
+      icon: <ReceiptText className="h-4 w-4" />,
+    });
+  }
+
   if (can(PERMISSIONS.LEAVE_TYPES_VIEW)) {
     hrItems.push({
       label: "Leave Types",

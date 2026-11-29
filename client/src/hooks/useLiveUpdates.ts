@@ -44,6 +44,16 @@ const KEYS_OF_MODULE: Record<string, string[]> = {
   // A salary that changes moves the list and the one salary a view dialog
   // may be showing right now.
   salaries: ["salaries", "salary"],
+  // The payroll settings also change the amounts of the salary list, and
+  // generating takes half days from the annual leave balance.
+  payroll: [
+    "payslips",
+    "payslip",
+    "payrollSettings",
+    "salaries",
+    "salary",
+    "leaveBalance",
+  ],
   // A role that changes also changes what the people carrying it may do, so
   // "my-profile" is read again: the menu of somebody who just gained or lost
   // a permission follows without a reload.

@@ -8,13 +8,21 @@ export async function getAllSalaries(request: Request, response: Response) {
   const organizationId = String(request.user?.organizationId);
   const options: SalaryListOptions = {
     search: String(request.query.search || "").trim(),
-    salaryType: String(request.query.salaryType || "").trim(),
     sortBy: String(request.query.sortBy || "createdAt"),
     sortOrder: String(request.query.sortOrder || "desc"),
   };
   const salaries = await salaryService.getAllSalaries(organizationId, options);
 
   return response.status(200).json({ success: true, data: salaries });
+}
+
+// GET /api/salaries/settings
+// The allowance percentages the salary form needs for its live preview.
+export async function getSalarySettings(request: Request, response: Response) {
+  const organizationId = String(request.user?.organizationId);
+  const settings = await salaryService.getSalarySettings(organizationId);
+
+  return response.status(200).json({ success: true, data: settings });
 }
 
 // POST /api/salaries

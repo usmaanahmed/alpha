@@ -402,6 +402,8 @@ export interface Attendance {
   checkOut: string | null;
   workedHours: number;
   status: AttendanceStatus;
+  // true when the check in was after 09:30
+  isLate?: boolean;
   remarks: string;
   createdAt: string;
   updatedAt: string;

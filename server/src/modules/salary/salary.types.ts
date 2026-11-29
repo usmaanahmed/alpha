@@ -1,43 +1,32 @@
 import type mongoose from "mongoose";
+import type {
+  SalaryBreakdown,
+  SalaryDeductions,
+} from "../../types/payroll.types.js";
 
-export type SalaryType = "monthly" | "daily" | "hourly";
-
-export interface Allowance {
-  name: string;
-  amount: number;
-  description: string;
-}
-
-// Description can be left out in a validated form row.
-export interface AllowanceInput {
-  name: string;
-  amount: number;
-  description?: string;
-}
-
+// What the "create salary" and "edit salary" form sends.
+//
+// Only the basic salary and the deductions are typed by hand. The
+// allowances (house rent, utilities, medical, eid bonus) are percentages of
+// the basic salary that the organization sets once in the payroll settings.
 export interface SalaryInput {
   employeeId: string;
-  salaryType: SalaryType;
   basicSalary: number;
-  grossSalary: number;
-  netSalary: number;
-  allowances?: AllowanceInput[];
+  deductions: SalaryDeductions;
 }
 
 export interface SalaryDocument extends mongoose.Document {
   organization: mongoose.Types.ObjectId;
   employee: mongoose.Types.ObjectId;
-  salaryType: SalaryType;
   basicSalary: number;
-  grossSalary: number;
-  netSalary: number;
-  allowances: Allowance[];
+  deductions: SalaryDeductions;
   createdAt: Date;
   updatedAt: Date;
 }
 
 // These employee fields are included when a salary is displayed.
 export interface SalaryEmployee {
+  _id: mongoose.Types.ObjectId;
   name: string;
   email: string;
   photo: string;
@@ -45,17 +34,22 @@ export interface SalaryEmployee {
   status: string;
 }
 
-// A deleted employee can leave a salary with employee set to null.
-export interface SalaryDetails {
+// One salary as it is read from the database (lean), with the employee
+// filled in. A deleted employee can leave a salary with employee set to null.
+export interface SalaryRow {
+  _id: mongoose.Types.ObjectId;
   organization: mongoose.Types.ObjectId;
   employee: SalaryEmployee | null;
-  salaryType: SalaryType;
   basicSalary: number;
-  grossSalary: number;
-  netSalary: number;
-  allowances: Allowance[];
+  deductions: SalaryDeductions;
   createdAt: Date;
   updatedAt: Date;
+}
+
+// What the React side receives: the salary, plus every amount already
+// counted with the percentages of the organization.
+export interface SalaryDetails extends SalaryRow {
+  breakdown: SalaryBreakdown;
 }
 
 export interface SalaryResult {
@@ -66,7 +60,6 @@ export interface SalaryResult {
 
 export interface SalaryListOptions {
   search: string;
-  salaryType: string;
   sortBy: string;
   sortOrder: string;
 }
@@ -74,11 +67,5 @@ export interface SalaryListOptions {
 // Optional query fields are added only when their filters are used.
 export interface SalaryFilter {
   organization: string;
-  salaryType?: SalaryType;
   employee?: { $in: mongoose.Types.ObjectId[] };
-}
-
-export interface AllowanceResult {
-  allowances: Allowance[];
-  message: string;
 }

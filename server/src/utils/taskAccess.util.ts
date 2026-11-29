@@ -93,8 +93,7 @@ export function canSeeTask(task: any, me: LoggedInEmployee | null) {
 // can delete any document and any comment of the task, even the ones written
 // by somebody else.
 //
-// An employee who may both see every task and edit tasks is the admin of the
-// module, so every task of the organization is theirs to manage.
+// An employee can only manage the tasks they created themselves.
 export function canManageTask(task: any, me: LoggedInEmployee | null) {
   if (!me) {
     return true;
@@ -106,10 +105,8 @@ export function canManageTask(task: any, me: LoggedInEmployee | null) {
     return false;
   }
 
-  if (can(me, PERMISSIONS.TASKS_VIEW_ALL)) {
-    return true;
-  }
-
+  // Only the person who created the task may change it. Seeing every task
+  // ("tasks.view_all") does not give the right to edit other people's tasks.
   return String(task.assignedByEmployee) === String(me.employee._id);
 }
 
@@ -129,10 +126,7 @@ export function canDeleteTask(task: any, me: LoggedInEmployee | null) {
     return false;
   }
 
-  if (can(me, PERMISSIONS.TASKS_VIEW_ALL)) {
-    return true;
-  }
-
+  // Only the person who created the task may delete it.
   return String(task.assignedByEmployee) === String(me.employee._id);
 }
 

@@ -37,6 +37,7 @@ export const MODULES = {
   MEETINGS: "meetings",
   CHEQUES: "cheques",
   SALARIES: "salaries",
+  PAYROLL: "payroll",
   ATTENDANCE: "attendance",
   LEAVES: "leaves",
   LEAVE_TYPES: "leave_types",
@@ -81,8 +82,6 @@ export const FEATURES = {
   CHEQUES_DASHBOARD: "cheques.dashboard",
   CHEQUES_REMINDERS: "cheques.reminders",
   CHEQUES_SCAN: "cheques.scan",
-
-  SALARIES_ALLOWANCES: "salaries.allowances",
 
   ATTENDANCE_CALENDAR: "attendance.calendar",
   ATTENDANCE_SELF_CHECKIN: "attendance.self_checkin",
@@ -434,7 +433,7 @@ export const MODULE_DEFINITIONS: ModuleDefinition[] = [
     key: MODULES.SALARIES,
     label: "Salaries",
     description:
-      "What every employee earns and the allowances paid on top of it.",
+      "The basic salary and the deductions of every employee. The allowances come from the payroll settings.",
     permissions: [
       PERMISSIONS.SALARIES_VIEW,
       PERMISSIONS.SALARIES_CREATE,
@@ -442,16 +441,22 @@ export const MODULE_DEFINITIONS: ModuleDefinition[] = [
       PERMISSIONS.SALARIES_DELETE,
     ],
     pages: ["Salaries"],
-    features: [
-      {
-        key: FEATURES.SALARIES_ALLOWANCES,
-        page: "the salary form and detail window",
-        preview: "form-rows",
-        label: "Allowances",
-        description:
-          "The extra lines on top of the basic salary. Without it a salary is one single amount.",
-      },
+    features: [],
+  },
+  {
+    key: MODULES.PAYROLL,
+    label: "Payroll",
+    description:
+      "The monthly payslips, counted from the salaries and the attendance (late arrivals and half days).",
+    permissions: [
+      PERMISSIONS.PAYROLL_VIEW,
+      PERMISSIONS.PAYROLL_GENERATE,
+      PERMISSIONS.PAYROLL_EDIT,
+      PERMISSIONS.PAYROLL_DELETE,
+      PERMISSIONS.PAYROLL_SETTINGS,
     ],
+    pages: ["Payroll"],
+    features: [],
   },
   {
     key: MODULES.ATTENDANCE,

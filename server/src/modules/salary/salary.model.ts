@@ -3,28 +3,26 @@ import mongoose from "mongoose";
 import type { SalaryDocument } from "./salary.types.js";
 
 // Preserve existing type imports used by other modules and seed scripts.
-export type { SalaryType, Allowance, SalaryDocument } from "./salary.types.js";
+export type { SalaryDocument } from "./salary.types.js";
 
-// One allowance line. It keeps its own _id, so React can use it as the key of
-// the rows in the form and in the detail dialog.
-const allowanceSchema = new mongoose.Schema({
-  name: {
-    type: String,
-    required: true,
-    trim: true,
+// One deduction line: a percentage of the gross salary, or an exact PKR
+// amount. _id: false because it is only a small part of the salary, not a
+// row of its own.
+const deductionSchema = new mongoose.Schema(
+  {
+    mode: {
+      type: String,
+      enum: ["percent", "amount"],
+      default: "amount",
+    },
+    value: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
   },
-  amount: {
-    type: Number,
-    required: true,
-    // An allowance is money added, never money taken away.
-    min: 0,
-  },
-  description: {
-    type: String,
-    default: "",
-    trim: true,
-  },
-});
+  { _id: false }
+);
 
 const salarySchema = new mongoose.Schema(
   {
@@ -41,30 +39,18 @@ const salarySchema = new mongoose.Schema(
       ref: "Employee",
       required: true,
     },
-    salaryType: {
-      type: String,
-      enum: ["monthly", "daily", "hourly"],
-      required: true,
-    },
+    // The monthly basic salary in PKR. Everything else is counted from it.
     basicSalary: {
       type: Number,
       required: true,
       min: 0,
     },
-    grossSalary: {
-      type: Number,
-      required: true,
-      min: 0,
-    },
-    netSalary: {
-      type: Number,
-      required: true,
-      min: 0,
-    },
-    // A salary can have no allowance at all, so this list simply starts empty.
-    allowances: {
-      type: [allowanceSchema],
-      default: [],
+    // The four deductions of this employee. Each one starts at "0 PKR".
+    deductions: {
+      loan: { type: deductionSchema, default: () => ({}) },
+      meal: { type: deductionSchema, default: () => ({}) },
+      leave: { type: deductionSchema, default: () => ({}) },
+      tax: { type: deductionSchema, default: () => ({}) },
     },
   },
   {

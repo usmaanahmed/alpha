@@ -22,19 +22,16 @@ export interface SalaryDeductions {
   tax: DeductionSetting;
 }
 
-// The allowance percentages. Every one of them is a share of the BASIC
-// salary, and they are set once for the whole organization.
+// The allowance percentages. Both are a share of the BASIC salary, and they
+// are set once for the whole organization. House rent and utilities are not
+// here, because they are a fixed part of the gross salary (25% and 10%).
 export interface AllowancePercents {
-  houseRentPercent: number;
-  utilitiesPercent: number;
   medicalPercent: number;
   eidBonusPercent: number;
 }
 
 // The payroll settings of one organization.
 export interface PayrollSettingsValues {
-  houseRentPercent: number;
-  utilitiesPercent: number;
   medicalPercent: number;
   eidBonusPercent: number;
   // How many late arrivals of one month cost one day of salary (3 by default).
@@ -46,10 +43,13 @@ export interface PayrollSettingsValues {
 
 // Every amount of one salary, already counted.
 export interface SalaryBreakdown {
+  // 65% of the gross
   basicSalary: number;
+  // 25% of the gross
   houseRent: number;
+  // 10% of the gross
   utilities: number;
-  // basic + house rent + utilities
+  // The amount the organization admin typed
   grossSalary: number;
   medical: number;
   eidBonus: number;

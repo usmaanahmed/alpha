@@ -1,5 +1,16 @@
 import { z } from "zod";
 
+// A money box of the salary section. Empty is fine.
+function amountText(name: string) {
+  return z
+    .string()
+    .optional()
+    .refine(
+      (text) => !text || text.trim() === "" || Number(text) >= 0,
+      "The " + name + " cannot be negative"
+    );
+}
+
 // Rules for the "add employee" form.
 // The password is the one this employee will use to login.
 //
@@ -27,6 +38,11 @@ export const createEmployeeSchema = z.object({
   exitDate: z.string().optional(),
   exitReason: z.string().optional(),
   photo: z.instanceof(File).nullable().optional(),
+
+  // --- Salary (optional) ---
+  // Text from the number boxes. Empty is allowed, otherwise it must be a
+  // number that is not negative.
+  grossSalary: amountText("gross salary"),
 });
 
 // Rules for the "edit employee" form. They are the same rules, only the

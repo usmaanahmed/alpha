@@ -5,11 +5,9 @@ import {
   getSalariesRequest,
   getSalaryRequest,
   getSalarySettingsRequest,
-  createSalaryRequest,
-  updateSalaryRequest,
   deleteSalaryRequest,
 } from "@/api/salary.api";
-import type { SalaryValues, SalaryListOptions } from "@/api/salary.api";
+import type { SalaryListOptions } from "@/api/salary.api";
 import { getErrorMessage } from "@/api/axiosClient";
 
 // All salary structures of my organization.
@@ -49,42 +47,10 @@ export function useSalary(id: string, enabled: boolean) {
   });
 }
 
-// After every change the list has to be read again. One line, used by the
-// three mutations below.
+// After a delete the list has to be read again.
 function reloadSalaries(queryClient: QueryClient) {
   queryClient.invalidateQueries({ queryKey: ["salaries"] });
   queryClient.invalidateQueries({ queryKey: ["salary"] });
-}
-
-export function useCreateSalary() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (values: SalaryValues) => createSalaryRequest(values),
-    onSuccess: () => {
-      reloadSalaries(queryClient);
-      toast.success("Salary structure created");
-    },
-    onError: (error) => {
-      toast.error(getErrorMessage(error));
-    },
-  });
-}
-
-export function useUpdateSalary() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (input: { id: string; values: SalaryValues }) =>
-      updateSalaryRequest(input.id, input.values),
-    onSuccess: () => {
-      reloadSalaries(queryClient);
-      toast.success("Salary structure updated");
-    },
-    onError: (error) => {
-      toast.error(getErrorMessage(error));
-    },
-  });
 }
 
 export function useDeleteSalary() {

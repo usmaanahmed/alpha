@@ -343,12 +343,12 @@ const HOLIDAYS: HolidayPlan[] = [
 // The salaries
 // ---------------------------------------------------------------------------
 
-// Only the basic salary and the deductions are written here. The allowances
-// (house rent, utilities, medical) and the gross and net salary are counted
-// by the server from the payroll settings, exactly like the salary form.
+// Only the gross salary and the deductions are written here. The basic
+// salary (65%), house rent (25%), utilities (10%) and the net salary are
+// counted by the server, exactly like the salary form.
 interface SalaryPlan {
   employee: string;
-  basicSalary: number;
+  grossSalary: number;
   // Income tax as a percentage of the gross salary.
   taxPercent: number;
   // A monthly loan installment in PKR (0 = no loan).
@@ -358,18 +358,18 @@ interface SalaryPlan {
 }
 
 const SALARIES: SalaryPlan[] = [
-  { employee: "ayesha", basicSalary: 180000, taxPercent: 10, loanInstallment: 15000, meal: 3000 },
-  { employee: "bilal", basicSalary: 95000, taxPercent: 5, loanInstallment: 0, meal: 3000 },
-  { employee: "hina", basicSalary: 105000, taxPercent: 5, loanInstallment: 5000, meal: 3000 },
-  { employee: "danish", basicSalary: 175000, taxPercent: 10, loanInstallment: 0, meal: 3000 },
-  { employee: "sana", basicSalary: 78000, taxPercent: 2.5, loanInstallment: 0, meal: 3000 },
-  { employee: "kamran", basicSalary: 220000, taxPercent: 12.5, loanInstallment: 20000, meal: 3000 },
-  { employee: "zainab", basicSalary: 62000, taxPercent: 0, loanInstallment: 0, meal: 3000 },
-  { employee: "imran", basicSalary: 140000, taxPercent: 7.5, loanInstallment: 10000, meal: 3000 },
-  { employee: "maryam", basicSalary: 85000, taxPercent: 2.5, loanInstallment: 0, meal: 3000 },
-  { employee: "usman", basicSalary: 98000, taxPercent: 5, loanInstallment: 0, meal: 3000 },
-  { employee: "tariq", basicSalary: 55000, taxPercent: 0, loanInstallment: 0, meal: 3000 },
-  { employee: "farhan", basicSalary: 45000, taxPercent: 0, loanInstallment: 0, meal: 3000 },
+  { employee: "ayesha", grossSalary: 280000, taxPercent: 10, loanInstallment: 15000, meal: 3000 },
+  { employee: "bilal", grossSalary: 150000, taxPercent: 5, loanInstallment: 0, meal: 3000 },
+  { employee: "hina", grossSalary: 160000, taxPercent: 5, loanInstallment: 5000, meal: 3000 },
+  { employee: "danish", grossSalary: 270000, taxPercent: 10, loanInstallment: 0, meal: 3000 },
+  { employee: "sana", grossSalary: 120000, taxPercent: 2.5, loanInstallment: 0, meal: 3000 },
+  { employee: "kamran", grossSalary: 340000, taxPercent: 12.5, loanInstallment: 20000, meal: 3000 },
+  { employee: "zainab", grossSalary: 100000, taxPercent: 0, loanInstallment: 0, meal: 3000 },
+  { employee: "imran", grossSalary: 220000, taxPercent: 7.5, loanInstallment: 10000, meal: 3000 },
+  { employee: "maryam", grossSalary: 130000, taxPercent: 2.5, loanInstallment: 0, meal: 3000 },
+  { employee: "usman", grossSalary: 150000, taxPercent: 5, loanInstallment: 0, meal: 3000 },
+  { employee: "tariq", grossSalary: 85000, taxPercent: 0, loanInstallment: 0, meal: 3000 },
+  { employee: "farhan", grossSalary: 70000, taxPercent: 0, loanInstallment: 0, meal: 3000 },
 ];
 
 // ---------------------------------------------------------------------------
@@ -1548,7 +1548,6 @@ async function seedAlpha() {
       name: plan.name,
       description: plan.description,
       organization: orgId,
-      department: department._id,
       teamLead: leadId,
       members: memberIds,
       status: "active",
@@ -1901,7 +1900,7 @@ async function seedAlpha() {
     await Salary.create({
       organization: orgId,
       employee: employeeId,
-      basicSalary: plan.basicSalary,
+      grossSalary: plan.grossSalary,
       deductions: {
         loan: { mode: "amount", value: plan.loanInstallment },
         meal: { mode: "amount", value: plan.meal },

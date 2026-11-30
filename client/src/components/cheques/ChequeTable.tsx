@@ -202,7 +202,7 @@ export function ChequeTable(props: {
         }
       />
 
-      <DataTablePagination table={table} />
+      <DataTablePagination table={table} itemName="Cheque" itemNamePlural="Cheques" />
     </div>
   );
 }

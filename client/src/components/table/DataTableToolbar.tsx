@@ -32,11 +32,16 @@ export function DataTableToolbar(props: {
   shownCount?: number;
   totalCount?: number;
   right?: ReactNode;
+  // Something drawn before the search box on the same line (for example a
+  // month picker).
+  leading?: ReactNode;
 }) {
   const groups = props.filterGroups || [];
 
   return (
     <div className="flex flex-wrap items-center gap-2">
+      {props.leading}
+
       <DataTableSearch
         value={props.searchValue}
         onChange={props.onSearchChange}

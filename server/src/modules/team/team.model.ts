@@ -20,11 +20,6 @@ const teamSchema = new mongoose.Schema({
     ref: "Organization",
     required: true,
   },
-  department: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: "Department",
-    required: true,
-  },
   teamLead: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "Employee",
@@ -43,10 +38,9 @@ const teamSchema = new mongoose.Schema({
   timestamps: true,
 });
 
-// The same team name cannot be used twice inside one department, but
-// "Backend" under Engineering and "Backend" under IT are two real teams,
-// so the department is part of the rule.
-teamSchema.index({ organization: 1, department: 1, name: 1 }, { unique: true });
+// A team is not tied to a department, so its name only has to be
+// unique inside the organization.
+teamSchema.index({ organization: 1, name: 1 }, { unique: true });
 
 // The two questions we ask the most: "which teams does this person lead?"
 // and "which team is this person in?".

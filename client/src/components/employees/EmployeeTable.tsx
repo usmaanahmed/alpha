@@ -111,7 +111,7 @@ export function EmployeeTable(props: EmployeeTableProps) {
     header: ({ table }) => (
       <input
         type="checkbox"
-        aria-label="Select all rows of this page"
+        aria-label="Select all employees of this page"
         className="h-4 w-4 cursor-pointer accent-primary"
         checked={table.getIsAllPageRowsSelected()}
         ref={(box) => {
@@ -400,7 +400,7 @@ export function EmployeeTable(props: EmployeeTableProps) {
         )}
       />
 
-      <DataTablePagination table={table} />
+      <DataTablePagination table={table} itemName="Employee" itemNamePlural="Employees" />
     </div>
   );
 }

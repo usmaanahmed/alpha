@@ -19,6 +19,8 @@ export interface TaskPerson {
   name: string;
   email: string;
   photo: string;
+  // Only the assignee carries it (used for the WhatsApp button).
+  phone?: string;
 }
 
 // One line of the assignment timeline.

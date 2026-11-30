@@ -9,8 +9,6 @@ import type {
 // ---------------------------------------------------------------------------
 export interface PayrollSettingDocument extends mongoose.Document {
   organization: mongoose.Types.ObjectId;
-  houseRentPercent: number;
-  utilitiesPercent: number;
   medicalPercent: number;
   eidBonusPercent: number;
   lateDaysPerDayOff: number;
@@ -22,8 +20,6 @@ export interface PayrollSettingDocument extends mongoose.Document {
 // What the settings form sends. An empty annualLeaveType means "find the
 // leave type with the word annual in its name by yourself".
 export interface PayrollSettingsInput {
-  houseRentPercent: number;
-  utilitiesPercent: number;
   medicalPercent: number;
   eidBonusPercent: number;
   lateDaysPerDayOff: number;
@@ -96,9 +92,8 @@ export interface PayslipDocument extends mongoose.Document, PayslipNumbers {
 
 // Everything the calculation needs to count one payslip.
 export interface PayslipCalculationInput {
-  basicSalary: number;
-  houseRentPercent: number;
-  utilitiesPercent: number;
+  // The basic salary, house rent and utilities are counted from this.
+  grossSalary: number;
   medicalPercent: number;
   eidBonusPercent: number;
   includeEidBonus: boolean;

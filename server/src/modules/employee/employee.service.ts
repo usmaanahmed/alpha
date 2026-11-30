@@ -5,7 +5,9 @@ import type {
   EmployeeIds,
   EmployeeOptions,
   ChangeEmployeePasswordInput,
+  SalaryAccess,
 } from "./employee.types.js";
+import { saveSalaryOfEmployee } from "../salary/salary.service.js";
 import * as repository from "./employee.repository.js";
 import type { ServiceActor, UploadedFile } from "../../types/service.types.js";
 import { hashPassword } from "../../utils/password.util.js";
@@ -58,6 +60,7 @@ export async function createEmployee(
   actor: ServiceActor,
   input: CreateEmployeeInput,
   uploadedFile: UploadedFile | undefined,
+  salaryAccess: SalaryAccess,
 ) {
   const organizationId = String(actor.user?.organizationId);
   const email = String(input.email).toLowerCase();
@@ -87,6 +90,8 @@ export async function createEmployee(
   // 5. Create the login account of this employee.
   const hashedPassword = await hashPassword(input.password);
   await repository.insertUser(input, email, hashedPassword, organizationId, employee);
+  // 6. The salary section of the form. It checks the access by itself.
+  await saveSalaryOfEmployee(organizationId, String(employee._id), input, salaryAccess);
   return {
     status: "success",
     message: "Employee added successfully",
@@ -219,6 +224,7 @@ export async function updateEmployee(
   input: UpdateEmployeeInput,
   ids: EmployeeIds,
   uploadedFile: UploadedFile | undefined,
+  salaryAccess: SalaryAccess,
 ) {
   const organizationId = String(actor.user?.organizationId);
   const employee = await repository.findEmployeeDocument(ids, organizationId);
@@ -252,16 +258,6 @@ export async function updateEmployee(
   if (!role) {
     return failWith(uploadedFile, "This role is not available");
   }
-  // A team and its people always live in the same department, so moving
-  // somebody to another department takes them out of their team.
-  const departmentChanged = String(employee.department) !== String(department._id);
-  if (departmentChanged) {
-    const ledTeamCount = await repository.countLedTeams(organizationId, employee);
-    if (ledTeamCount > 0) {
-      return failWith(uploadedFile, "This employee leads a team in the old department. Choose another team lead first.");
-    }
-    await repository.removeEmployeeFromTeams(organizationId, employee);
-  }
   employee.name = input.name;
   employee.email = email;
   employee.phone = input.phone || "";
@@ -289,6 +285,8 @@ export async function updateEmployee(
   await repository.saveEmployee(employee);
   // Keep the login account in sync. An inactive employee cannot login.
   await repository.updateUserProfile(employee);
+  // The salary section of the form. It checks the access by itself.
+  await saveSalaryOfEmployee(organizationId, String(employee._id), input, salaryAccess);
   // The workspace hears "an employee was updated" from the middleware. This
   // is the line the middleware cannot write: the one to the person whose
   // record it actually was.

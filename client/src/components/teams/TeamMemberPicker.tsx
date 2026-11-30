@@ -19,7 +19,7 @@ export interface PickerPerson {
 // top helps when the department has many people.
 //
 // This is the same idea as the AttendeePicker of the meeting module, only
-// the people here come from one department instead of the whole company.
+// the people here come from the whole organization.
 export function TeamMemberPicker(props: {
   people: PickerPerson[];
   selected: string[];

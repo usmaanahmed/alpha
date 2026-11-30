@@ -25,6 +25,11 @@ const PAGE_SIZES = [10, 25, 50, 100];
 // TRow is one line of this table. We only hand it back to tanstack.
 export function DataTablePagination<TRow>(props: {
   table: TanstackTable<TRow>;
+  // What one record of this table is called, and its plural, for example
+  // "Salary" and "Salaries". Every table gives its own module name, so the
+  // word "row" is never shown to the user.
+  itemName: string;
+  itemNamePlural: string;
 }) {
   const state = props.table.getState().pagination;
 
@@ -35,9 +40,12 @@ export function DataTablePagination<TRow>(props: {
   // A table that fits on one page needs no controls at all, so it gets a
   // single quiet line instead.
   if (rowCount <= state.pageSize && state.pageIndex === 0) {
+    // "1 Salary" / "3 Salaries"
+    const label = rowCount === 1 ? props.itemName : props.itemNamePlural;
+
     return (
       <p className="px-1 text-xs text-muted-foreground">
-        {rowCount + (rowCount === 1 ? " row" : " rows")}
+        {rowCount + " " + label}
       </p>
     );
   }
@@ -50,12 +58,14 @@ export function DataTablePagination<TRow>(props: {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 px-1">
       <p className="text-xs tabular-nums text-muted-foreground">
-        {firstRow + "-" + lastRow + " of " + rowCount}
+        {firstRow + "-" + lastRow + " of " + rowCount + " " + props.itemNamePlural}
       </p>
 
       <div className="flex items-center gap-4">
         <div className="hidden items-center gap-2 sm:flex">
-          <span className="text-xs text-muted-foreground">Rows per page</span>
+          <span className="text-xs text-muted-foreground">
+            {props.itemNamePlural + " per page"}
+          </span>
 
           <Select
             value={String(state.pageSize)}

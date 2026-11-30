@@ -124,7 +124,6 @@ export async function buildLeaveContext(
     status: "active",
   })
     .select("name photo designation department")
-    .populate("department", "name")
     .lean();
 
   // Every request of the organization whose period touches this one, except
@@ -249,7 +248,6 @@ export async function buildLeaveContext(
     organization: organizationId,
     status: "active",
   })
-    .populate("department", "name")
     .lean();
 
   const byTeam = teams
@@ -266,7 +264,6 @@ export async function buildLeaveContext(
       return {
         _id: String(team._id),
         name: team.name,
-        departmentName: (team.department as any)?.name || "",
         total: memberIds.length,
         onLeave: onLeave,
         pending: pending,

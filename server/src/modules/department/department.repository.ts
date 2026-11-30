@@ -3,7 +3,6 @@ import { Department } from "./department.model.js";
 import type { DepartmentDocument } from "./department.types.js";
 import type { DepartmentInput } from "./department.types.js";
 import { Employee } from "../employee/employee.model.js";
-import { Team } from "../team/team.model.js";
 
 export async function findDepartmentById(
   organizationId: string,
@@ -61,15 +60,6 @@ export async function countDepartmentEmployees(departmentId: string) {
   return Employee.countDocuments({ department: departmentId });
 }
 
-export async function countDepartmentTeams(
-  organizationId: string,
-  departmentId: string
-) {
-  return Team.countDocuments({
-    organization: organizationId,
-    department: departmentId,
-  });
-}
 
 export async function removeDepartment(departmentId: string) {
   await Department.deleteOne({ _id: departmentId });

@@ -5,14 +5,14 @@ import { deductionsSchema } from "@/validators/payroll.schema";
 // server, so the same message is shown whether the check runs in the browser
 // or on the server.
 //
-// Only the basic salary and the deductions are typed. The allowances, the
-// gross and the net salary are counted from the payroll settings.
+// Only the gross salary and the deductions are typed. The basic salary,
+// house rent, utilities and the net salary are counted from the gross.
 export const salarySchema = z.object({
   employeeId: z.string().min(1, "Please choose an employee"),
-  basicSalary: z
-    .number({ error: "Please write the basic salary" })
-    .min(0, "The basic salary cannot be negative")
-    .max(1000000000, "The basic salary looks too big"),
+  grossSalary: z
+    .number({ error: "Please write the gross salary" })
+    .min(0, "The gross salary cannot be negative")
+    .max(1000000000, "The gross salary looks too big"),
   deductions: deductionsSchema,
 });
 

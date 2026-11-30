@@ -61,7 +61,7 @@ export async function insertSalary(
   return Salary.create({
     organization: organizationId,
     employee: employeeId,
-    basicSalary: input.basicSalary,
+    grossSalary: input.grossSalary,
     deductions: input.deductions,
   });
 }

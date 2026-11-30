@@ -25,7 +25,6 @@ import { PersonInline } from "@/components/common/PersonInline";
 import { TeamMemberPicker } from "@/components/teams/TeamMemberPicker";
 import { teamSchema } from "@/validators/team.schema";
 import type { TeamFormValues } from "@/validators/team.schema";
-import { useActiveDepartments } from "@/hooks/useDepartments";
 import { useEmployees } from "@/hooks/useEmployees";
 import { useCreateTeam, useUpdateTeam, useTeams } from "@/hooks/useTeams";
 import type { Team } from "@/types/team.types";
@@ -34,7 +33,6 @@ import type { Team } from "@/types/team.types";
 const emptyForm: TeamFormValues = {
   name: "",
   description: "",
-  departmentId: "",
   teamLeadId: "",
   memberIds: [],
   status: "active",
@@ -51,7 +49,6 @@ export function TeamFormDialog(props: {
   team: Team | null;
   onClose: () => void;
 }) {
-  const departmentsQuery = useActiveDepartments();
   const employeesQuery = useEmployees();
   const teamsQuery = useTeams();
   const createTeam = useCreateTeam();
@@ -75,14 +72,12 @@ export function TeamFormDialog(props: {
     form.reset({
       name: props.team.name,
       description: props.team.description,
-      departmentId: props.team.department ? props.team.department._id : "",
       teamLeadId: props.team.teamLead ? props.team.teamLead._id : "",
       memberIds: (props.team.members || []).map((member) => member._id),
       status: props.team.status,
     });
   }, [props.isOpen, props.team, form]);
 
-  const departmentId = form.watch("departmentId");
   const teamLeadId = form.watch("teamLeadId");
   const memberIds = form.watch("memberIds");
 
@@ -102,27 +97,19 @@ export function TeamFormDialog(props: {
     });
   });
 
-  // The active people of the chosen department. Both the "team lead"
+  // The active people of the whole organization. Both the "team lead"
   // dropdown and the member picker are built from this one list.
-  const departmentPeople = (employeesQuery.data || []).filter(
+  const activePeople = (employeesQuery.data || []).filter(
     (employee) =>
-      employee.status === "active" && employee.department?._id === departmentId
+      employee.status === "active"
   );
 
   // The lead is never a member of its own team, and somebody who already
   // belongs to another team cannot be taken.
-  const choosableMembers = departmentPeople.filter(
+  const choosableMembers = activePeople.filter(
     (employee) =>
       employee._id !== teamLeadId && !takenMemberIds.includes(employee._id)
   );
-
-  // Changing the department empties the two people fields, because a lead
-  // and its members always work in the same department as the team.
-  function onDepartmentChange(value: string) {
-    form.setValue("departmentId", value, { shouldValidate: true });
-    form.setValue("teamLeadId", "");
-    form.setValue("memberIds", []);
-  }
 
   // The new lead must not stay in the member list at the same time.
   function onTeamLeadChange(value: string) {
@@ -152,8 +139,8 @@ export function TeamFormDialog(props: {
         <DialogHeader>
           <DialogTitle>{props.team ? "Edit team" : "Create team"}</DialogTitle>
           <DialogDescription>
-            A team lives inside one department. One department can have one or
-            many teams.
+            A team is not tied to a department: choose any employees of your
+            organization as its lead and members.
           </DialogDescription>
         </DialogHeader>
 
@@ -178,49 +165,21 @@ export function TeamFormDialog(props: {
           </div>
 
           <div className="flex flex-col gap-2">
-            <Label>Department</Label>
-            <Select value={departmentId} onValueChange={onDepartmentChange}>
-              <SelectTrigger>
-                <SelectValue placeholder="Choose a department" />
-              </SelectTrigger>
-              <SelectContent>
-                {(departmentsQuery.data || []).map((department) => (
-                  <SelectItem key={department._id} value={department._id}>
-                    {department.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {form.formState.errors.departmentId ? (
-              <p className="text-sm text-destructive">
-                {form.formState.errors.departmentId.message}
-              </p>
-            ) : null}
-          </div>
-
-          <div className="flex flex-col gap-2">
             <Label>Team lead</Label>
             <Select
               value={teamLeadId}
               onValueChange={onTeamLeadChange}
-              disabled={departmentId === ""}
             >
               <SelectTrigger>
-                <SelectValue
-                  placeholder={
-                    departmentId === ""
-                      ? "Choose a department first"
-                      : "Choose the team lead"
-                  }
-                />
+                <SelectValue placeholder="Choose the team lead" />
               </SelectTrigger>
               <SelectContent>
-                {departmentPeople.map((employee) => (
+                {activePeople.map((employee) => (
                   <SelectItem key={employee._id} value={employee._id}>
                     <PersonInline
                       name={employee.name}
                       photo={employee.photo}
-                      note={employee.designation || employee.role?.name || ""}
+                      note={employee.designation || employee.department?.name || ""}
                     />
                   </SelectItem>
                 ))}
@@ -249,11 +208,7 @@ export function TeamFormDialog(props: {
               selected={memberIds}
               onChange={(next) => form.setValue("memberIds", next)}
               isLoading={employeesQuery.isLoading}
-              emptyText={
-                departmentId === ""
-                  ? "Choose a department first."
-                  : "Everybody of this department is already in a team."
-              }
+              emptyText="Everybody is already in a team."
             />
             <p className="text-xs text-muted-foreground">
               One employee can be in only one team, so the people who already

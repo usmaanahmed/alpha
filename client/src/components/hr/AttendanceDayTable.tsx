@@ -335,7 +335,7 @@ export function AttendanceDayTable(props: {
         }
       />
 
-      <DataTablePagination table={table} />
+      <DataTablePagination table={table} itemName="Attendance Record" itemNamePlural="Attendance Records" />
     </div>
   );
 }

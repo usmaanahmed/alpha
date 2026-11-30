@@ -7,8 +7,6 @@ import type { PayrollSettingsValues } from "../types/payroll.types.js";
 
 // What an organization gets before its admin changed anything.
 export const DEFAULT_PAYROLL_SETTINGS: PayrollSettingsValues = {
-  houseRentPercent: 45,
-  utilitiesPercent: 10,
   medicalPercent: 10,
   eidBonusPercent: 100,
   lateDaysPerDayOff: 3,
@@ -32,8 +30,6 @@ export async function readPayrollSettings(organizationId: string): Promise<Payro
   }
 
   return {
-    houseRentPercent: saved.houseRentPercent,
-    utilitiesPercent: saved.utilitiesPercent,
     medicalPercent: saved.medicalPercent,
     eidBonusPercent: saved.eidBonusPercent,
     lateDaysPerDayOff: saved.lateDaysPerDayOff,

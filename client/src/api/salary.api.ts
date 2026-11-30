@@ -1,14 +1,6 @@
 import { axiosClient } from "./axiosClient";
 import type { Salary } from "@/types/salary.types";
-import type { PayrollSettings, SalaryDeductions } from "@/types/payroll.types";
-
-// What the "create salary" and "edit salary" form sends to the server.
-// Only the basic salary and the deductions: the rest is counted.
-export interface SalaryValues {
-  employeeId: string;
-  basicSalary: number;
-  deductions: SalaryDeductions;
-}
+import type { PayrollSettings } from "@/types/payroll.types";
 
 // The search and the sort the list can be asked for. Every one of
 // them is optional: without any of them the server sends every salary of the
@@ -49,16 +41,6 @@ export async function getSalarySettingsRequest() {
 export async function getSalaryRequest(id: string) {
   const response = await axiosClient.get("/salaries/" + id);
   return response.data.data as Salary;
-}
-
-export async function createSalaryRequest(values: SalaryValues) {
-  const response = await axiosClient.post("/salaries", values);
-  return response.data;
-}
-
-export async function updateSalaryRequest(id: string, values: SalaryValues) {
-  const response = await axiosClient.put("/salaries/" + id, values);
-  return response.data;
 }
 
 export async function deleteSalaryRequest(id: string) {

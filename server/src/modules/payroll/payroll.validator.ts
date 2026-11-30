@@ -4,14 +4,6 @@ import { checkbox } from "../../validators/checkbox.js";
 
 // The payroll settings form of the organization admin.
 export const payrollSettingsSchema = z.object({
-  houseRentPercent: z.coerce
-    .number()
-    .min(0, "The house rent cannot be negative")
-    .max(100, "The house rent cannot be more than 100% of the basic salary"),
-  utilitiesPercent: z.coerce
-    .number()
-    .min(0, "The utilities cannot be negative")
-    .max(100, "The utilities cannot be more than 100% of the basic salary"),
   medicalPercent: z.coerce
     .number()
     .min(0, "The medical allowance cannot be negative")

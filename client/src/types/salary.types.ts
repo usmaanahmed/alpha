@@ -16,13 +16,13 @@ export interface SalaryEmployee {
 
 // The salary structure of one employee. An employee has at most one.
 //
-// Only basicSalary and deductions are typed by hand. breakdown holds every
-// amount the server counted from the payroll settings (house rent,
-// utilities, medical, gross and net).
+// Only grossSalary and deductions are typed by hand. breakdown holds every
+// amount the server counted from it (basic 65%, house rent 25%, utilities
+// 10%, medical and net).
 export interface Salary {
   _id: string;
   employee: SalaryEmployee | null;
-  basicSalary: number;
+  grossSalary: number;
   deductions: SalaryDeductions;
   breakdown: SalaryBreakdown;
   createdAt: string;

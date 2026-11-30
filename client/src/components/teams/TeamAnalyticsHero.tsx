@@ -70,8 +70,7 @@ export function TeamAnalyticsHero(props: {
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-medium backdrop-blur-sm">
             <UsersRound className="h-3.5 w-3.5" />
             {head.teams} {head.teams === 1 ? "team" : "teams"} ·{" "}
-            {head.activeTeams} active · {head.departments}{" "}
-            {head.departments === 1 ? "department" : "departments"}
+            {head.activeTeams} active
           </span>
 
           <h1 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl lg:text-4xl">
@@ -104,7 +103,6 @@ export function TeamAnalyticsHero(props: {
                 {biggest.lead
                   ? "led by " + biggest.lead.name
                   : "nobody is leading it"}
-                {biggest.departmentName ? " · " + biggest.departmentName : ""}
               </p>
 
               {/* The people themselves. A team is a room, and this is the

@@ -1,5 +1,5 @@
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from "recharts";
-import { Building2, CalendarDays, Crown, Plane, UserRound } from "lucide-react";
+import { CalendarDays, Crown, Plane, UserRound } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -266,14 +266,9 @@ export function TeamFocusPanel(props: {
             </div>
           </div>
 
-          {/* The last line: where this team lives, and what it owes somebody
+          {/* The last line: when this team was made, and what it owes somebody
               outside of its work. */}
           <div className="relative mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-border/60 pt-4 text-sm text-muted-foreground">
-            <span className="inline-flex items-center gap-1.5">
-              <Building2 className="h-4 w-4" />
-              {row.departmentName || "No department"}
-            </span>
-
             <span className="inline-flex items-center gap-1.5">
               <CalendarDays className="h-4 w-4" />
               Made {new Date(row.createdAt).toLocaleDateString("en-GB", {
@@ -346,7 +341,7 @@ function PersonRow(props: {
             </span>
           ) : null}
 
-          {person.isOutsideDepartment ? (
+          {person.departmentName ? (
             <span className="shrink-0 rounded-full bg-violet-100 px-1.5 py-0.5 text-[10px] font-medium text-violet-700 dark:bg-violet-500/15 dark:text-violet-400">
               {person.departmentName}
             </span>

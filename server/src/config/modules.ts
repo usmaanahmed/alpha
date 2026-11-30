@@ -271,7 +271,7 @@ export const MODULE_DEFINITIONS: ModuleDefinition[] = [
   {
     key: MODULES.TEAMS,
     label: "Teams",
-    description: "The teams inside a department, their lead and their members.",
+    description: "Teams of employees from any department, their lead and their members.",
     permissions: [
       PERMISSIONS.TEAMS_VIEW,
       PERMISSIONS.TEAMS_CREATE,

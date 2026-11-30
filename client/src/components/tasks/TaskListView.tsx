@@ -23,6 +23,7 @@ import { Avatar } from "@/components/common/Avatar";
 import { TaskReassignedBadge } from "@/components/tasks/TaskReassignedBadge";
 import { TaskPriorityFlag } from "@/components/tasks/TaskPriorityFlag";
 import { TaskTimeSpent } from "@/components/tasks/TaskTimeSpent";
+import { TaskWhatsAppButton } from "@/components/tasks/TaskWhatsAppButton";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { Task, TaskStatus } from "@/types/task.types";
@@ -113,6 +114,7 @@ function ColumnHeader(props: { showAssignee: boolean }) {
       <span className="hidden w-28 shrink-0 lg:block">Time spent</span>
       <span className="hidden w-12 shrink-0 sm:block">Attach</span>
       <span className="hidden w-12 shrink-0 sm:block">Chat</span>
+      <span className="w-10 shrink-0">Share</span>
       <span className="w-8 shrink-0" />
     </div>
   );
@@ -233,6 +235,10 @@ function TaskRow(props: {
         <MessageSquare className="h-3.5 w-3.5" />
         {commentCount}
       </button>
+
+      <span className="w-10 shrink-0">
+        {task.assignedTo ? <TaskWhatsAppButton task={task} /> : null}
+      </span>
 
       {/* The "..." menu. "Open details" is always there, so even an
           employee who can change nothing still reaches its own task. */}

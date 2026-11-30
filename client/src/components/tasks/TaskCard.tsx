@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { TaskReassignedBadge } from "@/components/tasks/TaskReassignedBadge";
 import { TaskTimeSpent } from "@/components/tasks/TaskTimeSpent";
+import { TaskWhatsAppButton } from "@/components/tasks/TaskWhatsAppButton";
 import { PersonInline } from "@/components/common/PersonInline";
 import type { Task, TaskPriority } from "@/types/task.types";
 import {
@@ -129,9 +130,12 @@ export function TaskCard(props: TaskCardProps) {
             before dnd-kit can see it. The click is stopped too, otherwise
             pressing the menu would also open the detail dialog. */}
         <div
+          className="flex shrink-0 items-center gap-1"
           onPointerDown={(event) => event.stopPropagation()}
           onClick={(event) => event.stopPropagation()}
         >
+            {/* The WhatsApp icon sits next to the menu, in the top corner. */}
+            {task.assignedTo ? <TaskWhatsAppButton task={task} className="px-1" /> : null}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" className="h-6 w-6">

@@ -109,8 +109,8 @@ export async function deleteDepartment(
     };
   }
 
-  // Check employees first, then teams. Deleting a department while either
-  // still belongs to it would leave those records without their department.
+  // Deleting a department while employees still belong to it
+  // would leave them without their department.
   const employeeCount = await departmentRepository.countDepartmentEmployees(
     departmentId
   );
@@ -122,18 +122,6 @@ export async function deleteDepartment(
         "This department has " +
         employeeCount +
         " employee(s). Move or delete them first.",
-    };
-  }
-
-  const teamCount = await departmentRepository.countDepartmentTeams(
-    organizationId,
-    departmentId
-  );
-
-  if (teamCount > 0) {
-    return {
-      status: "invalid",
-      message: "This department has " + teamCount + " team(s). Delete them first.",
     };
   }
 

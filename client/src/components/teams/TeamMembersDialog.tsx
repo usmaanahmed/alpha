@@ -63,7 +63,7 @@ export function TeamMembersDialog(props: {
         <DialogHeader>
           <DialogTitle>Members of {props.teamName}</DialogTitle>
           <DialogDescription>
-            Only the active people of this team's department are listed, and
+            Only the active people of your organization are listed, and
             only the ones who are not already in another team.
           </DialogDescription>
         </DialogHeader>
@@ -73,7 +73,7 @@ export function TeamMembersDialog(props: {
           selected={selected}
           onChange={setSelected}
           isLoading={candidatesQuery.isLoading}
-          emptyText="Everybody of this department is already in a team."
+          emptyText="Everybody is already in a team."
         />
 
         <DialogFooter>

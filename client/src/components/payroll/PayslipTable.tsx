@@ -275,7 +275,7 @@ export function PayslipTable(props: PayslipTableProps) {
         emptyDescription="Press 'Generate payroll' to make the payslips of this month."
       />
 
-      <DataTablePagination table={table} />
+      <DataTablePagination table={table} itemName="Payslip" itemNamePlural="Payslips" />
     </div>
   );
 }

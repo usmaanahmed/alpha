@@ -111,14 +111,14 @@ export function PayslipDetailDialog(props: {
           {/* --- Earnings --- */}
           <div className="rounded-md border p-3">
             <p className="mb-1 text-sm font-semibold">Earnings</p>
-            <MoneyLine label="Basic salary" amount={payslip.basicSalary} />
+            <MoneyLine label="Basic salary (65%)" amount={payslip.basicSalary} />
             <MoneyLine
-              label={"House rent (" + payslip.houseRentPercent + "% of basic)"}
+              label={"House rent (" + payslip.houseRentPercent + "%)"}
               amount={payslip.houseRent}
               sign="+"
             />
             <MoneyLine
-              label={"Utilities (" + payslip.utilitiesPercent + "% of basic)"}
+              label={"Utilities (" + payslip.utilitiesPercent + "%)"}
               amount={payslip.utilities}
               sign="+"
             />

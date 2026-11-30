@@ -14,6 +14,7 @@ import attendanceRoutes from "./attendance/attendance.routes.js";
 import chequeRoutes from "./cheque/cheque.routes.js";
 import salaryRoutes from "./salary/salary.routes.js";
 import payrollRoutes from "./payroll/payroll.routes.js";
+import loanRoutes from "./loan/loan.routes.js";
 import dashboardRoutes from "./dashboard/dashboard.routes.js";
 import notificationRoutes from "./notification/notification.routes.js";
 
@@ -39,6 +40,9 @@ router.use("/payroll", payrollRoutes);
 
 // The finance module.
 router.use("/cheques", chequeRoutes);
+
+// The loan management group.
+router.use("/loans", loanRoutes);
 
 // The numbers of the whole workspace, for the dashboard cards.
 router.use("/dashboard", dashboardRoutes);

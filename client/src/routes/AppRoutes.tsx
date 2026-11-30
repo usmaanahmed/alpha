@@ -27,6 +27,9 @@ import { LeaveRequestsPage } from "@/pages/hr/LeaveRequestsPage";
 import { MyLeavesPage } from "@/pages/hr/MyLeavesPage";
 import { SalariesPage } from "@/pages/hr/SalariesPage";
 import { PayrollPage } from "@/pages/hr/PayrollPage";
+import { ApplyLoanPage } from "@/pages/loans/ApplyLoanPage";
+import { PendingInstallmentsPage } from "@/pages/loans/PendingInstallmentsPage";
+import { LoansPage } from "@/pages/loans/LoansPage";
 import { AttendancePage } from "@/pages/hr/AttendancePage";
 import { AttendanceCalendarPage } from "@/pages/hr/AttendanceCalendarPage";
 import { MyAttendancePage } from "@/pages/hr/MyAttendancePage";
@@ -169,6 +172,11 @@ export function AppRoutes() {
           <Route element={<PermissionRoute permission={PERMISSIONS.PAYROLL_VIEW} />}>
             <Route path="payroll" element={<PayrollPage />} />
           </Route>
+
+          {/* The loan management group */}
+          <Route path="apply-loan" element={<ApplyLoanPage />} />
+          <Route path="pending-installments" element={<PendingInstallmentsPage />} />
+          <Route path="loans" element={<LoansPage />} />
 
           {/* The finance module */}
           <Route element={<PermissionRoute permission={PERMISSIONS.CHEQUES_VIEW} />}>

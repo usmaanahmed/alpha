@@ -34,16 +34,14 @@ function Money(props: { amount: number }) {
   );
 }
 
-// canEdit and canDelete come from the permissions of the logged in person.
-// The server checks the same permissions again.
+// canDelete comes from the permissions of the logged in person.
+// The server checks the same permission again.
 interface SalaryTableProps {
   data: Salary[];
   isLoading: boolean;
   isFetching?: boolean;
-  canEdit: boolean;
   canDelete: boolean;
   onView: (salary: Salary) => void;
-  onEdit: (salary: Salary) => void;
   onDelete: (salary: Salary) => void;
 }
 
@@ -72,22 +70,41 @@ export function SalaryTable(props: SalaryTableProps) {
       ),
     },
     {
-      accessorKey: "basicSalary",
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Basic" />
-      ),
-      size: 120,
-      cell: ({ row }) => <Money amount={row.original.basicSalary} />,
-    },
-    {
       id: "grossSalary",
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Gross" />
       ),
-      // Basic + house rent + utilities, counted by the server.
+      // The amount the admin typed.
       accessorFn: (salary) => salary.breakdown.grossSalary,
       size: 120,
       cell: ({ row }) => <Money amount={row.original.breakdown.grossSalary} />,
+    },
+    {
+      id: "basicSalary",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Basic" />
+      ),
+      accessorFn: (salary) => salary.breakdown.basicSalary,
+      size: 120,
+      cell: ({ row }) => <Money amount={row.original.breakdown.basicSalary} />,
+    },
+    {
+      id: "houseRent",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="House rent" />
+      ),
+      accessorFn: (salary) => salary.breakdown.houseRent,
+      size: 120,
+      cell: ({ row }) => <Money amount={row.original.breakdown.houseRent} />,
+    },
+    {
+      id: "utilities",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Utilities" />
+      ),
+      accessorFn: (salary) => salary.breakdown.utilities,
+      size: 120,
+      cell: ({ row }) => <Money amount={row.original.breakdown.utilities} />,
     },
     {
       id: "medical",
@@ -147,11 +164,6 @@ export function SalaryTable(props: SalaryTableProps) {
           <DropdownMenuItem onClick={() => props.onView(row.original)}>
             View
           </DropdownMenuItem>
-          {props.canEdit ? (
-            <DropdownMenuItem onClick={() => props.onEdit(row.original)}>
-              Edit
-            </DropdownMenuItem>
-          ) : null}
           {props.canDelete ? (
             <DropdownMenuItem
               variant="destructive"
@@ -214,7 +226,7 @@ export function SalaryTable(props: SalaryTableProps) {
         emptyDescription="Change the filters, or write the first salary structure."
       />
 
-      <DataTablePagination table={table} />
+      <DataTablePagination table={table} itemName="Salary" itemNamePlural="Salaries" />
     </div>
   );
 }

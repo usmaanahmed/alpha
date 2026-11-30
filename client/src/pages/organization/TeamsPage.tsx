@@ -12,8 +12,8 @@ import { useAuth } from "@/context/AuthContext";
 import { PERMISSIONS } from "@/lib/permissions";
 import type { Team } from "@/types/team.types";
 
-// The teams are built here: one team lives inside one department, and one
-// department can have one or many teams.
+// The teams are built here: a team is independent of departments, so its
+// lead and members can come from any department.
 export function TeamsPage() {
   const { can } = useAuth();
   const teamsQuery = useTeams();
@@ -51,7 +51,7 @@ export function TeamsPage() {
     <div>
       <PageHeader
         title="Teams"
-        description="The teams of your departments. Every team has one lead, and that lead gives the tasks to its members."
+        description="The teams of your organization. Every team has one lead, and that lead gives the tasks to its members."
         action={
           can(PERMISSIONS.TEAMS_CREATE) ? (
             <Button onClick={openCreateForm}>

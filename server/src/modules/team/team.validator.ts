@@ -7,7 +7,6 @@ import { z } from "zod";
 export const teamSchema = z.object({
   name: z.string().min(2, "Team name must be at least 2 characters"),
   description: z.string().optional(),
-  departmentId: z.string().min(1, "Please choose a department"),
   teamLeadId: z.string().min(1, "Please choose a team lead"),
   memberIds: z.array(z.string()).optional(),
   status: z.enum(["active", "inactive"]),

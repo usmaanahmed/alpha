@@ -2,11 +2,11 @@
 //
 // How one payslip is counted:
 //
-//   1. The salary structure gives the basic salary and the four deductions
+//   1. The salary structure gives the gross salary and the four deductions
 //      (loan, meal, leave, tax), each one a percentage or an exact PKR amount.
-//   2. The payroll settings give the allowance percentages:
-//         gross = basic + house rent + utilities
-//         medical and the eid bonus are paid on top of the gross.
+//   2. The gross is split: basic 65%, house rent 25%, utilities 10%.
+//      The payroll settings give the medical and eid bonus percentages,
+//      which are paid on top of the gross (a share of the basic).
 //   3. The attendance of the month gives two more deductions:
 //         - late arrival: every 3 late days (check in after 09:30) cost one
 //           day of salary. The "3" is a setting.
@@ -23,6 +23,8 @@ import {
   cleanDeductions,
   deductionAmount,
   roundMoney,
+  HOUSE_RENT_PERCENT,
+  UTILITIES_PERCENT,
 } from "../../utils/payrollMath.util.js";
 import type { PayrollSettingsValues } from "../../types/payroll.types.js";
 import type { LeaveTypeDocument } from "../leaveType/leaveType.model.js";
@@ -55,10 +57,8 @@ function monthLabel(year: number, month: number) {
 function calculatePayslip(input: PayslipCalculationInput): PayslipNumbers {
   // 1. The normal salary: allowances, gross, and the four set deductions.
   const salary = calculateSalary(
-    input.basicSalary,
+    input.grossSalary,
     {
-      houseRentPercent: input.houseRentPercent,
-      utilitiesPercent: input.utilitiesPercent,
       medicalPercent: input.medicalPercent,
       eidBonusPercent: input.eidBonusPercent,
     },
@@ -106,9 +106,9 @@ function calculatePayslip(input: PayslipCalculationInput): PayslipNumbers {
 
   return {
     basicSalary: salary.basicSalary,
-    houseRentPercent: input.houseRentPercent,
+    houseRentPercent: HOUSE_RENT_PERCENT,
     houseRent: salary.houseRent,
-    utilitiesPercent: input.utilitiesPercent,
+    utilitiesPercent: UTILITIES_PERCENT,
     utilities: salary.utilities,
     grossSalary: salary.grossSalary,
     medicalPercent: input.medicalPercent,
@@ -429,9 +429,7 @@ export async function generatePayroll(
     );
 
     const numbers = calculatePayslip({
-      basicSalary: salary.basicSalary,
-      houseRentPercent: settings.houseRentPercent,
-      utilitiesPercent: settings.utilitiesPercent,
+      grossSalary: salary.grossSalary,
       medicalPercent: settings.medicalPercent,
       eidBonusPercent: settings.eidBonusPercent,
       includeEidBonus: input.includeEidBonus,
@@ -502,9 +500,7 @@ export async function updatePayslip(
 
   // Everything else stays as it was counted when the payslip was made.
   const numbers = calculatePayslip({
-    basicSalary: payslip.basicSalary,
-    houseRentPercent: payslip.houseRentPercent,
-    utilitiesPercent: payslip.utilitiesPercent,
+    grossSalary: payslip.grossSalary,
     medicalPercent: payslip.medicalPercent,
     eidBonusPercent: payslip.eidBonusPercent,
     includeEidBonus: input.includeEidBonus,

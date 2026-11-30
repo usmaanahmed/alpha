@@ -23,7 +23,6 @@ import { DataTableRowActions } from "@/components/table/DataTableRowActions";
 import {
   isOneOf,
   countValues,
-  buildFacetOptions,
 } from "@/components/table/facets";
 import { Avatar } from "@/components/common/Avatar";
 import { PersonInline } from "@/components/common/PersonInline";
@@ -111,17 +110,6 @@ export function TeamTable(props: TeamTableProps) {
           ) : null}
         </div>
       ),
-    },
-    {
-      id: "department",
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Department" />
-      ),
-      // The search box reads this text too, so a team can be found by
-      // typing the name of its department.
-      accessorFn: (team) => team.department?.name || "",
-      filterFn: isOneOf,
-      cell: ({ row }) => row.original.department?.name || "-",
     },
     {
       id: "teamLead",
@@ -231,7 +219,7 @@ export function TeamTable(props: TeamTableProps) {
       <DataTableToolbar
         searchValue={searchText}
         onSearchChange={setSearchText}
-        searchPlaceholder="Search team, department, lead..."
+        searchPlaceholder="Search team, lead..."
         isFiltered={isFiltered}
         onReset={() => {
           setColumnFilters([]);
@@ -240,20 +228,6 @@ export function TeamTable(props: TeamTableProps) {
         shownCount={table.getFilteredRowModel().rows.length}
         totalCount={props.data.length}
         filterGroups={[
-          {
-            id: "department",
-            title: "Department",
-            options: buildFacetOptions(
-              props.data,
-              (team) => team.department?.name || ""
-            ),
-            counts: countValues(
-              props.data,
-              (team) => team.department?.name || ""
-            ),
-            selected: ticked("department"),
-            onChange: (next) => setTicked("department", next),
-          },
           {
             id: "status",
             title: "Status",
@@ -275,7 +249,7 @@ export function TeamTable(props: TeamTableProps) {
         emptyDescription="Change the filters, or build your first team."
       />
 
-      <DataTablePagination table={table} />
+      <DataTablePagination table={table} itemName="Team" itemNamePlural="Teams" />
     </div>
   );
 }

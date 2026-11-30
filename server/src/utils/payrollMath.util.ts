@@ -65,25 +65,40 @@ export function deductionAmount(setting: DeductionSetting, grossSalary: number):
   return roundMoney(setting.value);
 }
 
+// The organization admin types the GROSS salary. It is always split the
+// same way, in this order: basic, house rent, utilities.
+export const BASIC_PERCENT = 65;
+export const HOUSE_RENT_PERCENT = 25;
+export const UTILITIES_PERCENT = 10;
+
+// The meal deduction (PKR) every new salary starts with. It is not in any
+// form. To show it somewhere, import this variable.
+export const DEFAULT_MEAL_DEDUCTION = 5000;
+
 // Every amount of one salary, step by step.
 //
-//   house rent = basic x house rent %
-//   utilities  = basic x utilities %
-//   gross      = basic + house rent + utilities
+//   basic      = gross x 65%
+//   house rent = gross x 25%
+//   utilities  = what is left of the gross (10%)
 //   medical    = basic x medical %          (paid on top of the gross)
 //   eid bonus  = basic x eid bonus %        (only in the month it is given)
 //   net        = gross + medical + eid bonus - the deductions
 export function calculateSalary(
-  basicSalary: number,
+  grossAmount: number,
   percents: AllowancePercents,
   deductions: SalaryDeductions,
   includeEidBonus: boolean
 ): SalaryBreakdown {
-  const basic = roundMoney(basicSalary);
+  const grossSalary = roundMoney(grossAmount);
 
-  // 1. The allowances, each one a share of the basic salary.
-  const houseRent = percentOf(basic, percents.houseRentPercent);
-  const utilities = percentOf(basic, percents.utilitiesPercent);
+  // 1. Split the gross salary. Utilities is "gross - basic - house rent"
+  //    (not its own percentage) so the three parts always add up to the
+  //    gross exactly, even after rounding.
+  const basic = percentOf(grossSalary, BASIC_PERCENT);
+  const houseRent = percentOf(grossSalary, HOUSE_RENT_PERCENT);
+  const utilities = roundMoney(grossSalary - basic - houseRent);
+
+  // 2. Medical and the eid bonus are a share of the basic salary.
   const medical = percentOf(basic, percents.medicalPercent);
 
   let eidBonus = 0;
@@ -91,9 +106,6 @@ export function calculateSalary(
   if (includeEidBonus) {
     eidBonus = percentOf(basic, percents.eidBonusPercent);
   }
-
-  // 2. The gross salary is the basic with the house rent and the utilities.
-  const grossSalary = roundMoney(basic + houseRent + utilities);
 
   // 3. The deductions. A percentage is a share of the gross salary.
   const loan = deductionAmount(deductions.loan, grossSalary);

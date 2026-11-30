@@ -62,7 +62,7 @@ function Scorecard(props: { row: TeamRow }) {
         <div className="min-w-0">
           <p className="truncate font-semibold">{row.name}</p>
           <p className="truncate text-xs text-muted-foreground">
-            {row.departmentName || "No department"}
+            {row.lead ? "Led by " + row.lead.name : "No lead"}
           </p>
         </div>
 

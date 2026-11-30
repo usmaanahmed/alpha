@@ -26,7 +26,7 @@ export function DataTableRowActions(props: { children: ReactNode }) {
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label="Row actions"
+            aria-label="Actions"
             className="text-muted-foreground hover:text-foreground"
           >
             <MoreHorizontal className="h-4 w-4" />

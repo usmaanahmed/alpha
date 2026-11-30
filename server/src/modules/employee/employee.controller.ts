@@ -1,13 +1,45 @@
 import type { Request, Response } from "express";
 import * as service from "./employee.service.js";
-import { getLoggedInEmployee } from "../../utils/currentUser.util.js";
+import { getLoggedInEmployee, can } from "../../utils/currentUser.util.js";
+import { getRequestSwitches, isModuleOn } from "../../utils/moduleAccess.util.js";
+import { MODULES } from "../../config/modules.js";
+import { PERMISSIONS } from "../../config/permissions.js";
+import type { LoggedInEmployee } from "../../utils/currentUser.util.js";
+import type { SalaryAccess } from "./employee.types.js";
+
+// The salary section of the employee form is saved only for somebody who may
+// create or edit salaries. Everybody else can still save the employee, the
+// salary fields are simply ignored.
+async function readSalaryAccess(
+  request: Request,
+  me: LoggedInEmployee | null
+): Promise<SalaryAccess> {
+  // The SaaS owner can switch the salary module off for an organization.
+  const switches = await getRequestSwitches(request);
+
+  if (!isModuleOn(switches, MODULES.SALARIES)) {
+    return { canCreate: false, canEdit: false };
+  }
+
+  // me is null for the organization account, which may do everything.
+  if (!me) {
+    return { canCreate: true, canEdit: true };
+  }
+
+  return {
+    canCreate: can(me, PERMISSIONS.SALARIES_CREATE),
+    canEdit: can(me, PERMISSIONS.SALARIES_EDIT),
+  };
+}
 
 export async function createEmployee(request: Request, response: Response) {
+  const me = await getLoggedInEmployee(request);
   const actor = {
     user: request.user,
-    employee: null,
+    employee: me,
   };
-  const result = await service.createEmployee(actor, request.body, request.file);
+  const salaryAccess = await readSalaryAccess(request, me);
+  const result = await service.createEmployee(actor, request.body, request.file, salaryAccess);
   let statusCode = 201;
   if (result.status === "invalid") {
     statusCode = 400;
@@ -121,14 +153,16 @@ export async function getEmployeeLeaveBalance(request: Request, response: Respon
 }
 
 export async function updateEmployee(request: Request, response: Response) {
+  const me = await getLoggedInEmployee(request);
   const actor = {
     user: request.user,
-    employee: await getLoggedInEmployee(request),
+    employee: me,
   };
   const ids = {
     id: String(request.params.id),
   };
-  const result = await service.updateEmployee(actor, request.body, ids, request.file);
+  const salaryAccess = await readSalaryAccess(request, me);
+  const result = await service.updateEmployee(actor, request.body, ids, request.file, salaryAccess);
   let statusCode = 200;
   if (result.status === "not_found") {
     statusCode = 404;

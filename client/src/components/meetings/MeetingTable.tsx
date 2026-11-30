@@ -179,7 +179,7 @@ export function MeetingTable(props: {
         onRowClick={props.onView}
       />
 
-      <DataTablePagination table={table} />
+      <DataTablePagination table={table} itemName="Meeting" itemNamePlural="Meetings" />
     </div>
   );
 }

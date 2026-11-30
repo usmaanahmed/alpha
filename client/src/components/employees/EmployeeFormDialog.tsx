@@ -29,6 +29,16 @@ import type { EmployeeFormValues } from "@/validators/employee.schema";
 import { useCreateEmployee, useUpdateEmployee } from "@/hooks/useEmployees";
 import { useActiveDepartments } from "@/hooks/useDepartments";
 import { useActiveRoles } from "@/hooks/useRoles";
+import { useSalaries } from "@/hooks/useSalaries";
+import { useAuth } from "@/context/AuthContext";
+import { PERMISSIONS } from "@/lib/permissions";
+import { MoneyLine } from "@/components/payroll/MoneyLine";
+import {
+  BASIC_PERCENT,
+  HOUSE_RENT_PERCENT,
+  UTILITIES_PERCENT,
+  splitGross,
+} from "@/types/payroll.types";
 import { EmployeePhotoInput } from "./EmployeePhotoInput";
 import { toDateInputValue } from "@/lib/date";
 import type { Employee } from "@/types/employee.types";
@@ -52,6 +62,8 @@ const emptyForm: EmployeeFormValues = {
   exitDate: "",
   exitReason: "",
   photo: null,
+  // The salary section: no gross yet.
+  grossSalary: "",
 };
 
 // One dialog for both jobs:
@@ -78,6 +90,23 @@ export function EmployeeFormDialog(props: {
   const roles = rolesQuery.data || [];
 
   const isEditing = props.employee !== null;
+
+  // The salary section is only for somebody who may create or edit salaries.
+  // The server checks the same permissions again.
+  const { can } = useAuth();
+  const canSeeSalarySection =
+    can(PERMISSIONS.SALARIES_CREATE) || can(PERMISSIONS.SALARIES_EDIT);
+
+  // The salary this employee already has, to fill the section while editing.
+  // It needs "salaries.view" to read the list.
+  const salariesQuery = useSalaries(
+    {},
+    props.isOpen && isEditing && can(PERMISSIONS.SALARIES_VIEW)
+  );
+  const salaries = salariesQuery.data || [];
+  const currentSalary = salaries.find(
+    (salary) => salary.employee?._id === props.employee?._id
+  );
 
   const form = useForm<EmployeeFormValues>({
     // While editing we use the rules without the password.
@@ -127,8 +156,10 @@ export function EmployeeFormDialog(props: {
       // The picture already on the server is not a File, so this stays null
       // and the old picture is only replaced when a new one is chosen.
       photo: null,
+      // The salary the employee already has.
+      grossSalary: currentSalary ? String(currentSalary.grossSalary) : "",
     });
-  }, [props.isOpen, props.employee, departments, roles, form]);
+  }, [props.isOpen, props.employee, departments, roles, currentSalary, form]);
 
   function onSubmit(values: EmployeeFormValues) {
     const shared = {
@@ -148,6 +179,7 @@ export function EmployeeFormDialog(props: {
       exitDate: values.exitDate,
       exitReason: values.exitReason,
       photo: values.photo,
+      grossSalary: values.grossSalary,
     };
 
     if (props.employee) {
@@ -460,6 +492,53 @@ export function EmployeeFormDialog(props: {
                   {...form.register("exitReason")}
                 />
               </div>
+            </div>
+          ) : null}
+
+          {/* --- Salary --- */}
+          {canSeeSalarySection ? (
+            <div className="flex flex-col gap-4 rounded-md border p-3">
+              <p className="text-sm font-semibold">Salary</p>
+
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="employee-gross">Gross salary (PKR per month)</Label>
+                <Input
+                  id="employee-gross"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  placeholder="0"
+                  {...form.register("grossSalary")}
+                />
+                {form.formState.errors.grossSalary ? (
+                  <p className="text-sm text-destructive">
+                    {form.formState.errors.grossSalary.message}
+                  </p>
+                ) : null}
+              </div>
+
+              {/* The live split, in the order: basic, house rent, utilities. */}
+              {Number(form.watch("grossSalary")) > 0 ? (
+                <div className="rounded-md border border-dashed p-3">
+                  <MoneyLine
+                    label={"Basic salary (" + BASIC_PERCENT + "%)"}
+                    amount={splitGross(Number(form.watch("grossSalary"))).basic}
+                  />
+                  <MoneyLine
+                    label={"House rent (" + HOUSE_RENT_PERCENT + "%)"}
+                    amount={splitGross(Number(form.watch("grossSalary"))).houseRent}
+                  />
+                  <MoneyLine
+                    label={"Utilities (" + UTILITIES_PERCENT + "%)"}
+                    amount={splitGross(Number(form.watch("grossSalary"))).utilities}
+                  />
+                  <MoneyLine
+                    label="Gross salary"
+                    amount={splitGross(Number(form.watch("grossSalary"))).gross}
+                    strong
+                  />
+                </div>
+              ) : null}
             </div>
           ) : null}
 

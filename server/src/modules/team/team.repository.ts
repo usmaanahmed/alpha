@@ -2,32 +2,21 @@ import type { TeamFormData, TeamMember, TeamInput, TeamIds } from "./team.types.
 import type { LoggedInEmployee } from "../../utils/currentUser.util.js";
 import mongoose from "mongoose";
 import { Team } from "./team.model.js";
-import { Department } from "../department/department.model.js";
 import { Employee } from "../employee/employee.model.js";
 import { Task } from "../task/task.model.js";
-import type { DepartmentDocument } from "../department/department.model.js";
 import type { TeamDocument } from "./team.model.js";
 
-export async function findEmployee(memberId: string, organizationId: string, departmentId: string) {
+export async function findEmployee(memberId: string, organizationId: string) {
   return Employee.findOne({
     _id: memberId,
     organization: organizationId,
-    department: departmentId,
   });
 }
 
-export async function findDepartment(body: TeamInput, organizationId: string) {
-  return Department.findOne({
-    _id: body.departmentId,
-    organization: organizationId,
-  });
-}
-
-export async function findTeamLead(body: TeamInput, organizationId: string, department: DepartmentDocument) {
+export async function findTeamLead(body: TeamInput, organizationId: string) {
   return Employee.findOne({
     _id: body.teamLeadId,
     organization: organizationId,
-    department: department._id,
   });
 }
 
@@ -43,10 +32,9 @@ export async function readOpenTaskCounts(organizationId: string) {
   ]);
 }
 
-export async function findExistingTeam(organizationId: string, form: TeamFormData, input: TeamInput) {
+export async function findExistingTeam(organizationId: string, input: TeamInput) {
   return Team.findOne({
     organization: organizationId,
-    department: form.department._id,
     name: input.name,
   });
 }
@@ -56,7 +44,6 @@ export async function insertTeam(input: TeamInput, organizationId: string, form:
     name: input.name,
     description: input.description || "",
     organization: organizationId,
-    department: form.department._id,
     teamLead: form.teamLead._id,
     members: form.members,
     status: input.status,
@@ -65,7 +52,6 @@ export async function insertTeam(input: TeamInput, organizationId: string, form:
 
 export async function findTeams(organizationId: string) {
   return (Team.find({ organization: organizationId }))
-    .populate("department", "name")
     .populate<{ teamLead: TeamMember | null }>("teamLead", "name email photo designation status")
     .populate<{ members: TeamMember[] }>("members", "name email photo designation status").sort({ createdAt: -1 });
 }
@@ -76,7 +62,6 @@ export async function findEmployeeTeams(organizationId: string, me: LoggedInEmpl
     status: "active",
     $or: [{ teamLead: me.employee._id }, { members: me.employee._id }],
   }))
-    .populate("department", "name")
     .populate<{ teamLead: TeamMember | null }>("teamLead", "name email photo designation status")
     .populate<{ members: TeamMember[] }>("members", "name email photo designation status")
     .sort({ name: 1 })
@@ -93,7 +78,6 @@ export async function findTeam(ids: TeamIds, organizationId: string) {
 export async function findEmployees(organizationId: string, team: TeamDocument) {
   return Employee.find({
     organization: organizationId,
-    department: team.department,
     status: "active",
     _id: { $ne: team.teamLead },
   })
@@ -104,13 +88,11 @@ export async function findEmployees(organizationId: string, team: TeamDocument) 
 
 export async function findTeamWithSameName(
   organizationId: string,
-  form: TeamFormData,
   input: TeamInput,
   team: TeamDocument,
 ) {
   return Team.findOne({
     organization: organizationId,
-    department: form.department._id,
     name: input.name,
     _id: { $ne: team._id },
   });

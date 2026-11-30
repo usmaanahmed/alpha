@@ -39,8 +39,9 @@ const salarySchema = new mongoose.Schema(
       ref: "Employee",
       required: true,
     },
-    // The monthly basic salary in PKR. Everything else is counted from it.
-    basicSalary: {
+    // The monthly GROSS salary in PKR. The basic salary (65%), house rent
+    // (25%) and utilities (10%) are counted from it, never saved.
+    grossSalary: {
       type: Number,
       required: true,
       min: 0,

@@ -81,8 +81,6 @@ export function PayrollSettingsDialog(props: {
     }
 
     form.reset({
-      houseRentPercent: data.settings.houseRentPercent,
-      utilitiesPercent: data.settings.utilitiesPercent,
       medicalPercent: data.settings.medicalPercent,
       eidBonusPercent: data.settings.eidBonusPercent,
       lateDaysPerDayOff: data.settings.lateDaysPerDayOff,
@@ -104,7 +102,8 @@ export function PayrollSettingsDialog(props: {
           <DialogTitle>Payroll settings</DialogTitle>
           <DialogDescription>
             These rules are used for every employee of the organization.
-            Gross salary = basic + house rent + utilities.
+            The gross salary of every employee is split into basic 65%,
+            house rent 25% and utilities 10%.
           </DialogDescription>
         </DialogHeader>
 
@@ -120,20 +119,6 @@ export function PayrollSettingsDialog(props: {
               <div className="flex flex-col gap-3">
                 <p className="text-sm font-semibold">Allowances (percentage of basic salary)</p>
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <PercentInput
-                    id="setting-house-rent"
-                    label="House rent"
-                    hint="Part of the gross salary"
-                    error={errors.houseRentPercent?.message}
-                    inputProps={form.register("houseRentPercent", { valueAsNumber: true })}
-                  />
-                  <PercentInput
-                    id="setting-utilities"
-                    label="Utilities"
-                    hint="Part of the gross salary"
-                    error={errors.utilitiesPercent?.message}
-                    inputProps={form.register("utilitiesPercent", { valueAsNumber: true })}
-                  />
                   <PercentInput
                     id="setting-medical"
                     label="Medical"

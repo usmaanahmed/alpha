@@ -6,19 +6,19 @@ import type {
 
 // What the "create salary" and "edit salary" form sends.
 //
-// Only the basic salary and the deductions are typed by hand. The
-// allowances (house rent, utilities, medical, eid bonus) are percentages of
-// the basic salary that the organization sets once in the payroll settings.
+// Only the gross salary and the deductions are typed by hand. The gross is
+// split into basic (65%), house rent (25%) and utilities (10%). Medical and
+// the eid bonus are percentages of the basic from the payroll settings.
 export interface SalaryInput {
   employeeId: string;
-  basicSalary: number;
+  grossSalary: number;
   deductions: SalaryDeductions;
 }
 
 export interface SalaryDocument extends mongoose.Document {
   organization: mongoose.Types.ObjectId;
   employee: mongoose.Types.ObjectId;
-  basicSalary: number;
+  grossSalary: number;
   deductions: SalaryDeductions;
   createdAt: Date;
   updatedAt: Date;
@@ -40,7 +40,7 @@ export interface SalaryRow {
   _id: mongoose.Types.ObjectId;
   organization: mongoose.Types.ObjectId;
   employee: SalaryEmployee | null;
-  basicSalary: number;
+  grossSalary: number;
   deductions: SalaryDeductions;
   createdAt: Date;
   updatedAt: Date;

@@ -97,6 +97,8 @@ export function useCreateEmployee() {
     mutationFn: (values: CreateEmployeeValues) => createEmployeeRequest(values),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["employees"] });
+      // The salary section of the form may have made a salary.
+      queryClient.invalidateQueries({ queryKey: ["salaries"] });
       toast.success("Employee added");
     },
     onError: (error) => {
@@ -113,6 +115,8 @@ export function useUpdateEmployee() {
       updateEmployeeRequest(input.id, input.values),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["employees"] });
+      queryClient.invalidateQueries({ queryKey: ["salaries"] });
+      queryClient.invalidateQueries({ queryKey: ["salary"] });
       toast.success("Employee updated");
     },
     onError: (error) => {

@@ -254,7 +254,7 @@ export function RoleTable(props: RoleTableProps) {
         emptyDescription="Change the filters, or write your first role."
       />
 
-      <DataTablePagination table={table} />
+      <DataTablePagination table={table} itemName="Role" itemNamePlural="Roles" />
     </div>
   );
 }

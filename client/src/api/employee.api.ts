@@ -20,6 +20,9 @@ export interface EmployeeProfileValues {
   exitDate?: string;
   exitReason?: string;
   photo?: File | null;
+  // The salary section: text from the number box. Empty means "no salary"
+  // (or "leave the salary as it is").
+  grossSalary?: string;
 }
 
 // What we send when we add a new employee.

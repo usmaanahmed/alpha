@@ -17,9 +17,7 @@ const payrollSettingSchema = new mongoose.Schema(
       // One settings row per organization.
       unique: true,
     },
-    // The allowances, each one a percentage of the basic salary.
-    houseRentPercent: { type: Number, default: 45, min: 0 },
-    utilitiesPercent: { type: Number, default: 10, min: 0 },
+    // Medical and the eid bonus, each one a percentage of the basic salary.
     medicalPercent: { type: Number, default: 10, min: 0 },
     eidBonusPercent: { type: Number, default: 100, min: 0 },
     // 3 late arrivals in one month = one day of salary taken away.

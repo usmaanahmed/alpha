@@ -41,7 +41,7 @@ export function MyTeamCard(props: {
         </CardTitle>
 
         <CardDescription>
-          {props.team.department?.name || "No department"}
+          {props.team.members.length + 1} people
           {props.team.description ? " - " + props.team.description : ""}
         </CardDescription>
 

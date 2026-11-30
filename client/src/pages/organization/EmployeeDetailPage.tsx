@@ -17,6 +17,7 @@ import { Card } from "@/components/ui/card";
 import { FullPageLoader } from "@/components/common/FullPageLoader";
 import { EmployeeLeaveDonuts } from "@/components/employees/EmployeeLeaveDonuts";
 import { EmployeeAttendanceCalendar } from "@/components/employees/EmployeeAttendanceCalendar";
+import { EmployeeLoansSection } from "@/components/employees/EmployeeLoansSection";
 import {
   EmployeePerformanceCard,
   EmployeeHoursCard,
@@ -52,6 +53,10 @@ export function EmployeeDetailPage() {
   // The id sits in the url, for example /organization/employees/6650f1...
   const params = useParams();
   const employeeId = params.id || "";
+
+  // Only the organization admin sees the loans section.
+  const { user: loggedInUser } = useAuth();
+  const isOrganizationAdmin = loggedInUser?.role === "organization";
 
   const now = new Date();
   const year = now.getFullYear();
@@ -252,6 +257,13 @@ export function EmployeeDetailPage() {
 
           <EmployeePayrollCard />
         </div>
+
+        {/* --- LOANS: a full-width section, for the org admin only. --- */}
+        {isOrganizationAdmin ? (
+          <div className="xl:col-span-12">
+            <EmployeeLoansSection employeeId={employeeId} />
+          </div>
+        ) : null}
       </div>
     </div>
   );

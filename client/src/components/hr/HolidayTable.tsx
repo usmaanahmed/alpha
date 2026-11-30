@@ -270,7 +270,7 @@ export function HolidayTable(props: {
         emptyDescription="Change the filters, or add the first day off."
       />
 
-      <DataTablePagination table={table} />
+      <DataTablePagination table={table} itemName="Holiday" itemNamePlural="Holidays" />
     </div>
   );
 }

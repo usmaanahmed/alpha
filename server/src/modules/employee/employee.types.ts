@@ -1,6 +1,18 @@
 import type mongoose from "mongoose";
 
-export interface CreateEmployeeInput {
+// What the logged in person may do with salaries.
+export interface SalaryAccess {
+  canCreate: boolean;
+  canEdit: boolean;
+}
+
+// The salary section of the employee form. The value arrives as text,
+// because the form is multipart. An empty grossSalary means "no salary".
+export interface SalaryFormFields {
+  grossSalary?: string;
+}
+
+export interface CreateEmployeeInput extends SalaryFormFields {
   employmentType: "full_time" | "part_time" | "intern" | "contract";
   name: string;
   email: string;
@@ -19,7 +31,7 @@ export interface CreateEmployeeInput {
   phone?: string;
 }
 
-export interface UpdateEmployeeInput {
+export interface UpdateEmployeeInput extends SalaryFormFields {
   employmentType: "full_time" | "part_time" | "intern" | "contract";
   name: string;
   email: string;

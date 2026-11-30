@@ -11,19 +11,14 @@ export interface TeamPerson {
   status: "active" | "inactive";
 }
 
-// A team belongs to one organization and to ONE department of that
-// organization. One department can have one or many teams.
+// A team belongs to one organization. It is not tied to a department.
 //
-// The server sends the department, the lead and the members already filled
+// The server sends the lead and the members already filled
 // in (that is what populate does), so the table can show their names.
 export interface Team {
   _id: string;
   name: string;
   description: string;
-  department: {
-    _id: string;
-    name: string;
-  } | null;
   teamLead: TeamPerson | null;
   members: TeamPerson[];
   status: "active" | "inactive";
@@ -47,10 +42,6 @@ export interface MyTeam {
   _id: string;
   name: string;
   description: string;
-  department: {
-    _id: string;
-    name: string;
-  } | null;
   teamLead: TeamPerson | null;
   members: MyTeamMember[];
   status: "active" | "inactive";

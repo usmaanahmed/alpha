@@ -6,8 +6,13 @@
 import mongoose from "mongoose";
 import * as salaryRepository from "./salary.repository.js";
 import { readPayrollSettings } from "../../utils/payrollSettings.util.js";
-import { calculateSalary, cleanDeductions } from "../../utils/payrollMath.util.js";
+import {
+  calculateSalary,
+  cleanDeductions,
+  DEFAULT_MEAL_DEDUCTION,
+} from "../../utils/payrollMath.util.js";
 import type { PayrollSettingsValues } from "../../types/payroll.types.js";
+import type { SalaryAccess, SalaryFormFields } from "../employee/employee.types.js";
 import type {
   SalaryInput,
   SalaryResult,
@@ -47,13 +52,13 @@ async function findEmployee(organizationId: string, employeeId: string) {
 function addBreakdown(salary: SalaryRow, settings: PayrollSettingsValues): SalaryDetails {
   // Old salaries were saved before the deductions existed, so we clean them.
   const deductions = cleanDeductions(salary.deductions);
-  const breakdown = calculateSalary(salary.basicSalary, settings, deductions, false);
+  const breakdown = calculateSalary(salary.grossSalary, settings, deductions, false);
 
   return {
     _id: salary._id,
     organization: salary.organization,
     employee: salary.employee,
-    basicSalary: salary.basicSalary,
+    grossSalary: salary.grossSalary,
     deductions: deductions,
     createdAt: salary.createdAt,
     updatedAt: salary.updatedAt,
@@ -71,6 +76,57 @@ async function readSalaryDetails(organizationId: string, salaryId: string) {
 
   const settings = await readPayrollSettings(organizationId);
   return addBreakdown(salary, settings);
+}
+
+// Used by the employee form, which has a salary section.
+//
+// The gross salary is text from the form. An empty one means the person
+// left the section alone, so nothing is saved. Otherwise the salary of this
+// employee is created (with the default meal deduction of 5,000 PKR), or only
+// its gross salary is changed if it already exists. The deductions of an
+// existing salary are never touched here.
+export async function saveSalaryOfEmployee(
+  organizationId: string,
+  employeeId: string,
+  fields: SalaryFormFields,
+  access: SalaryAccess
+) {
+  const grossText = (fields.grossSalary || "").trim();
+
+  if (grossText === "") {
+    return;
+  }
+
+  const grossSalary = Number(grossText);
+
+  const salary = await salaryRepository.findSalaryByEmployee(organizationId, employeeId);
+
+  if (salary) {
+    // An existing salary needs the permission to edit.
+    if (!access.canEdit) {
+      return;
+    }
+
+    salary.grossSalary = grossSalary;
+    await salaryRepository.saveSalary(salary);
+    return;
+  }
+
+  // A new salary needs the permission to create.
+  if (!access.canCreate) {
+    return;
+  }
+
+  await salaryRepository.insertSalary(organizationId, employeeId, {
+    employeeId: employeeId,
+    grossSalary: grossSalary,
+    deductions: {
+      loan: { mode: "amount", value: 0 },
+      meal: { mode: "amount", value: DEFAULT_MEAL_DEDUCTION },
+      leave: { mode: "amount", value: 0 },
+      tax: { mode: "amount", value: 0 },
+    },
+  });
 }
 
 // GET /api/salaries/settings
@@ -153,11 +209,12 @@ export async function getAllSalaries(
   }
 
   // Only these two are real fields of the database. The others are sorted
-  // below, after the amounts are counted.
+  // below, after the amounts are counted. The basic salary is always 65% of
+  // the gross, so sorting by basic salary sorts by gross salary.
   let sortField = "createdAt";
 
-  if (options.sortBy === "basicSalary") {
-    sortField = "basicSalary";
+  if (options.sortBy === "basicSalary" || options.sortBy === "grossSalary") {
+    sortField = "grossSalary";
   }
 
   const rows = await salaryRepository.findSalaries(filter, sortField, sortOrder);
@@ -273,7 +330,7 @@ export async function updateSalary(
   }
 
   salary.employee = new mongoose.Types.ObjectId(String(found.employee._id));
-  salary.basicSalary = input.basicSalary;
+  salary.grossSalary = input.grossSalary;
   salary.deductions = input.deductions;
   await salaryRepository.saveSalary(salary);
 

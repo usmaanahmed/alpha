@@ -30,7 +30,7 @@ function whatIsNew(before: string[], after: string[]) {
 // everything is fine, and members is the clean list we can save.
 //
 // The rules are:
-// - a member must be an active employee of the SAME department as the team,
+// - a member must be an active employee of this organization (any department),
 // - one employee is a member of only one team, so somebody who is already
 //   in another team cannot be added here.
 //
@@ -38,7 +38,6 @@ function whatIsNew(before: string[], after: string[]) {
 // not stop us from saving it again.
 async function checkMembers(
   organizationId: string,
-  departmentId: string,
   memberIds: string[],
   ignoreTeamId: string | null,
 ) {
@@ -48,11 +47,11 @@ async function checkMembers(
     if (!mongoose.isValidObjectId(memberId)) {
       return { members: [], message: "One of the members is not valid" };
     }
-    const employee = await repository.findEmployee(memberId, organizationId, departmentId);
+    const employee = await repository.findEmployee(memberId, organizationId);
     if (!employee) {
       return {
         members: [],
-        message: "Every member must be an employee of the same department",
+        message: "Every member must be an employee of your organization",
       };
     }
     if (employee.status === "inactive") {
@@ -73,32 +72,20 @@ async function checkMembers(
   return { members: members, message: "" };
 }
 
-// Read the department, the team lead and the members of the form, and check
+// Read the team lead and the members of the form, and check
 // that all of them really belong to this organization.
 //
 // data is null when something is wrong, so the controller only has to send
 // back that message.
 async function readTeamForm(organizationId: string, body: TeamInput, ignoreTeamId: string | null) {
-  if (!mongoose.isValidObjectId(body.departmentId)) {
-    return { data: null, message: "Please choose a department" };
-  }
-  const department = await repository.findDepartment(body, organizationId);
-  if (!department) {
-    return {
-      data: null,
-      message: "Please choose a department of your organization",
-    };
-  }
   if (!mongoose.isValidObjectId(body.teamLeadId)) {
     return { data: null, message: "Please choose a team lead" };
   }
-  // The lead has to work in the same department as the team, otherwise
-  // they would be leading people they do not work with.
-  const teamLead = await repository.findTeamLead(body, organizationId, department);
+  const teamLead = await repository.findTeamLead(body, organizationId);
   if (!teamLead) {
     return {
       data: null,
-      message: "The team lead must be an employee of that department",
+      message: "The team lead must be an employee of your organization",
     };
   }
   if (teamLead.status === "inactive") {
@@ -108,13 +95,12 @@ async function readTeamForm(organizationId: string, body: TeamInput, ignoreTeamI
   // in both places we simply drop them from the member list.
   const sentIds: string[] = body.memberIds || [];
   const memberIds = sentIds.filter((memberId) => String(memberId) !== String(teamLead._id));
-  const checked = await checkMembers(organizationId, String(department._id), memberIds, ignoreTeamId);
+  const checked = await checkMembers(organizationId, memberIds, ignoreTeamId);
   if (checked.message) {
     return { data: null, message: checked.message };
   }
   return {
     data: {
-      department: department,
       teamLead: teamLead,
       members: checked.members,
     },
@@ -139,7 +125,7 @@ async function countOpenTasksByEmployee(organizationId: string) {
 // Routes
 // ---------------------------------------------------------------------------
 // POST /api/teams
-// The organization creates a team inside one of its own departments.
+// The organization creates a team and chooses its lead and members.
 export async function createTeam(actor: ServiceActor, input: TeamInput) {
   // We always take the organization id from the login token, never from
   // the request body, so one organization can never touch another one.
@@ -151,12 +137,12 @@ export async function createTeam(actor: ServiceActor, input: TeamInput) {
       message: form.message,
     };
   }
-  // The same team name cannot be used twice inside one department.
-  const existingTeam = await repository.findExistingTeam(organizationId, form.data, input);
+  // The same team name cannot be used twice inside one organization.
+  const existingTeam = await repository.findExistingTeam(organizationId, input);
   if (existingTeam) {
     return {
       status: "invalid",
-      message: "This department already has a team with that name",
+      message: "Another team already has that name",
     };
   }
   const team = await repository.insertTeam(input, organizationId, form.data);
@@ -231,7 +217,7 @@ export async function getMyTeams(actor: ServiceActor) {
 
 // GET /api/teams/:id/candidates
 // The people the "members" list of ONE team can be filled with: the active
-// employees of that team's department who are not already in another team,
+// employees of the organization who are not already in another team,
 // and who are not the lead of this team.
 //
 // A team lead is not allowed to read the whole employee list of the
@@ -279,7 +265,7 @@ export async function getTeamCandidates(actor: ServiceActor, ids: TeamIds) {
 }
 
 // PUT /api/teams/:id
-// Only the organization edits the team itself (name, department, lead).
+// Only the organization edits the team itself (name, lead, members).
 export async function updateTeam(actor: ServiceActor, input: TeamInput, ids: TeamIds) {
   const organizationId = String(actor.user?.organizationId);
   // The organization id is part of the search, so an organization cannot
@@ -298,12 +284,12 @@ export async function updateTeam(actor: ServiceActor, input: TeamInput, ids: Tea
       message: form.message,
     };
   }
-  // Another team of the same department must not have the same name.
-  const teamWithSameName = await repository.findTeamWithSameName(organizationId, form.data, input, team);
+  // Another team of the organization must not have the same name.
+  const teamWithSameName = await repository.findTeamWithSameName(organizationId, input, team);
   if (teamWithSameName) {
     return {
       status: "invalid",
-      message: "This department already has a team with that name",
+      message: "Another team already has that name",
     };
   }
   // Who was in the team before this form was sent. It has to be read now,
@@ -312,7 +298,6 @@ export async function updateTeam(actor: ServiceActor, input: TeamInput, ids: Tea
   const leadBefore = String(team.teamLead);
   team.name = input.name;
   team.description = input.description || "";
-  team.department = form.data.department._id;
   team.teamLead = form.data.teamLead._id;
   team.members = form.data.members;
   team.status = input.status;
@@ -383,7 +368,7 @@ export async function updateTeamMembers(actor: ServiceActor, input: TeamMembersI
   // The lead is never a member of its own team.
   const sentIds: string[] = input.memberIds || [];
   const memberIds = sentIds.filter((memberId) => String(memberId) !== String(team.teamLead));
-  const checked = await checkMembers(organizationId, String(team.department), memberIds, String(team._id));
+  const checked = await checkMembers(organizationId, memberIds, String(team._id));
   if (checked.message) {
     return {
       status: "invalid",

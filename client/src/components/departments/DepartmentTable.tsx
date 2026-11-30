@@ -188,7 +188,7 @@ export function DepartmentTable(props: DepartmentTableProps) {
         emptyDescription="Change the filters, or create your first department."
       />
 
-      <DataTablePagination table={table} />
+      <DataTablePagination table={table} itemName="Department" itemNamePlural="Departments" />
     </div>
   );
 }

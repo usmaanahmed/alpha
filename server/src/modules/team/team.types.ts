@@ -1,10 +1,8 @@
-import type { DepartmentDocument } from "../department/department.types.js";
 import type { EmployeeDocument } from "../employee/employee.types.js";
 import type mongoose from "mongoose";
 
 export interface TeamInput {
   name: string;
-  departmentId: string;
   teamLeadId: string;
   status: "active" | "inactive";
   description?: string;
@@ -19,10 +17,8 @@ export interface TeamIds {
   id: string;
 }
 
-// A team belongs to one organization and to ONE department of that
-// organization. One department can have one or many teams, for example
-// "Backend" and "Frontend" inside "Engineering", but a team is never
-// shared between two departments.
+// A team belongs to one organization only. It is NOT tied to a department:
+// the organization can put employees of any department in the same team.
 //
 // Every team has one team lead and a list of members. The team lead is an
 // employee too: it is simply the person who gives the work to the members
@@ -32,7 +28,6 @@ export interface TeamDocument extends mongoose.Document {
   name: string;
   description: string;
   organization: mongoose.Types.ObjectId;
-  department: mongoose.Types.ObjectId;
   teamLead: mongoose.Types.ObjectId;
   // The employees under this lead. The lead is never inside this list.
   members: mongoose.Types.ObjectId[];
@@ -50,9 +45,8 @@ export interface TeamMember {
   status: string;
 }
 
-// A team form after its department, lead and members have been checked.
+// A team form after its lead and members have been checked.
 export interface TeamFormData {
-  department: DepartmentDocument;
   teamLead: EmployeeDocument;
   members: mongoose.Types.ObjectId[];
 }

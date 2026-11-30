@@ -218,8 +218,7 @@ export function buildRecentActivity(input: {
       action: "created the team",
       subject: team.name,
       detail:
-        (team.department ? team.department.name : "No department") +
-        " · " +
+        "Team · " +
         (team.members ? team.members.length : 0) +
         " members",
       to: "/organization/teams",

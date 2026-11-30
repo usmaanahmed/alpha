@@ -144,7 +144,7 @@ export function DepartmentFocusPanel(props: {
     completed: person.completed,
   }));
 
-  const teams = row ? buildDepartmentTeams(row.id, props.teams) : [];
+  const teams = row ? buildDepartmentTeams(row.id, props.teams, props.employees) : [];
 
   return (
     <div className={TILE}>

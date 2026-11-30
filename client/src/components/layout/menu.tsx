@@ -1,4 +1,5 @@
 import {
+  Banknote,
   BadgeDollarSign,
   Building2,
   Briefcase,
@@ -11,6 +12,7 @@ import {
   ChartPie,
   ClipboardList,
   FileClock,
+  HandCoins,
   LayoutDashboard,
   ListChecks,
   Network,
@@ -395,6 +397,34 @@ export function buildMenuGroups(user: AuthUser | null): MenuGroup[] {
       label: "Finance",
       icon: <Wallet className="h-5 w-5" />,
       items: financeItems,
+    });
+  }
+
+  // ---------------------------------------------------------------------
+  // Loan management. For now only the admin (the organization account) sees
+  // it, and it has one link. More links are added here later.
+  // ---------------------------------------------------------------------
+  if (isOrganizationAccount) {
+    groups.push({
+      label: "Loan Management",
+      icon: <HandCoins className="h-5 w-5" />,
+      items: [
+        {
+          label: "Apply Loan",
+          to: base + "/apply-loan",
+          icon: <HandCoins className="h-4 w-4" />,
+        },
+        {
+          label: "Pending Installments",
+          to: base + "/pending-installments",
+          icon: <Banknote className="h-4 w-4" />,
+        },
+        {
+          label: "Loans",
+          to: base + "/loans",
+          icon: <ListChecks className="h-4 w-4" />,
+        },
+      ],
     });
   }
 

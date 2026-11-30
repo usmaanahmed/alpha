@@ -1,5 +1,4 @@
-import { Loader2, Pencil } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Loader2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -11,8 +10,13 @@ import { Avatar } from "@/components/common/Avatar";
 import { MoneyLine } from "@/components/payroll/MoneyLine";
 import { useSalary, useSalarySettings } from "@/hooks/useSalaries";
 import { formatSalaryDate } from "@/types/salary.types";
-import { DEDUCTION_LINES, describeDeduction } from "@/types/payroll.types";
-import type { Salary } from "@/types/salary.types";
+import {
+  BASIC_PERCENT,
+  DEDUCTION_LINES,
+  HOUSE_RENT_PERCENT,
+  UTILITIES_PERCENT,
+  describeDeduction,
+} from "@/types/payroll.types";
 
 // One "label: value" line for the small facts at the bottom.
 function InfoRow(props: { label: string; value: React.ReactNode }) {
@@ -29,13 +33,9 @@ function InfoRow(props: { label: string; value: React.ReactNode }) {
 //
 // The page only hands over the ID, and this dialog reads the salary itself
 // with GET /api/salaries/:id, so the details are always the fresh ones.
-//
-// canEdit hides the "Edit" button for somebody who may only read the salaries.
 export function SalaryDetailDialog(props: {
   salaryId: string | null;
-  canEdit: boolean;
   onClose: () => void;
-  onEdit: (salary: Salary) => void;
 }) {
   // salaryId is null while the dialog is closed, and then no request is sent.
   const salaryQuery = useSalary(props.salaryId || "", props.salaryId !== null);
@@ -109,14 +109,17 @@ export function SalaryDetailDialog(props: {
         <div className="flex flex-col gap-4">
           {/* --- What the employee earns --- */}
           <div className="rounded-md border p-3">
-            <MoneyLine label="Basic salary" amount={breakdown.basicSalary} />
             <MoneyLine
-              label={withPercent("House rent", settings?.houseRentPercent)}
+              label={"Basic salary (" + BASIC_PERCENT + "%)"}
+              amount={breakdown.basicSalary}
+            />
+            <MoneyLine
+              label={"House rent (" + HOUSE_RENT_PERCENT + "%)"}
               amount={breakdown.houseRent}
               sign="+"
             />
             <MoneyLine
-              label={withPercent("Utilities", settings?.utilitiesPercent)}
+              label={"Utilities (" + UTILITIES_PERCENT + "%)"}
               amount={breakdown.utilities}
               sign="+"
             />
@@ -146,19 +149,6 @@ export function SalaryDetailDialog(props: {
               strong
             />
           </div>
-
-          {props.canEdit ? (
-            <div>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => props.onEdit(salary)}
-              >
-                <Pencil className="h-4 w-4" />
-                Edit
-              </Button>
-            </div>
-          ) : null}
 
           {/* --- The small facts --- */}
           <div className="rounded-md border p-3">

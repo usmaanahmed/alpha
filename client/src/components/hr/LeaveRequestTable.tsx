@@ -296,7 +296,7 @@ export function LeaveRequestTable(props: {
         }
       />
 
-      <DataTablePagination table={table} />
+      <DataTablePagination table={table} itemName="Leave Request" itemNamePlural="Leave Requests" />
     </div>
   );
 }

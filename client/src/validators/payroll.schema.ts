@@ -40,8 +40,6 @@ function percentField(name: string, max: number) {
 }
 
 export const payrollSettingsSchema = z.object({
-  houseRentPercent: percentField("house rent", 100),
-  utilitiesPercent: percentField("utilities", 100),
   medicalPercent: percentField("medical", 100),
   eidBonusPercent: percentField("eid bonus", 300),
   lateDaysPerDayOff: z

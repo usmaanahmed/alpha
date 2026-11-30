@@ -203,7 +203,7 @@ export function MyAttendanceTable(props: {
         emptyDescription="Change the filters, or pick another month above."
       />
 
-      <DataTablePagination table={table} />
+      <DataTablePagination table={table} itemName="Attendance Record" itemNamePlural="Attendance Records" />
     </div>
   );
 }

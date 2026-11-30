@@ -22,6 +22,20 @@ const hrProfileFields = {
   exitReason: z.string().optional(),
 };
 
+// The salary section of the form. Both arrive as text. An empty grossSalary
+// means "do not touch the salary", so it is allowed.
+const amountText = z
+  .string()
+  .optional()
+  .refine(
+    (text) => text === undefined || text.trim() === "" || Number(text) >= 0,
+    "The amount cannot be negative or text"
+  );
+
+const salaryFields = {
+  grossSalary: amountText,
+};
+
 // Rules for the "add employee" form.
 // departmentId and roleId are MongoDB ids that come from the two dropdowns.
 // The password is the one this employee will use to login.
@@ -34,6 +48,7 @@ export const createEmployeeSchema = z.object({
   roleId: z.string().regex(objectId, "Please choose a role"),
   status: z.enum(["active", "inactive"]),
   ...hrProfileFields,
+  ...salaryFields,
 });
 
 // Rules for the "edit employee" form.
@@ -46,6 +61,7 @@ export const updateEmployeeSchema = z.object({
   roleId: z.string().regex(objectId, "Please choose a role"),
   status: z.enum(["active", "inactive"]),
   ...hrProfileFields,
+  ...salaryFields,
 });
 
 // Rules for changing the login password of one employee.

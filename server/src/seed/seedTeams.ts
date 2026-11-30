@@ -836,7 +836,6 @@ async function seedTeams() {
     name: plan.name,
     description: plan.description,
     organization: orgId,
-    department: departmentIdByName[plan.department],
     teamLead: employeeIdByKey[plan.lead],
     members: plan.members.map((key) => employeeIdByKey[key]),
     status: plan.status,

@@ -7,8 +7,6 @@ import type {
 
 // What the payroll settings form sends.
 export interface PayrollSettingsValues {
-  houseRentPercent: number;
-  utilitiesPercent: number;
   medicalPercent: number;
   eidBonusPercent: number;
   lateDaysPerDayOff: number;

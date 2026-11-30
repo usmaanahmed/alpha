@@ -206,9 +206,6 @@ export interface TeamPersonRow {
 
   // --- From the employee list, when it is readable --------------------
   departmentName: string;
-  // True when this person's own department is NOT the department of the team
-  // they sit in. It is not forbidden, but it is worth knowing.
-  isOutsideDepartment: boolean;
   // How long this person has been in the company, in months.
   months: number;
   hasJoiningDate: boolean;
@@ -240,8 +237,6 @@ export interface TeamRow {
   createdAt: string;
   // The colour this team carries on the whole page.
   color: string;
-  departmentId: string;
-  departmentName: string;
 
   // --- The people -----------------------------------------------------
   lead: TeamPersonRow | null;
@@ -252,8 +247,6 @@ export interface TeamRow {
   // Of them: how many still work here, and how many have left.
   activeSize: number;
   leftPeople: number;
-  // People whose own department is not the department of this team.
-  outsidePeople: number;
   // How long the active people have been in the company, on average, in
   // months, and how long the team itself has existed.
   averageTenure: number;
@@ -374,10 +367,6 @@ export function buildTeamRows(input: TeamInput): TeamRow[] {
         isActive: person.status === "active",
 
         departmentName: employee?.department?.name || "",
-        isOutsideDepartment:
-          !!employee?.department &&
-          !!team.department &&
-          employee.department._id !== team.department._id,
         months: joiningDate ? monthsSince(new Date(joiningDate)) : 0,
         hasJoiningDate: joiningDate !== null,
 
@@ -491,16 +480,12 @@ export function buildTeamRows(input: TeamInput): TeamRow[] {
       createdAt: team.createdAt,
       // The real colour is written below, once the ranking is known.
       color: REST_COLOR,
-      departmentId: team.department ? team.department._id : "",
-      departmentName: team.department ? team.department.name : "",
 
       lead: people.find((person) => person.isLead) || null,
       people: people,
       size: people.length,
       activeSize: activePeople.length,
       leftPeople: people.length - activePeople.length,
-      outsidePeople: people.filter((person) => person.isOutsideDepartment)
-        .length,
       averageTenure:
         tenureCount === 0 ? 0 : Math.round(tenureTotal / tenureCount),
       ageMonths: monthsSince(new Date(team.createdAt)),
@@ -577,7 +562,6 @@ export interface TeamHeadline {
   knowsEveryone: boolean;
   averageSize: number;
   biggest: TeamRow | null;
-  departments: number;
   openTasks: number;
   overdueTasks: number;
   awayToday: number;
@@ -592,7 +576,6 @@ export function buildTeamHeadline(
   // Everybody who sits in a team, each person counted once even when they are
   // written in two of them.
   const peopleIds: string[] = [];
-  const departmentIds: string[] = [];
 
   let openTasks = 0;
   let overdueTasks = 0;
@@ -608,9 +591,6 @@ export function buildTeamHeadline(
       }
     });
 
-    if (row.departmentId && !departmentIds.includes(row.departmentId)) {
-      departmentIds.push(row.departmentId);
-    }
 
     size += row.size;
     openTasks += row.open;
@@ -642,7 +622,6 @@ export function buildTeamHeadline(
     knowsEveryone: employees.length > 0,
     averageSize: rows.length === 0 ? 0 : size / rows.length,
     biggest: rows.length > 0 && rows[0].size > 0 ? rows[0] : null,
-    departments: departmentIds.length,
     openTasks: openTasks,
     overdueTasks: overdueTasks,
     awayToday: awayToday,
@@ -668,11 +647,11 @@ export interface CoverageRow {
   teamsWithoutLead: number;
 }
 
-// Which departments are cut into teams, and which ones are not.
+// Which departments have people in teams, and which ones have none.
 //
-// The list of departments is not asked for: a department is named either by a
-// team that lives in it or by a person who works in it, and those two lists
-// are already here. A department with no team AND no person would be missing,
+// The list of departments is not asked for: a department is named by the
+// people who work in it, and the employee list is already here. A
+// department with no person would be missing,
 // but it is also a department that has nothing to cover.
 export function buildCoverageRows(
   teams: Team[],
@@ -701,19 +680,44 @@ export function buildCoverageRows(
     return created;
   }
 
-  // Every department that has a team in it.
+  // A team is not tied to a department, so a department "has" a team when at
+  // least one of its people sits in that team. The team is counted once for
+  // each department it touches.
   teams.forEach((team) => {
-    if (!team.department) {
-      return;
+    const teamPeopleIds: string[] = [];
+
+    if (team.teamLead) {
+      teamPeopleIds.push(team.teamLead._id);
     }
 
-    const row = findOrAdd(team.department._id, team.department.name);
+    (team.members || []).forEach((member) => {
+      teamPeopleIds.push(member._id);
+    });
 
-    row.teams += 1;
+    // The departments this team touches, each one written once.
+    const touchedDepartmentIds: string[] = [];
 
-    if (!team.teamLead) {
-      row.teamsWithoutLead += 1;
-    }
+    teamPeopleIds.forEach((personId) => {
+      const employee = employees.find((item) => item._id === personId);
+
+      if (!employee || !employee.department) {
+        return;
+      }
+
+      if (touchedDepartmentIds.includes(employee.department._id)) {
+        return;
+      }
+
+      touchedDepartmentIds.push(employee.department._id);
+
+      const row = findOrAdd(employee.department._id, employee.department.name);
+
+      row.teams += 1;
+
+      if (!team.teamLead) {
+        row.teamsWithoutLead += 1;
+      }
+    });
   });
 
   // Everybody who sits in any team, each id kept once.
@@ -1038,17 +1042,6 @@ export function buildTeamAttentionItems(rows: TeamRow[]): AttentionItem[] {
           " open tasks per person",
         "warning",
         row.openPerPerson
-      );
-    }
-
-    if (row.outsidePeople > 0) {
-      add(
-        "outside",
-        row.outsidePeople +
-          (row.outsidePeople === 1 ? " person comes" : " people come") +
-          " from another department",
-        "info",
-        row.outsidePeople
       );
     }
 

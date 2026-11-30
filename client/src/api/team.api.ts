@@ -5,7 +5,6 @@ import type { Team, MyTeam, TeamCandidate } from "@/types/team.types";
 export interface TeamValues {
   name: string;
   description?: string;
-  departmentId: string;
   teamLeadId: string;
   memberIds: string[];
   status: "active" | "inactive";

@@ -223,7 +223,7 @@ export function OrganizationTable(props: OrganizationTableProps) {
         emptyDescription="Change the filters, or create your first organization."
       />
 
-      <DataTablePagination table={table} />
+      <DataTablePagination table={table} itemName="Organization" itemNamePlural="Organizations" />
     </div>
   );
 }

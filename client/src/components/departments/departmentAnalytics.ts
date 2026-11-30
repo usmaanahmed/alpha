@@ -265,9 +265,10 @@ export function buildDepartmentRows(input: DepartmentInput): DepartmentRow[] {
       (employee) => employee.status === "active"
     );
 
-    // --- The teams of this department ---------------------------------
+    // --- The teams of this department (a team counts when its lead works here) ---
+    const ownEmployeeIds = ownEmployees.map((employee) => employee._id);
     const ownTeams = input.teams.filter(
-      (team) => team.department?._id === department._id
+      (team) => !!team.teamLead && ownEmployeeIds.includes(team.teamLead._id)
     );
 
     // Everybody who sits in one of those teams, as a lead or as a member.
@@ -738,10 +739,15 @@ export function buildDepartmentPeople(
   return rows;
 }
 
-// The teams of one department, biggest first. The lead is counted with the
+// The teams led by somebody of one department, biggest first. The lead is counted with the
 // members, because a lead is a person in the room too.
-export function buildDepartmentTeams(departmentId: string, teams: Team[]) {
-  const ownTeams = teams.filter((team) => team.department?._id === departmentId);
+export function buildDepartmentTeams(departmentId: string, teams: Team[], employees: Employee[]) {
+  const ownEmployeeIds = employees
+    .filter((employee) => employee.department?._id === departmentId)
+    .map((employee) => employee._id);
+  const ownTeams = teams.filter(
+    (team) => !!team.teamLead && ownEmployeeIds.includes(team.teamLead._id)
+  );
 
   const rows = ownTeams.map((team) => ({
     id: team._id,

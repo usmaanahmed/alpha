@@ -29,7 +29,7 @@ export async function findTasks(filter: Record<string, unknown>) {
   return Task.find(filter)
     // "photo" is asked everywhere a person is asked, because every screen
     // that writes a name also draws the small round picture next to it.
-    .populate("assignedTo", "name email photo")
+    .populate("assignedTo", "name email photo phone")
     .populate("department", "name")
     .populate("assignedByEmployee", "name email photo")
     // The timeline keeps only ids, so we ask for the two names of every
@@ -52,7 +52,7 @@ export async function readCommentCounts(organizationId: string) {
 
 export async function findTask(task: TaskDocument) {
   return Task.findById(task._id)
-    .populate("assignedTo", "name email photo")
+    .populate("assignedTo", "name email photo phone")
     .populate("department", "name")
     .populate("assignedByEmployee", "name email photo")
     .populate("assignmentHistory.employee", "name email photo")

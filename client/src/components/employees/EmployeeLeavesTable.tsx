@@ -220,7 +220,7 @@ export function EmployeeLeavesTable(props: {
         emptyDescription="This employee has not asked for any leave."
       />
 
-      <DataTablePagination table={table} />
+      <DataTablePagination table={table} itemName="Leave" itemNamePlural="Leaves" />
     </div>
   );
 }

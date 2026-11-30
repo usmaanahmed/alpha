@@ -37,8 +37,6 @@ export const EMPTY_DEDUCTIONS: SalaryDeductions = {
 
 // The payroll settings of the organization.
 export interface PayrollSettings {
-  houseRentPercent: number;
-  utilitiesPercent: number;
   medicalPercent: number;
   eidBonusPercent: number;
   lateDaysPerDayOff: number;
@@ -171,19 +169,38 @@ export function deductionAmount(setting: DeductionSetting, grossSalary: number) 
   return roundMoney(value);
 }
 
-// gross = basic + house rent + utilities
-// net   = gross + medical - deductions   (no eid bonus in a normal month)
+// The admin types the gross salary. It is always split in this order.
+export const BASIC_PERCENT = 65;
+export const HOUSE_RENT_PERCENT = 25;
+export const UTILITIES_PERCENT = 10;
+
+// basic      = gross x 65%
+// house rent = gross x 25%
+// utilities  = what is left of the gross (10%)
+//
+// Utilities is "gross - basic - house rent", so the three parts always add
+// up to the gross exactly, even after rounding. An empty box (NaN) is 0.
+export function splitGross(grossAmount: number) {
+  const gross = isNaN(grossAmount) ? 0 : roundMoney(grossAmount);
+  const basic = percentOf(gross, BASIC_PERCENT);
+  const houseRent = percentOf(gross, HOUSE_RENT_PERCENT);
+  const utilities = roundMoney(gross - basic - houseRent);
+
+  return { gross: gross, basic: basic, houseRent: houseRent, utilities: utilities };
+}
+
+// net = gross + medical - deductions   (no eid bonus in a normal month)
 export function calculateSalary(
-  basicSalary: number,
+  grossAmount: number,
   settings: PayrollSettings,
   deductions: SalaryDeductions
 ): SalaryBreakdown {
-  const basic = isNaN(basicSalary) ? 0 : roundMoney(basicSalary);
-
-  const houseRent = percentOf(basic, settings.houseRentPercent);
-  const utilities = percentOf(basic, settings.utilitiesPercent);
+  const parts = splitGross(grossAmount);
+  const grossSalary = parts.gross;
+  const basic = parts.basic;
+  const houseRent = parts.houseRent;
+  const utilities = parts.utilities;
   const medical = percentOf(basic, settings.medicalPercent);
-  const grossSalary = roundMoney(basic + houseRent + utilities);
 
   const loan = deductionAmount(deductions.loan, grossSalary);
   const meal = deductionAmount(deductions.meal, grossSalary);

@@ -27,8 +27,6 @@ export async function saveSettings(
     { organization: organizationId },
     {
       organization: organizationId,
-      houseRentPercent: input.houseRentPercent,
-      utilitiesPercent: input.utilitiesPercent,
       medicalPercent: input.medicalPercent,
       eidBonusPercent: input.eidBonusPercent,
       lateDaysPerDayOff: input.lateDaysPerDayOff,

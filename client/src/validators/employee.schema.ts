@@ -43,6 +43,8 @@ export const createEmployeeSchema = z.object({
   // Text from the number boxes. Empty is allowed, otherwise it must be a
   // number that is not negative.
   grossSalary: amountText("gross salary"),
+  // The meal deduction (PKR) a new salary starts with. The form fills in 5000.
+  mealDeduction: amountText("meal deduction"),
 });
 
 // Rules for the "edit employee" form. They are the same rules, only the

@@ -22,6 +22,10 @@ export function DeductionFields(props: {
   onChange: (next: SalaryDeductions) => void;
   // One message per line, from the zod check of the parent form.
   errors?: { loan?: string; meal?: string; leave?: string; tax?: string };
+  // Only the payslip form sends this. The loan line is then an exact PKR
+  // amount that starts as the installment due, and can be lowered when the
+  // employee pays less this month.
+  loanDue?: number;
 }) {
   // Make a copy with one line changed, and hand it to the parent.
   function changeLine(key: DeductionKey, mode: DeductionMode, value: number) {
@@ -55,6 +59,9 @@ export function DeductionFields(props: {
           error = props.errors[line.key] || "";
         }
 
+        // The loan line of a payslip has no % choice: it is always PKR.
+        const isPayslipLoan = line.key === "loan" && props.loanDue !== undefined;
+
         return (
           <div key={line.key} className="flex flex-col gap-1">
             <div className="grid grid-cols-[auto_1fr] items-center gap-2 sm:grid-cols-[150px_auto_1fr_auto]">
@@ -63,7 +70,7 @@ export function DeductionFields(props: {
               </Label>
 
               {/* The two small buttons that choose % or PKR. */}
-              <div className="flex overflow-hidden rounded-md border">
+              <div className={cn("flex overflow-hidden rounded-md border", isPayslipLoan && "hidden")}>
                 <button
                   type="button"
                   className={cn(
@@ -106,6 +113,14 @@ export function DeductionFields(props: {
                 - {formatMoney(amount)}
               </span>
             </div>
+
+            {isPayslipLoan ? (
+              <p className="text-xs text-muted-foreground">
+                Installment due this month: {formatMoney(props.loanDue || 0)}. Change it
+                only when the employee pays a different amount; the difference moves to
+                the last installment.
+              </p>
+            ) : null}
 
             {error ? <p className="text-sm text-destructive">{error}</p> : null}
           </div>

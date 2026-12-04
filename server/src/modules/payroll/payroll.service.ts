@@ -17,6 +17,7 @@
 import mongoose from "mongoose";
 import * as repository from "./payroll.repository.js";
 import * as leaveRepository from "../leave/leave.repository.js";
+import * as loanService from "../loan/loan.service.js";
 import { readPayrollSettings } from "../../utils/payrollSettings.util.js";
 import {
   calculateSalary,
@@ -138,6 +139,7 @@ function calculatePayslip(input: PayslipCalculationInput): PayslipNumbers {
         amount: deductionAmount(input.deductions.tax, salary.grossSalary),
       },
     },
+    loanDue: input.loanDue,
     daysInMonth: input.daysInMonth,
     perDaySalary: perDaySalary,
     lateDays: input.lateDays,
@@ -428,12 +430,26 @@ export async function generatePayroll(
       counts.halfDays
     );
 
+    // The loan deduction is NOT taken from the salary structure. It is the
+    // installment the employee's loans ask for in this month (0 if none).
+    const loanDues = await loanService.findLoanDuesForMonth(
+      organizationId,
+      employeeId,
+      input.year,
+      input.month
+    );
+    const loanDue = loanService.totalLoanDue(loanDues);
+
+    const deductions = cleanDeductions(salary.deductions);
+    deductions.loan = { mode: "amount", value: loanDue };
+
     const numbers = calculatePayslip({
       grossSalary: salary.grossSalary,
       medicalPercent: settings.medicalPercent,
       eidBonusPercent: settings.eidBonusPercent,
       includeEidBonus: input.includeEidBonus,
-      deductions: cleanDeductions(salary.deductions),
+      deductions: deductions,
+      loanDue: loanDue,
       daysInMonth: daysInMonth,
       lateDays: counts.lateDays,
       lateDaysPerDayOff: settings.lateDaysPerDayOff,
@@ -498,13 +514,39 @@ export async function updatePayslip(
     return { status: "invalid", message: "A paid payslip cannot be changed" };
   }
 
+  // The loan deduction is always an exact PKR amount: what the employee
+  // really pays this month. It may be lower (or higher) than the installment.
+  const loanAmount = deductionAmount(input.deductions.loan, payslip.grossSalary);
+  const loanDues = await loanService.findLoanDuesForMonth(
+    organizationId,
+    String(payslip.employee),
+    payslip.year,
+    payslip.month
+  );
+
+  // Check now that the amount can be shared between the loans, so the admin
+  // sees the problem while editing and not when marking the payslip paid.
+  const split = loanService.splitLoanPayment(loanDues, loanAmount);
+
+  if (split.message !== "") {
+    return { status: "invalid", message: split.message };
+  }
+
+  const deductions = {
+    loan: { mode: "amount" as const, value: loanAmount },
+    meal: input.deductions.meal,
+    leave: input.deductions.leave,
+    tax: input.deductions.tax,
+  };
+
   // Everything else stays as it was counted when the payslip was made.
   const numbers = calculatePayslip({
     grossSalary: payslip.grossSalary,
     medicalPercent: payslip.medicalPercent,
     eidBonusPercent: payslip.eidBonusPercent,
     includeEidBonus: input.includeEidBonus,
-    deductions: input.deductions,
+    deductions: deductions,
+    loanDue: loanService.totalLoanDue(loanDues),
     daysInMonth: payslip.daysInMonth,
     lateDays: payslip.lateDays,
     lateDaysPerDayOff: payslip.lateDaysPerDayOff,
@@ -531,6 +573,32 @@ export async function markPaid(organizationId: string, payslipId: string): Promi
   if (payslip.status === "paid") {
     return { status: "invalid", message: "This payslip is already paid" };
   }
+
+  // The loan money of this payslip is saved as collected installments, so
+  // the loan pages show it as paid. We check first, then save, so a problem
+  // never leaves a half-paid payslip.
+  const loanDues = await loanService.findLoanDuesForMonth(
+    organizationId,
+    String(payslip.employee),
+    payslip.year,
+    payslip.month
+  );
+  const split = loanService.splitLoanPayment(loanDues, payslip.deductions.loan.amount);
+
+  if (split.message !== "") {
+    return {
+      status: "invalid",
+      message: split.message + ". Edit the payslip loan amount first.",
+    };
+  }
+
+  await loanService.collectLoanPayments(
+    organizationId,
+    String(payslip.employee),
+    payslip.year,
+    payslip.month,
+    split.payments
+  );
 
   await repository.markPayslipPaid(organizationId, payslipId);
   const saved = await repository.findPayslipDetails(organizationId, payslipId);

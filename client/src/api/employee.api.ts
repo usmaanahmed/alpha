@@ -23,6 +23,8 @@ export interface EmployeeProfileValues {
   // The salary section: text from the number box. Empty means "no salary"
   // (or "leave the salary as it is").
   grossSalary?: string;
+  // The meal deduction in PKR, only used when a new salary is created.
+  mealDeduction?: string;
 }
 
 // What we send when we add a new employee.

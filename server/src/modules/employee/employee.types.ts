@@ -10,6 +10,8 @@ export interface SalaryAccess {
 // because the form is multipart. An empty grossSalary means "no salary".
 export interface SalaryFormFields {
   grossSalary?: string;
+  // The meal deduction (PKR) of a new salary. Empty means the default of 5,000.
+  mealDeduction?: string;
 }
 
 export interface CreateEmployeeInput extends SalaryFormFields {

@@ -60,6 +60,9 @@ export interface PayslipNumbers {
   includeEidBonus: boolean;
   eidBonus: number;
   deductions: PayslipDeductions;
+  // The loan installment of this month, counted from the loans. The loan
+  // deduction above is this amount, unless the admin typed another one.
+  loanDue: number;
   daysInMonth: number;
   perDaySalary: number;
   lateDays: number;
@@ -98,6 +101,7 @@ export interface PayslipCalculationInput {
   eidBonusPercent: number;
   includeEidBonus: boolean;
   deductions: SalaryDeductions;
+  loanDue: number;
   daysInMonth: number;
   lateDays: number;
   lateDaysPerDayOff: number;

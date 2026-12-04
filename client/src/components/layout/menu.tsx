@@ -16,6 +16,7 @@ import {
   LayoutDashboard,
   ListChecks,
   Network,
+  Stethoscope,
   Plane,
   ReceiptText,
   ShieldCheck,
@@ -422,6 +423,24 @@ export function buildMenuGroups(user: AuthUser | null): MenuGroup[] {
         {
           label: "Loans",
           to: base + "/loans",
+          icon: <ListChecks className="h-4 w-4" />,
+        },
+      ],
+    });
+
+    // Medical facility. Same rule as the loans: only the admin sees it.
+    groups.push({
+      label: "Medical Facility",
+      icon: <Stethoscope className="h-5 w-5" />,
+      items: [
+        {
+          label: "Apply Medical",
+          to: base + "/apply-medical",
+          icon: <Stethoscope className="h-4 w-4" />,
+        },
+        {
+          label: "Medical Claims",
+          to: base + "/medical-claims",
           icon: <ListChecks className="h-4 w-4" />,
         },
       ],

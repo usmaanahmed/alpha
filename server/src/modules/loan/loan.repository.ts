@@ -105,3 +105,10 @@ export async function insertCollection(
     amount: amount,
   });
 }
+
+// Every loan of ONE employee, oldest first.
+export async function findLoansOfEmployee(organizationId: string, employeeId: string) {
+  return Loan.find({ organization: organizationId, employee: employeeId })
+    .sort({ createdAt: 1 })
+    .lean();
+}

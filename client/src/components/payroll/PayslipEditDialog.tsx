@@ -45,7 +45,8 @@ export function PayslipEditDialog(props: {
 
     form.reset({
       deductions: {
-        loan: { mode: saved.loan.mode, value: saved.loan.value },
+        // The loan line is always an exact PKR amount.
+        loan: { mode: "amount", value: saved.loan.amount },
         meal: { mode: saved.meal.mode, value: saved.meal.value },
         leave: { mode: saved.leave.mode, value: saved.leave.value },
         tax: { mode: saved.tax.mode, value: saved.tax.value },
@@ -91,6 +92,7 @@ export function PayslipEditDialog(props: {
           <DeductionFields
             value={deductions}
             grossSalary={payslip ? payslip.grossSalary : 0}
+            loanDue={payslip ? payslip.loanDue || 0 : 0}
             onChange={(next) =>
               form.setValue("deductions", next, { shouldValidate: true })
             }

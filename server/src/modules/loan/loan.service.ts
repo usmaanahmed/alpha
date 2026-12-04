@@ -4,8 +4,10 @@ import mongoose from "mongoose";
 import { toDayStart, isFutureDay } from "../../utils/date.util.js";
 import type {
   CollectableMonth,
+  LoanDue,
   LoanEmployeeRow,
   LoanEmployeesResult,
+  LoanPaymentSplit,
   LoanInput,
   CollectInput,
   CollectResult,
@@ -661,4 +663,146 @@ export async function getEmployeeLoans(
   }
 
   return null;
+}
+
+// ---------------------------------------------------------------------------
+// The loan installment inside the monthly payroll
+// ---------------------------------------------------------------------------
+// The loans of one employee that have an installment to pay in the payroll
+// month, oldest loan first. A loan is skipped when that month is already
+// collected, is before the loan, is after the 12 installment months, or when
+// the loan is paid completely.
+export async function findLoanDuesForMonth(
+  organizationId: string,
+  employeeId: string,
+  year: number,
+  month: number
+): Promise<LoanDue[]> {
+  const loans = await loanRepository.findLoansOfEmployee(organizationId, employeeId);
+  const dues: LoanDue[] = [];
+  const wantedKey = monthKey(year, month);
+
+  for (const loan of loans) {
+    const collections = await loanRepository.findCollectionsOfLoan(String(loan._id));
+    const remainingAmount = Math.round((loan.amount - sumCollections(collections)) * 100) / 100;
+
+    if (remainingAmount <= 0) {
+      continue;
+    }
+
+    const openMonths = findOpenMonths(loan, collections);
+    const isOpen = openMonths.some((item) => monthKey(item.year, item.month) === wantedKey);
+
+    if (!isOpen) {
+      continue;
+    }
+
+    dues.push({
+      loanId: String(loan._id),
+      due: installmentToCollect(loan, collections.length, remainingAmount),
+      remaining: remainingAmount,
+      isLastInstallment: collections.length + 1 >= loan.installmentMonths,
+    });
+  }
+
+  return dues;
+}
+
+// The loan amount that is taken from the payslip when the employee pays the
+// full installment: the dues of all loans added together.
+export function totalLoanDue(dues: LoanDue[]): number {
+  let total = 0;
+
+  for (const item of dues) {
+    total = total + item.due;
+  }
+
+  return Math.round(total * 100) / 100;
+}
+
+// Share the amount of the payslip between the loans.
+//
+// 1. Every loan gets its installment first, the oldest loan first, until the
+//    amount is finished (so 5,000 of a 10,000 installment goes to the first
+//    loan).
+// 2. If the amount is MORE than the installments, the extra goes to the loans
+//    that still have something left.
+// 3. A loan on its last installment must be paid completely, or not at all,
+//    because there is no later month to move the difference to.
+export function splitLoanPayment(dues: LoanDue[], amount: number): LoanPaymentSplit {
+  const payments: { loanId: string; amount: number }[] = [];
+  let left = Math.round(amount * 100) / 100;
+
+  // Step 1: the installments.
+  for (const item of dues) {
+    let give = item.due;
+
+    if (give > left) {
+      give = left;
+    }
+
+    payments.push({ loanId: item.loanId, amount: give });
+    left = Math.round((left - give) * 100) / 100;
+  }
+
+  // Step 2: the extra money.
+  for (let index = 0; index < dues.length; index++) {
+    if (left <= 0) {
+      break;
+    }
+
+    let extra = Math.round((dues[index].remaining - payments[index].amount) * 100) / 100;
+
+    if (extra > left) {
+      extra = left;
+    }
+
+    payments[index].amount = Math.round((payments[index].amount + extra) * 100) / 100;
+    left = Math.round((left - extra) * 100) / 100;
+  }
+
+  if (left > 0) {
+    return { message: "The loan amount is more than the remaining loan", payments: [] };
+  }
+
+  // Step 3: the last installment rule.
+  for (let index = 0; index < dues.length; index++) {
+    const given = payments[index].amount;
+
+    if (dues[index].isLastInstallment && given > 0 && given !== dues[index].remaining) {
+      return {
+        message:
+          "A loan is on its last installment, so it must be paid completely (PKR " +
+          dues[index].remaining +
+          ") or not at all",
+        payments: [],
+      };
+    }
+  }
+
+  // A loan that gets nothing is not collected this month.
+  const paidLoans = payments.filter((item) => item.amount > 0);
+
+  return { message: "", payments: paidLoans };
+}
+
+// Save the loan installments of a payslip as collected installments, so the
+// Pending Installments page and the loan history show them too.
+export async function collectLoanPayments(
+  organizationId: string,
+  employeeId: string,
+  year: number,
+  month: number,
+  payments: { loanId: string; amount: number }[]
+): Promise<void> {
+  for (const payment of payments) {
+    await loanRepository.insertCollection(
+      organizationId,
+      payment.loanId,
+      employeeId,
+      year,
+      month,
+      payment.amount
+    );
+  }
 }

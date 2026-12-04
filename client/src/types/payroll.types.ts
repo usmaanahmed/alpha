@@ -110,6 +110,9 @@ export interface Payslip {
     leave: PayslipDeduction;
     tax: PayslipDeduction;
   };
+  // The loan installment of this month. The loan deduction can be lower when
+  // the employee pays less.
+  loanDue: number;
   daysInMonth: number;
   perDaySalary: number;
   lateDays: number;

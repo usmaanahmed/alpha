@@ -64,6 +64,8 @@ const emptyForm: EmployeeFormValues = {
   photo: null,
   // The salary section: no gross yet.
   grossSalary: "",
+  // A new salary starts with a meal deduction of 5,000 PKR, the user can change it.
+  mealDeduction: "5000",
 };
 
 // One dialog for both jobs:
@@ -158,6 +160,7 @@ export function EmployeeFormDialog(props: {
       photo: null,
       // The salary the employee already has.
       grossSalary: currentSalary ? String(currentSalary.grossSalary) : "",
+      mealDeduction: "5000",
     });
   }, [props.isOpen, props.employee, departments, roles, currentSalary, form]);
 
@@ -180,6 +183,7 @@ export function EmployeeFormDialog(props: {
       exitReason: values.exitReason,
       photo: values.photo,
       grossSalary: values.grossSalary,
+      mealDeduction: values.mealDeduction,
     };
 
     if (props.employee) {
@@ -516,6 +520,25 @@ export function EmployeeFormDialog(props: {
                   </p>
                 ) : null}
               </div>
+
+              {/* Only for a new employee. An existing salary keeps its deductions. */}
+              {!isEditing ? (
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="employee-meal">Meal deduction (PKR per month)</Label>
+                  <Input
+                    id="employee-meal"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    {...form.register("mealDeduction")}
+                  />
+                  {form.formState.errors.mealDeduction ? (
+                    <p className="text-sm text-destructive">
+                      {form.formState.errors.mealDeduction.message}
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
 
               {/* The live split, in the order: basic, house rent, utilities. */}
               {Number(form.watch("grossSalary")) > 0 ? (

@@ -60,6 +60,10 @@ const payslipSchema = new mongoose.Schema(
       tax: { type: payslipDeductionSchema, default: () => ({}) },
     },
 
+    // The loan installment the loans asked for this month. The loan
+    // deduction above can be lower when the employee pays less.
+    loanDue: { type: Number, default: 0 },
+
     // --- What the attendance of the month said ---
     daysInMonth: { type: Number, default: 30 },
     // gross salary / days of the month: the price of one day off.

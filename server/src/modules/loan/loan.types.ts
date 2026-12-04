@@ -174,3 +174,25 @@ export interface EmployeeLoanGroup {
   // Newest loan first.
   loans: LoanHistoryItem[];
 }
+
+// ---------------------------------------------------------------------------
+// The loan installment taken from a monthly payslip
+// ---------------------------------------------------------------------------
+// One loan of an employee that has an installment to pay in a payroll month.
+export interface LoanDue {
+  loanId: string;
+  // The installment of this month (the normal installment, or what is left
+  // when it is the last one).
+  due: number;
+  // What is still unpaid of the loan.
+  remaining: number;
+  // The last installment must always be paid completely.
+  isLastInstallment: boolean;
+}
+
+// How a payslip loan amount is shared between the loans of the employee.
+export interface LoanPaymentSplit {
+  // "" when everything is fine, otherwise the sentence to show.
+  message: string;
+  payments: { loanId: string; amount: number }[];
+}

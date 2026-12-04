@@ -34,6 +34,7 @@ const amountText = z
 
 const salaryFields = {
   grossSalary: amountText,
+  mealDeduction: amountText,
 };
 
 // Rules for the "add employee" form.

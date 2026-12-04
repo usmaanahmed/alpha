@@ -117,12 +117,19 @@ export async function saveSalaryOfEmployee(
     return;
   }
 
+  // The meal deduction typed in the form. If it was left empty we use the default.
+  let mealDeduction = DEFAULT_MEAL_DEDUCTION;
+  const mealText = (fields.mealDeduction || "").trim();
+  if (mealText !== "") {
+    mealDeduction = Number(mealText);
+  }
+
   await salaryRepository.insertSalary(organizationId, employeeId, {
     employeeId: employeeId,
     grossSalary: grossSalary,
     deductions: {
       loan: { mode: "amount", value: 0 },
-      meal: { mode: "amount", value: DEFAULT_MEAL_DEDUCTION },
+      meal: { mode: "amount", value: mealDeduction },
       leave: { mode: "amount", value: 0 },
       tax: { mode: "amount", value: 0 },
     },

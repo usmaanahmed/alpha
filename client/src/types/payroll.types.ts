@@ -83,6 +83,12 @@ export interface PayslipDeduction {
   amount: number;
 }
 
+// One fine of a payslip, with the reason why it was given.
+export interface PayslipFine {
+  reason: string;
+  amount: number;
+}
+
 export type PayslipStatus = "draft" | "paid";
 
 // The payslip of one employee for one month.
@@ -125,6 +131,9 @@ export interface Payslip {
   unpaidHalfDayDays: number;
   halfDayDeduction: number;
   absentDays: number;
+  absentDeduction: number;
+  fines: PayslipFine[];
+  fineTotal: number;
   totalDeductions: number;
   netSalary: number;
   createdAt: string;
@@ -192,10 +201,9 @@ export function splitGross(grossAmount: number) {
   return { gross: gross, basic: basic, houseRent: houseRent, utilities: utilities };
 }
 
-// net = gross + medical - deductions   (no eid bonus in a normal month)
+// net = gross - deductions   (no eid bonus in a normal month)
 export function calculateSalary(
   grossAmount: number,
-  settings: PayrollSettings,
   deductions: SalaryDeductions
 ): SalaryBreakdown {
   const parts = splitGross(grossAmount);
@@ -203,7 +211,8 @@ export function calculateSalary(
   const basic = parts.basic;
   const houseRent = parts.houseRent;
   const utilities = parts.utilities;
-  const medical = percentOf(basic, settings.medicalPercent);
+  // Medical is only the yearly claim limit (up to 1.5 x gross), not paid in the salary.
+  const medical = roundMoney(grossSalary * 1.5);
 
   const loan = deductionAmount(deductions.loan, grossSalary);
   const meal = deductionAmount(deductions.meal, grossSalary);
@@ -211,7 +220,7 @@ export function calculateSalary(
   const tax = deductionAmount(deductions.tax, grossSalary);
   const totalDeductions = roundMoney(loan + meal + leave + tax);
 
-  let netSalary = roundMoney(grossSalary + medical - totalDeductions);
+  let netSalary = roundMoney(grossSalary - totalDeductions);
 
   if (netSalary < 0) {
     netSalary = 0;

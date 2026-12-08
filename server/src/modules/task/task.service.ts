@@ -118,8 +118,10 @@ async function findEmployeeToAssign(
       return { employee: employee, message: "" };
     }
   }
-  // Somebody who only leads a team stops here: their team is all they have.
-  if (!can(me, PERMISSIONS.TASKS_ASSIGN)) {
+  // A team lead stops here, even when their role also carries
+  // "tasks.assign": their team is all they can give work to. The same stop
+  // applies to somebody who has no such permission.
+  if (me.isTeamLead || !can(me, PERMISSIONS.TASKS_ASSIGN)) {
     return {
       employee: null,
       message: "You can give a task only to a member of your team",
@@ -301,8 +303,9 @@ export async function getAssignableEmployees(actor: ServiceActor) {
       });
       continue;
     }
-    // Somebody who only leads a team has nobody else to choose from.
-    if (!can(me, PERMISSIONS.TASKS_ASSIGN)) {
+    // A team lead has nobody else to choose from, even a manager who is a
+    // team lead: they see only their own team, not the whole department.
+    if (me.isTeamLead || !can(me, PERMISSIONS.TASKS_ASSIGN)) {
       continue;
     }
     // After populate the department field is the full department document.

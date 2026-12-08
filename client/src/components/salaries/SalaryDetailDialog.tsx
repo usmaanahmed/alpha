@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/dialog";
 import { Avatar } from "@/components/common/Avatar";
 import { MoneyLine } from "@/components/payroll/MoneyLine";
-import { useSalary, useSalarySettings } from "@/hooks/useSalaries";
+import { useSalary } from "@/hooks/useSalaries";
 import { formatSalaryDate } from "@/types/salary.types";
 import {
   BASIC_PERCENT,
@@ -40,7 +40,6 @@ export function SalaryDetailDialog(props: {
   // salaryId is null while the dialog is closed, and then no request is sent.
   const salaryQuery = useSalary(props.salaryId || "", props.salaryId !== null);
   // Only for the "45%" next to each allowance.
-  const settingsQuery = useSalarySettings(props.salaryId !== null);
 
   if (!props.salaryId) {
     // The dialog is closed. We still return the Dialog so the close animation
@@ -75,16 +74,6 @@ export function SalaryDetailDialog(props: {
   }
 
   const breakdown = salary.breakdown;
-  const settings = settingsQuery.data;
-
-  // "House rent (45%)" once the settings are here, "House rent" before.
-  function withPercent(label: string, percent: number | undefined) {
-    if (percent === undefined) {
-      return label;
-    }
-
-    return label + " (" + percent + "% of basic)";
-  }
 
   return (
     <Dialog open={true} onOpenChange={props.onClose}>
@@ -125,9 +114,8 @@ export function SalaryDetailDialog(props: {
             />
             <MoneyLine label="Gross salary" amount={breakdown.grossSalary} strong />
             <MoneyLine
-              label={withPercent("Medical", settings?.medicalPercent)}
+              label="Medical limit (up to 1.5x gross, per year)"
               amount={breakdown.medical}
-              sign="+"
             />
           </div>
 

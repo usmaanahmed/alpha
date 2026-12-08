@@ -86,6 +86,12 @@ export const PERMISSIONS = {
   HOLIDAYS_CREATE: "holidays.create",
   HOLIDAYS_EDIT: "holidays.edit",
   HOLIDAYS_DELETE: "holidays.delete",
+
+  // Answering the loan and the medical requests that employees send. An
+  // employee can always ask for their own loan or medical facility, so
+  // there is no permission for that.
+  LOANS_APPROVE: "loans.approve",
+  MEDICAL_APPROVE: "medical.approve",
 } as const;
 
 // One line of the checkbox grid.
@@ -443,6 +449,29 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
         key: PERMISSIONS.HOLIDAYS_DELETE,
         label: "Delete",
         description: "Remove a holiday",
+      },
+    ],
+  },
+  {
+    key: "loans",
+    label: "Loan requests",
+    items: [
+      {
+        key: PERMISSIONS.LOANS_APPROVE,
+        label: "Approve",
+        description: "See the loan requests of everybody and approve or reject them",
+      },
+    ],
+  },
+  {
+    key: "medical",
+    label: "Medical requests",
+    items: [
+      {
+        key: PERMISSIONS.MEDICAL_APPROVE,
+        label: "Approve",
+        description:
+          "See the medical facility requests of everybody and approve or reject them",
       },
     ],
   },

@@ -1,19 +1,72 @@
 import express from "express";
-import { getMedicalEmployees, createClaim, getClaims } from "./medical.controller.js";
-import { medicalSchema } from "./medical.validator.js";
-import { validateBody } from "../../middlewares/validate.middleware.js";
-import { requireLogin, requireOrganization } from "../../middlewares/auth.middleware.js";
+import {
+  getMedicalEmployees,
+  createClaim,
+  createMyClaim,
+  getClaims,
+  getMyMedical,
+  approveClaim,
+  rejectClaim,
+} from "./medical.controller.js";
+import { medicalSchema, myMedicalSchema, decisionSchema } from "./medical.validator.js";
+import { validateBody, validateIdParam } from "../../middlewares/validate.middleware.js";
+import { uploadMedicalDocuments } from "../../middlewares/upload.middleware.js";
+import {
+  requireLogin,
+  requireOrganization,
+  requireEmployee,
+  requireOrganizationOrEmployee,
+} from "../../middlewares/auth.middleware.js";
+import { requirePermission } from "../../middlewares/permission.middleware.js";
+import { PERMISSIONS } from "../../config/permissions.js";
 
 const router = express.Router();
 
-// Like the loans, only the organization account (the admin) uses the medical
-// pages for now.
-router.use(requireLogin, requireOrganization);
+router.use(requireLogin);
 
-router.get("/employees", getMedicalEmployees);
+// ---- The employee: apply for myself and read my own claims ----
+router.get("/mine", requireEmployee, getMyMedical);
 
-router.get("/claims", getClaims);
+// The form is a multipart form because it can carry documents:
+// uploadMedicalDocuments reads the files first, then validateBody checks the rest.
+router.post("/mine", requireEmployee, uploadMedicalDocuments, validateBody(myMedicalSchema), createMyClaim);
 
-router.post("/", validateBody(medicalSchema), createClaim);
+// ---- The people who answer: the organization account, and the employees
+// whose role has "medical.approve" ----
+router.patch(
+  "/:id/approve",
+  requireOrganizationOrEmployee,
+  requirePermission(PERMISSIONS.MEDICAL_APPROVE),
+  validateIdParam,
+  validateBody(decisionSchema),
+  approveClaim
+);
+router.patch(
+  "/:id/reject",
+  requireOrganizationOrEmployee,
+  requirePermission(PERMISSIONS.MEDICAL_APPROVE),
+  validateIdParam,
+  validateBody(decisionSchema),
+  rejectClaim
+);
+router.get(
+  "/requests",
+  requireOrganizationOrEmployee,
+  requirePermission(PERMISSIONS.MEDICAL_APPROVE),
+  getClaims
+);
+
+// ---- The admin pages. Like the loans, only the organization account ----
+router.get("/employees", requireOrganization, getMedicalEmployees);
+
+router.get("/claims", requireOrganization, getClaims);
+
+router.post(
+  "/",
+  requireOrganization,
+  uploadMedicalDocuments,
+  validateBody(medicalSchema),
+  createClaim
+);
 
 export default router;

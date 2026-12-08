@@ -1,0 +1,61 @@
+import mongoose from "mongoose";
+import type { LoanRequestDocument } from "./loanRequest.types.js";
+
+const loanRequestSchema = new mongoose.Schema(
+  {
+    organization: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Organization",
+      required: true,
+    },
+    employee: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Employee",
+      required: true,
+    },
+    loanType: {
+      type: String,
+      enum: ["normal", "car"],
+      default: "normal",
+    },
+    amount: { type: Number, required: true, min: 0 },
+    months: { type: Number, required: true, min: 1 },
+    reason: { type: String, default: "", trim: true },
+
+    // The car loan split. A normal loan leaves them at 0.
+    downPayment: { type: Number, default: 0 },
+    employeeDownPayment: { type: Number, default: 0 },
+    companyDownPayment: { type: Number, default: 0 },
+    financedAmount: { type: Number, default: 0 },
+    employeeFinancedAmount: { type: Number, default: 0 },
+    companyFinancedAmount: { type: Number, default: 0 },
+    companyMonthly: { type: Number, default: 0 },
+
+    employeeMonthly: { type: Number, required: true, min: 0 },
+
+    status: {
+      type: String,
+      enum: ["pending", "approved", "rejected"],
+      default: "pending",
+    },
+    decisionNote: { type: String, default: "", trim: true },
+    decidedAt: { type: Date, default: null },
+    decidedByName: { type: String, default: "" },
+    loan: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Loan",
+      default: null,
+    },
+  },
+  {
+    timestamps: true,
+  }
+);
+
+loanRequestSchema.index({ organization: 1, createdAt: -1 });
+loanRequestSchema.index({ organization: 1, employee: 1, createdAt: -1 });
+
+export const LoanRequest = mongoose.model<LoanRequestDocument>(
+  "LoanRequest",
+  loanRequestSchema
+);

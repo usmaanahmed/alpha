@@ -69,6 +69,9 @@ export const PERMISSIONS = {
   HOLIDAYS_CREATE: "holidays.create",
   HOLIDAYS_EDIT: "holidays.edit",
   HOLIDAYS_DELETE: "holidays.delete",
+
+  LOANS_APPROVE: "loans.approve",
+  MEDICAL_APPROVE: "medical.approve",
 } as const;
 
 // Does this list of permissions hold that one?

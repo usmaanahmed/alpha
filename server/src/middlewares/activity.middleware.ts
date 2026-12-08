@@ -30,6 +30,9 @@ const MODULE_OF_PATH: Record<string, string> = {
   salaries: "salaries",
   payroll: "payroll",
   roles: "roles",
+  loans: "loans",
+  "loan-requests": "loans",
+  medical: "medical",
 };
 
 // Reads the address of the request and answers which module it belongs to,

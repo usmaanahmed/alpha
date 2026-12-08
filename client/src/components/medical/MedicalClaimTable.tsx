@@ -20,6 +20,10 @@ import { DataTablePagination } from '@/components/table/DataTablePagination'
 import { DataTableColumnHeader } from '@/components/table/DataTableColumnHeader'
 import { EmployeeAvatar } from '@/components/common/EmployeeAvatar'
 import { formatMoney, formatSalaryDate } from '@/types/salary.types'
+import { RequestStatusBadge } from '@/components/requests/RequestStatusBadge'
+import { AttachmentIcon } from '@/components/tasks/AttachmentIcon'
+import { shortFileName } from '@/lib/attachment'
+import { getMedicalDocumentUrl } from '@/types/medical.types'
 import type { MedicalClaim } from '@/types/medical.types'
 
 // Every medical claim, one row each.
@@ -71,6 +75,42 @@ export function MedicalClaimTable(props: {
       accessorKey: 'note',
       header: ({ column }) => <DataTableColumnHeader column={column} title="Note" />,
       cell: ({ row }) => row.original.note || '-',
+    },
+    {
+      accessorKey: 'status',
+      header: ({ column }) => <DataTableColumnHeader column={column} title="Status" />,
+      size: 100,
+      cell: ({ row }) => <RequestStatusBadge status={row.original.status || 'approved'} />,
+    },
+    {
+      id: 'documents',
+      header: 'Documents',
+      enableSorting: false,
+      cell: ({ row }) => {
+        const documents = row.original.documents || []
+
+        if (documents.length === 0) {
+          return '-'
+        }
+
+        // Each document is a link that opens the file in a new tab.
+        return (
+          <div className="flex flex-col gap-0.5">
+            {documents.map((document) => (
+              <a
+                key={document._id}
+                href={getMedicalDocumentUrl(document.fileName)}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center gap-1.5 text-xs text-primary hover:underline"
+              >
+                <AttachmentIcon mimeType={document.mimeType} />
+                {shortFileName(document.originalName, 24)}
+              </a>
+            ))}
+          </div>
+        )
+      },
     },
   ]
 

@@ -1151,3 +1151,66 @@ export async function notifyChequeStatus(input: {
     exceptUserIds: [String(input.actorUserId)],
   });
 }
+
+// ---------------------------------------------------------------------------
+// Loan and medical requests
+// ---------------------------------------------------------------------------
+
+// An employee sent a loan or a medical request. The people who may answer it
+// (the ones with "loans.approve" / "medical.approve", and the organization
+// account) hear about it.
+export async function notifyRequestSent(input: {
+  organizationId: string;
+  // "loans" or "medical"
+  module: string;
+  // "a loan request", "a car loan request", "a medical request"
+  whatText: string;
+  employeeName: string;
+  actorUserId: string;
+}) {
+  const actor = await describeActor(input.actorUserId);
+
+  await notifyWorkspace({
+    organizationId: input.organizationId,
+    module: input.module,
+    type: "created",
+    title: "New request",
+    message: input.employeeName + " sent " + input.whatText,
+    actorName: input.employeeName,
+    actorPhoto: actor.photo,
+    exceptUserIds: [String(input.actorUserId)],
+  });
+}
+
+// A loan or a medical request was approved or rejected. The employee who
+// asked is the one waiting for this, so they get the personal line, and it
+// carries the reason when the request was rejected.
+export async function notifyRequestDecided(input: {
+  organizationId: string;
+  module: string;
+  employeeId: string;
+  whatText: string;
+  // "approved" or "rejected"
+  decision: string;
+  decisionNote: string;
+  byName: string;
+  actorUserId: string;
+}) {
+  const actor = await describeActor(input.actorUserId);
+  let message = "Your " + input.whatText + " was " + input.decision;
+
+  if (input.decisionNote) {
+    message = message + ": " + input.decisionNote;
+  }
+
+  await notifyPerson({
+    organizationId: input.organizationId,
+    employeeId: input.employeeId,
+    type: "reviewed",
+    module: input.module,
+    title: "Request " + input.decision,
+    message: message,
+    actorName: input.byName || "Your organization",
+    actorPhoto: actor.photo,
+  });
+}

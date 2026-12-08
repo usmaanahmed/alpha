@@ -11,8 +11,10 @@ import type {
   SortingState,
   ColumnFiltersState,
   VisibilityState,
+  RowSelectionState,
 } from "@tanstack/react-table";
 import { ReceiptText } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { DataTableShell } from "@/components/table/DataTableShell";
 import { DataTableToolbar } from "@/components/table/DataTableToolbar";
@@ -47,6 +49,7 @@ interface PayslipTableProps {
   onView: (payslip: Payslip) => void;
   onEdit: (payslip: Payslip) => void;
   onMarkPaid: (payslip: Payslip) => void;
+  onMarkManyPaid: (payslips: Payslip[]) => void;
   onDelete: (payslip: Payslip) => void;
 }
 
@@ -55,8 +58,44 @@ export function PayslipTable(props: PayslipTableProps) {
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
   const [searchText, setSearchText] = useState("");
+  const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+
+  // Only a draft payslip can be paid, so only drafts get a tick box.
+  const selectColumn: ColumnDef<Payslip> = {
+    id: "select",
+    enableHiding: false,
+    enableSorting: false,
+    size: 36,
+    // The header box ticks or unticks every draft payslip that matches the filters.
+    header: ({ table }) => (
+      <input
+        type="checkbox"
+        aria-label="Select all draft payslips"
+        className="h-4 w-4 cursor-pointer accent-primary"
+        checked={table.getIsAllRowsSelected()}
+        ref={(box) => {
+          if (box) {
+            box.indeterminate =
+              !table.getIsAllRowsSelected() && table.getIsSomeRowsSelected();
+          }
+        }}
+        onChange={table.getToggleAllRowsSelectedHandler()}
+      />
+    ),
+    cell: ({ row }) =>
+      row.getCanSelect() ? (
+        <input
+          type="checkbox"
+          aria-label={"Select " + (row.original.employee?.name || "payslip")}
+          className="h-4 w-4 cursor-pointer accent-primary"
+          checked={row.getIsSelected()}
+          onChange={row.getToggleSelectedHandler()}
+        />
+      ) : null,
+  };
 
   const columns: ColumnDef<Payslip>[] = [
+    ...(props.canEdit ? [selectColumn] : []),
     {
       id: "employee",
       header: ({ column }) => (
@@ -84,13 +123,13 @@ export function PayslipTable(props: PayslipTableProps) {
     {
       id: "extras",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Medical + Eid" />
+        <DataTableColumnHeader column={column} title="Eid bonus" />
       ),
       // Paid on top of the gross salary.
-      accessorFn: (payslip) => payslip.medical + payslip.eidBonus,
+      accessorFn: (payslip) => payslip.eidBonus,
       size: 130,
       cell: ({ row }) => (
-        <Money amount={row.original.medical + row.original.eidBonus} />
+        <Money amount={row.original.eidBonus} />
       ),
     },
     {
@@ -214,7 +253,11 @@ export function PayslipTable(props: PayslipTableProps) {
       columnFilters: columnFilters,
       columnVisibility: columnVisibility,
       globalFilter: searchText,
+      rowSelection: rowSelection,
     },
+    getRowId: (payslip) => payslip._id,
+    enableRowSelection: (row) => props.canEdit && row.original.status === "draft",
+    onRowSelectionChange: setRowSelection,
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
     onColumnVisibilityChange: setColumnVisibility,
@@ -237,6 +280,13 @@ export function PayslipTable(props: PayslipTableProps) {
       .getColumn(columnId)
       ?.setFilterValue(next.length === 0 ? undefined : next);
   }
+
+  // The ticked payslips. Rows hidden by a filter are left out, so the button
+  // never pays something the person cannot see.
+  const selectedPayslips = table
+    .getFilteredRowModel()
+    .rows.filter((row) => row.getIsSelected())
+    .map((row) => row.original);
 
   const isFiltered = columnFilters.length > 0 || searchText !== "";
 
@@ -265,6 +315,26 @@ export function PayslipTable(props: PayslipTableProps) {
         ]}
         right={<DataTableViewOptions table={table} />}
       />
+
+      {selectedPayslips.length > 0 ? (
+        <div className="flex items-center justify-between rounded-md border bg-muted/50 px-3 py-2">
+          <p className="text-sm">{selectedPayslips.length} selected</p>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" onClick={() => setRowSelection({})}>
+              Clear
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => {
+                props.onMarkManyPaid(selectedPayslips);
+                setRowSelection({});
+              }}
+            >
+              Mark as paid
+            </Button>
+          </div>
+        </div>
+      ) : null}
 
       <DataTableShell
         table={table}

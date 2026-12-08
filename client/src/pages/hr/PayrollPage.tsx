@@ -11,6 +11,7 @@ import { GeneratePayrollDialog } from "@/components/payroll/GeneratePayrollDialo
 import {
   usePayslips,
   useMarkPayslipPaid,
+  useMarkManyPayslipsPaid,
   useDeletePayslip,
 } from "@/hooks/usePayroll";
 import { useAuth } from "@/context/AuthContext";
@@ -31,6 +32,7 @@ export function PayrollPage() {
 
   const payslipsQuery = usePayslips(year, month);
   const markPaid = useMarkPayslipPaid();
+  const markManyPaid = useMarkManyPayslipsPaid();
   const deletePayslip = useDeletePayslip();
 
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -38,6 +40,7 @@ export function PayrollPage() {
   const [payslipIdToView, setPayslipIdToView] = useState<string | null>(null);
   const [payslipToEdit, setPayslipToEdit] = useState<Payslip | null>(null);
   const [payslipToPay, setPayslipToPay] = useState<Payslip | null>(null);
+  const [payslipsToPay, setPayslipsToPay] = useState<Payslip[]>([]);
   const [payslipToDelete, setPayslipToDelete] = useState<Payslip | null>(null);
 
   const payslips = payslipsQuery.data || [];
@@ -98,6 +101,12 @@ export function PayrollPage() {
     }
 
     markPaid.mutate(payslipToPay._id, { onSuccess: () => setPayslipToPay(null) });
+  }
+
+  function confirmMarkManyPaid() {
+    const ids = payslipsToPay.map((payslip) => payslip._id);
+
+    markManyPaid.mutate(ids, { onSuccess: () => setPayslipsToPay([]) });
   }
 
   function confirmDelete() {
@@ -178,6 +187,7 @@ export function PayrollPage() {
         onView={(payslip) => setPayslipIdToView(payslip._id)}
         onEdit={openEdit}
         onMarkPaid={openMarkPaid}
+        onMarkManyPaid={setPayslipsToPay}
         onDelete={setPayslipToDelete}
       />
 
@@ -216,6 +226,18 @@ export function PayrollPage() {
         isPending={markPaid.isPending}
         onConfirm={confirmMarkPaid}
         onClose={() => setPayslipToPay(null)}
+      />
+
+      <ConfirmDialog
+        isOpen={payslipsToPay.length > 0}
+        title="Mark payslips as paid"
+        description={
+          payslipsToPay.length +
+          " payslips become final. They cannot be changed or deleted after this."
+        }
+        isPending={markManyPaid.isPending}
+        onConfirm={confirmMarkManyPaid}
+        onClose={() => setPayslipsToPay([])}
       />
 
       <ConfirmDialog

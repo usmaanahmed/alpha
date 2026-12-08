@@ -425,6 +425,11 @@ export function buildMenuGroups(user: AuthUser | null): MenuGroup[] {
           to: base + "/loans",
           icon: <ListChecks className="h-4 w-4" />,
         },
+        {
+          label: "Loan Requests",
+          to: base + "/loan-requests",
+          icon: <ClipboardList className="h-4 w-4" />,
+        },
       ],
     });
 
@@ -443,7 +448,54 @@ export function buildMenuGroups(user: AuthUser | null): MenuGroup[] {
           to: base + "/medical-claims",
           icon: <ListChecks className="h-4 w-4" />,
         },
+        {
+          label: "Medical Requests",
+          to: base + "/medical-requests",
+          icon: <ClipboardList className="h-4 w-4" />,
+        },
       ],
+    });
+  }
+
+  // ---------------------------------------------------------------------
+  // An employee: ask for a loan or the medical facility, and read the
+  // answers. Everybody may ask, so no permission is needed. The people who
+  // answer (loans.approve / medical.approve) get the request pages too.
+  // ---------------------------------------------------------------------
+  if (!isOrganizationAccount) {
+    const benefitItems: MenuItem[] = [
+      {
+        label: "My Loans",
+        to: "/employee/my-loans",
+        icon: <HandCoins className="h-4 w-4" />,
+      },
+      {
+        label: "My Medical",
+        to: "/employee/my-medical",
+        icon: <Stethoscope className="h-4 w-4" />,
+      },
+    ];
+
+    if (can(PERMISSIONS.LOANS_APPROVE)) {
+      benefitItems.push({
+        label: "Loan Requests",
+        to: "/employee/loan-requests",
+        icon: <ClipboardList className="h-4 w-4" />,
+      });
+    }
+
+    if (can(PERMISSIONS.MEDICAL_APPROVE)) {
+      benefitItems.push({
+        label: "Medical Requests",
+        to: "/employee/medical-requests",
+        icon: <ClipboardList className="h-4 w-4" />,
+      });
+    }
+
+    groups.push({
+      label: "Loans & Medical",
+      icon: <HandCoins className="h-5 w-5" />,
+      items: benefitItems,
     });
   }
 

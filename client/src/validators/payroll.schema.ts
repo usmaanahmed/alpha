@@ -57,6 +57,21 @@ export type PayrollSettingsFormValues = z.infer<typeof payrollSettingsSchema>;
 export const payslipEditSchema = z.object({
   deductions: deductionsSchema,
   includeEidBonus: z.boolean(),
+  absentDeduction: z
+    .number({ error: "Please write the absent deduction (0 for none)" })
+    .min(0, "The absent deduction cannot be negative")
+    .max(1000000000, "The absent deduction looks too big"),
+  fines: z
+    .array(
+      z.object({
+        reason: z.string().trim().min(1, "Please write the reason of the fine").max(200, "The reason is too long"),
+        amount: z
+          .number({ error: "Please write the fine amount" })
+          .min(0, "A fine cannot be negative")
+          .max(1000000000, "The fine looks too big"),
+      })
+    )
+    .max(20, "At most 20 fines"),
 });
 
 export type PayslipEditFormValues = z.infer<typeof payslipEditSchema>;

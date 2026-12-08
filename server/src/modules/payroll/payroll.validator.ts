@@ -8,11 +8,11 @@ export const payrollSettingsSchema = z.object({
     .number()
     .min(0, "The medical allowance cannot be negative")
     .max(100, "The medical allowance cannot be more than 100% of the basic salary"),
-  // An eid bonus can be more than one basic salary, so it may go up to 300%.
+  // The eid bonus is a share of the gross salary (50% by default).
   eidBonusPercent: z.coerce
     .number()
     .min(0, "The eid bonus cannot be negative")
-    .max(300, "The eid bonus cannot be more than 300% of the basic salary"),
+    .max(300, "The eid bonus cannot be more than 300% of the gross salary"),
   lateDaysPerDayOff: z.coerce
     .number()
     .int("Please write a whole number of days")
@@ -41,4 +41,21 @@ export const generatePayrollSchema = z.object({
 export const payslipUpdateSchema = z.object({
   deductions: deductionsSchema,
   includeEidBonus: checkbox,
+  // The PKR taken for the absent days. The admin can change it.
+  absentDeduction: z.coerce
+    .number()
+    .min(0, "The absent deduction cannot be negative")
+    .max(1000000000, "The absent deduction looks too big"),
+  // Every fine needs a reason.
+  fines: z
+    .array(
+      z.object({
+        reason: z.string().trim().min(1, "Please write the reason of the fine").max(200, "The reason is too long"),
+        amount: z.coerce
+          .number()
+          .min(0, "A fine cannot be negative")
+          .max(1000000000, "The fine looks too big"),
+      })
+    )
+    .max(20, "At most 20 fines"),
 });

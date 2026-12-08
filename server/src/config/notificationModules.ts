@@ -110,6 +110,20 @@ export const NOTIFICATION_MODULES: Record<string, NotificationModule> = {
     // "Ali Khan added a new leave request".
     nameFields: [],
   },
+  loans: {
+    label: "loan request",
+    permissions: [PERMISSIONS.LOANS_APPROVE],
+    page: "loan-requests",
+    myPage: "my-loans",
+    nameFields: [],
+  },
+  medical: {
+    label: "medical request",
+    permissions: [PERMISSIONS.MEDICAL_APPROVE],
+    page: "medical-requests",
+    myPage: "my-medical",
+    nameFields: [],
+  },
 };
 
 // The modules whose "something was created" line is written BY HAND inside
@@ -117,4 +131,4 @@ export const NOTIFICATION_MODULES: Record<string, NotificationModule> = {
 // can: a task knows who received it, a meeting knows who is invited.
 //
 // The middleware skips these two, so nobody is told the same thing twice.
-export const WRITTEN_BY_HAND = ["tasks", "meetings"];
+export const WRITTEN_BY_HAND = ["tasks", "meetings", "loans", "medical"];

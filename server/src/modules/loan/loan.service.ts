@@ -28,7 +28,7 @@ export const LOAN_INSTALLMENT_MONTHS = 12;
 
 // A manager is an employee whose role is called "Manager". Everybody else
 // gets the employee limit.
-function loanLimitOfRole(roleName: string): number {
+export function loanLimitOfRole(roleName: string): number {
   if (roleName.trim().toLowerCase() === "manager") {
     return MANAGER_LOAN_LIMIT;
   }
@@ -38,7 +38,7 @@ function loanLimitOfRole(roleName: string): number {
 
 // The sentence shown when somebody asks for more than their limit, for
 // example "A Manager cannot take a loan of more than PKR 500,000."
-function loanLimitMessage(roleName: string): string {
+export function loanLimitMessage(roleName: string): string {
   const limit = loanLimitOfRole(roleName);
   const formattedLimit = limit.toLocaleString("en-US");
 

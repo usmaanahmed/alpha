@@ -2,16 +2,17 @@
 import mongoose from "mongoose";
 import * as medicalRepository from "./medical.repository.js";
 import { toDayStart, isFutureDay, todayStart, yearOf } from "../../utils/date.util.js";
+import { MEDICAL_LIMIT_MULTIPLIER } from "../../utils/payrollMath.util.js";
 import type {
   MedicalClaimRow,
   MedicalEmployeeRow,
   MedicalEmployeesResult,
   MedicalInput,
   MedicalResult,
+  MyMedicalResult,
+  UploadedMedicalFile,
 } from "./medical.types.js";
 
-// In one year an employee can claim up to 1.5 x their monthly gross salary.
-export const MEDICAL_LIMIT_MULTIPLIER = 1.5;
 
 // Round a PKR amount to two decimals.
 function roundMoney(amount: number): number {
@@ -84,7 +85,11 @@ export async function getMedicalEmployees(organizationId: string): Promise<Medic
 // Save the medical claim the admin applied for.
 export async function createClaim(
   organizationId: string,
-  input: MedicalInput
+  input: MedicalInput,
+  files: UploadedMedicalFile[],
+  // The admin applies for an employee (approved at once), or an employee
+  // applies for themselves (pending until somebody answers).
+  requestedBy: "admin" | "employee"
 ): Promise<MedicalResult> {
   // The employee must be an active employee of MY organization.
   if (!mongoose.isValidObjectId(input.employeeId)) {
@@ -165,10 +170,25 @@ export async function createClaim(
     amount,
     claimDate,
     year,
-    (input.note || "").trim()
+    (input.note || "").trim(),
+    files,
+    requestedBy === "employee" ? "pending" : "approved",
+    requestedBy
   );
 
-  return { status: "success", message: "Medical facility applied successfully", data: claim };
+  let message = "Medical facility applied successfully";
+
+  if (requestedBy === "employee") {
+    message = "Your medical request was sent";
+  }
+
+  return {
+    status: "success",
+    message: message,
+    data: claim,
+    employeeId: String(employee._id),
+    employeeName: employee.name,
+  };
 }
 
 // GET /api/medical/claims
@@ -189,15 +209,120 @@ export async function getClaims(organizationId: string): Promise<MedicalClaimRow
       };
     }
 
-    rows.push({
-      _id: String(claim._id),
-      employee: employee,
-      amount: claim.amount,
-      claimDate: claim.claimDate,
-      year: claim.year,
-      note: claim.note || "",
-    });
+    rows.push(toClaimRow(claim, employee));
   }
 
   return rows;
+}
+
+// One saved claim as the screens read it. A claim saved before the approval
+// flow existed has no status, and it counts as approved.
+function toClaimRow(claim: any, employee: MedicalClaimRow["employee"]): MedicalClaimRow {
+  return {
+    _id: String(claim._id),
+    employee: employee,
+    amount: claim.amount,
+    claimDate: claim.claimDate,
+    year: claim.year,
+    note: claim.note || "",
+    documents: claim.documents || [],
+    status: claim.status || "approved",
+    requestedBy: claim.requestedBy || "admin",
+    decisionNote: claim.decisionNote || "",
+    decidedAt: claim.decidedAt || null,
+    decidedByName: claim.decidedByName || "",
+    createdAt: claim.createdAt,
+  };
+}
+
+// GET /api/medical/mine
+// The limit and the claims of the employee who is logged in.
+export async function getMyMedical(
+  organizationId: string,
+  employeeId: string
+): Promise<MyMedicalResult> {
+  const year = yearOf(todayStart());
+
+  const salary = await medicalRepository.findGrossSalaryOfEmployee(organizationId, employeeId);
+  const claimsOfYear = await medicalRepository.findClaimsOfEmployeeInYear(
+    organizationId,
+    employeeId,
+    year
+  );
+  const allClaims = await medicalRepository.findClaimsOfEmployee(organizationId, employeeId);
+
+  let grossSalary: number | null = null;
+  let yearlyLimit = 0;
+
+  if (salary) {
+    grossSalary = salary.grossSalary;
+    yearlyLimit = yearlyLimitOf(grossSalary);
+  }
+
+  let usedAmount = 0;
+
+  for (const claim of claimsOfYear) {
+    usedAmount = usedAmount + claim.amount;
+  }
+
+  usedAmount = roundMoney(usedAmount);
+
+  return {
+    year: year,
+    grossSalary: grossSalary,
+    yearlyLimit: yearlyLimit,
+    usedAmount: usedAmount,
+    remainingAmount: Math.max(0, roundMoney(yearlyLimit - usedAmount)),
+    claims: allClaims.map((claim) => toClaimRow(claim, null)),
+  };
+}
+
+// PATCH /api/medical/:id/approve and /reject
+// Approving only changes the status (the amount already counts against the
+// yearly limit while the claim is pending). A rejection frees the amount again
+// and always carries the reason.
+export async function answerClaim(
+  organizationId: string,
+  claimId: string,
+  decision: "approved" | "rejected",
+  decisionNote: string,
+  decidedByName: string
+): Promise<MedicalResult> {
+  const note = decisionNote.trim();
+
+  if (decision === "rejected" && note === "") {
+    return { status: "invalid", message: "Please write the reason of the rejection" };
+  }
+
+  if (!mongoose.isValidObjectId(claimId)) {
+    return { status: "not_found", message: "Medical request not found" };
+  }
+
+  const claim = await medicalRepository.findClaimById(organizationId, claimId);
+
+  if (!claim) {
+    return { status: "not_found", message: "Medical request not found" };
+  }
+
+  if ((claim.status || "approved") !== "pending") {
+    return { status: "invalid", message: "This request was already answered" };
+  }
+
+  const answered = await medicalRepository.answerPendingClaim(
+    organizationId,
+    claimId,
+    decision,
+    note,
+    decidedByName
+  );
+
+  if (!answered) {
+    return { status: "invalid", message: "This request was already answered" };
+  }
+
+  return {
+    status: "success",
+    message: "The medical request was " + decision,
+    employeeId: String(claim.employee),
+  };
 }

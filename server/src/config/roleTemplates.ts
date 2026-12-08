@@ -37,7 +37,7 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
   {
     name: "HR",
     description:
-      "Looks after the people: the attendance, the leave requests of the whole organization, the leave types and the holidays.",
+      "Looks after the people: the attendance, the leave requests of the whole organization, the leave types, the holidays, and the loan and medical requests.",
     permissions: [
       PERMISSIONS.EMPLOYEES_VIEW,
       PERMISSIONS.ATTENDANCE_VIEW_ALL,
@@ -52,6 +52,8 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
       PERMISSIONS.HOLIDAYS_CREATE,
       PERMISSIONS.HOLIDAYS_EDIT,
       PERMISSIONS.HOLIDAYS_DELETE,
+      PERMISSIONS.LOANS_APPROVE,
+      PERMISSIONS.MEDICAL_APPROVE,
     ],
   },
   {

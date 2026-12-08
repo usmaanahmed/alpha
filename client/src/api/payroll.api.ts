@@ -1,6 +1,7 @@
 import { axiosClient } from "./axiosClient";
 import type {
   Payslip,
+  PayslipFine,
   PayrollSettingsResponse,
   SalaryDeductions,
 } from "@/types/payroll.types";
@@ -25,6 +26,8 @@ export interface GeneratePayrollValues {
 export interface PayslipValues {
   deductions: SalaryDeductions;
   includeEidBonus: boolean;
+  absentDeduction: number;
+  fines: PayslipFine[];
 }
 
 export async function getPayrollSettingsRequest() {

@@ -58,6 +58,9 @@ const KEYS_OF_MODULE: Record<string, string[]> = {
   // "my-profile" is read again: the menu of somebody who just gained or lost
   // a permission follows without a reload.
   roles: ["roles", "active-roles", "my-profile"],
+  // An approved loan request also creates the real loan.
+  loans: ["loanRequests", "myLoanRequests", "pendingLoans", "allLoans", "loanEmployees"],
+  medical: ["medicalRequests", "myMedical", "medicalClaims", "medicalEmployees"],
 };
 
 // One "activity" message, exactly as the server writes it.

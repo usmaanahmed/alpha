@@ -88,8 +88,27 @@ const payslipSchema = new mongoose.Schema(
     unpaidHalfDayDays: { type: Number, default: 0 },
     halfDayDeduction: { type: Number, default: 0 },
 
-    // Only shown to help the admin fill the "leave deduction".
+    // Days the HR / admin marked as absent. Each one costs one day of salary.
     absentDays: { type: Number, default: 0 },
+    // The PKR taken for the absent days. It starts as absentDays x one day,
+    // and the admin can type another amount on a draft payslip.
+    absentDeduction: { type: Number, default: 0, min: 0 },
+
+    // Fines of this month. Every fine has a reason, so the employee can see
+    // why the money was taken.
+    fines: {
+      type: [
+        new mongoose.Schema(
+          {
+            reason: { type: String, required: true, trim: true },
+            amount: { type: Number, required: true, min: 0 },
+          },
+          { _id: false }
+        ),
+      ],
+      default: [],
+    },
+    fineTotal: { type: Number, default: 0 },
 
     // --- The result ---
     totalDeductions: { type: Number, default: 0 },

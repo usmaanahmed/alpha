@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { attachmentSchema } from "../../types/attachment.schema.js";
 import type { MedicalClaimDocument } from "./medical.types.js";
 
 const medicalClaimSchema = new mongoose.Schema(
@@ -34,6 +35,38 @@ const medicalClaimSchema = new mongoose.Schema(
       type: String,
       default: "",
       trim: true,
+    },
+    // The bills and reports of the treatment. Same shape as a task file.
+    documents: {
+      type: [attachmentSchema],
+      default: [],
+    },
+    // An employee asks and waits ("pending"). The admin applying for an
+    // employee is already "approved". A claim saved before this flow existed
+    // has no status at all, and is read as approved.
+    status: {
+      type: String,
+      enum: ["pending", "approved", "rejected"],
+      default: "approved",
+    },
+    requestedBy: {
+      type: String,
+      enum: ["admin", "employee"],
+      default: "admin",
+    },
+    // The note of the person who answered. Always written for a rejection.
+    decisionNote: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    decidedAt: {
+      type: Date,
+      default: null,
+    },
+    decidedByName: {
+      type: String,
+      default: "",
     },
   },
   {

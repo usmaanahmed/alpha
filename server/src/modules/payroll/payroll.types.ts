@@ -38,6 +38,12 @@ export interface PayslipDeduction {
   amount: number;
 }
 
+// One fine of a payslip, with the reason why the employee got it.
+export interface PayslipFine {
+  reason: string;
+  amount: number;
+}
+
 export interface PayslipDeductions {
   loan: PayslipDeduction;
   meal: PayslipDeduction;
@@ -74,6 +80,9 @@ export interface PayslipNumbers {
   unpaidHalfDayDays: number;
   halfDayDeduction: number;
   absentDays: number;
+  absentDeduction: number;
+  fines: PayslipFine[];
+  fineTotal: number;
   totalDeductions: number;
   netSalary: number;
 }
@@ -108,6 +117,10 @@ export interface PayslipCalculationInput {
   halfDays: number;
   leaveDaysTaken: number;
   absentDays: number;
+  // null means "count it: absent days x one day of salary".
+  // A number is an amount the admin typed.
+  absentDeduction: number | null;
+  fines: PayslipFine[];
 }
 
 // What the attendance of one employee says about one month.
@@ -128,6 +141,8 @@ export interface GeneratePayrollInput {
 export interface PayslipUpdateInput {
   deductions: SalaryDeductions;
   includeEidBonus: boolean;
+  absentDeduction: number;
+  fines: PayslipFine[];
 }
 
 // The employee fields shown next to a payslip.

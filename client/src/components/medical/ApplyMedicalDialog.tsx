@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { useCreateMedicalClaim } from '@/hooks/useMedical'
+import { MedicalDocumentPicker } from '@/components/medical/MedicalDocumentPicker'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -31,6 +32,8 @@ export function ApplyMedicalDialog(props: {
   const [amountText, setAmountText] = useState('')
   const [claimDate, setClaimDate] = useState('')
   const [note, setNote] = useState('')
+  // The files are only on this computer until Submit is pressed.
+  const [files, setFiles] = useState<File[]>([])
 
   const employee = props.employee
   const createClaim = useCreateMedicalClaim()
@@ -42,6 +45,7 @@ export function ApplyMedicalDialog(props: {
     setAmountText('')
     setClaimDate('')
     setNote('')
+    setFiles([])
     props.onClose()
   }
 
@@ -73,6 +77,7 @@ export function ApplyMedicalDialog(props: {
         amount: amount,
         claimDate: claimDate,
         note: note,
+        documents: files,
       },
       { onSuccess: () => closeDialog() }
     )
@@ -133,6 +138,8 @@ export function ApplyMedicalDialog(props: {
               onChange={(event) => setNote(event.target.value)}
             />
           </div>
+
+          <MedicalDocumentPicker files={files} onChange={setFiles} disabled={createClaim.isPending} />
 
           {/* The numbers of the year, only shown as text. */}
           {employee ? (

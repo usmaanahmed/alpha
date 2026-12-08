@@ -37,6 +37,7 @@ import {
   BASIC_PERCENT,
   HOUSE_RENT_PERCENT,
   UTILITIES_PERCENT,
+  deductionAmount,
   splitGross,
 } from "@/types/payroll.types";
 import { EmployeePhotoInput } from "./EmployeePhotoInput";
@@ -160,7 +161,10 @@ export function EmployeeFormDialog(props: {
       photo: null,
       // The salary the employee already has.
       grossSalary: currentSalary ? String(currentSalary.grossSalary) : "",
-      mealDeduction: "5000",
+      // The meal deduction the salary has now (5000 if there is no salary yet).
+      mealDeduction: currentSalary
+        ? String(deductionAmount(currentSalary.deductions.meal, currentSalary.grossSalary))
+        : "5000",
     });
   }, [props.isOpen, props.employee, departments, roles, currentSalary, form]);
 
@@ -521,8 +525,9 @@ export function EmployeeFormDialog(props: {
                 ) : null}
               </div>
 
-              {/* Only for a new employee. An existing salary keeps its deductions. */}
-              {!isEditing ? (
+              {/* A new salary starts with 5000. Changing it later only affects the
+                  payroll of the current month, older payslips keep their own amount. */}
+              {!isEditing || currentSalary ? (
                 <div className="flex flex-col gap-2">
                   <Label htmlFor="employee-meal">Meal deduction (PKR per month)</Label>
                   <Input

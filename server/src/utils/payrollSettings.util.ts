@@ -8,7 +8,7 @@ import type { PayrollSettingsValues } from "../types/payroll.types.js";
 // What an organization gets before its admin changed anything.
 export const DEFAULT_PAYROLL_SETTINGS: PayrollSettingsValues = {
   medicalPercent: 10,
-  eidBonusPercent: 100,
+  eidBonusPercent: 50,
   lateDaysPerDayOff: 3,
   annualLeaveType: null,
 };

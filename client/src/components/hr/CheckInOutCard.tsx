@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Loader2, LogIn, LogOut, Check, Plane } from "lucide-react";
+import { Loader2, LogIn, LogOut, Check, Plane, Ban } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -31,6 +31,9 @@ export function CheckInOutCard() {
   // may not check in, so we say that instead of showing a button that would
   // only give an error.
   const isOnLeave = today?.status === "on_leave";
+
+  // When the HR marked today as absent, the employee cannot check in again.
+  const isAbsent = today?.status === "absent";
 
   // The clock must move by itself, so we keep the current moment in a state
   // and write a new one into it every second.
@@ -105,6 +108,11 @@ export function CheckInOutCard() {
               <span className="inline-flex items-center gap-2 rounded-full bg-sky-500/10 px-4 py-2 text-sm font-medium text-sky-700 dark:text-sky-400">
                 <Plane className="h-4 w-4" />
                 {today?.remarks || "On leave today"}
+              </span>
+            ) : isAbsent ? (
+              <span className="inline-flex items-center gap-2 rounded-full bg-destructive/10 px-4 py-2 text-sm font-medium text-destructive">
+                <Ban className="h-4 w-4" />
+                Marked absent today
               </span>
             ) : !hasCheckedIn ? (
               <Button

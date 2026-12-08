@@ -1,8 +1,9 @@
 import { useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2 } from "lucide-react";
+import { Loader2, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -32,8 +33,16 @@ export function PayslipEditDialog(props: {
 
   const form = useForm<PayslipEditFormValues>({
     resolver: zodResolver(payslipEditSchema),
-    defaultValues: { deductions: EMPTY_DEDUCTIONS, includeEidBonus: false },
+    defaultValues: {
+      deductions: EMPTY_DEDUCTIONS,
+      includeEidBonus: false,
+      absentDeduction: 0,
+      fines: [],
+    },
   });
+
+  // The list of fines: the form can add and remove rows.
+  const fineRows = useFieldArray({ control: form.control, name: "fines" });
 
   // Fill the form from the payslip each time a new one is opened.
   useEffect(() => {
@@ -52,6 +61,8 @@ export function PayslipEditDialog(props: {
         tax: { mode: saved.tax.mode, value: saved.tax.value },
       },
       includeEidBonus: props.payslip.includeEidBonus,
+      absentDeduction: props.payslip.absentDeduction || 0,
+      fines: props.payslip.fines || [],
     });
   }, [props.payslip, form]);
 
@@ -109,7 +120,7 @@ export function PayslipEditDialog(props: {
               <Label htmlFor="payslip-eid">Include eid bonus</Label>
               <p className="text-xs text-muted-foreground">
                 {payslip
-                  ? payslip.eidBonusPercent + "% of the basic salary"
+                  ? payslip.eidBonusPercent + "% of the gross salary"
                   : ""}
               </p>
             </div>
@@ -118,6 +129,92 @@ export function PayslipEditDialog(props: {
               checked={includeEidBonus}
               onCheckedChange={(checked) => form.setValue("includeEidBonus", checked)}
             />
+          </div>
+
+          {/* --- Absent days --- */}
+          <div className="flex flex-col gap-2 rounded-md border p-3">
+            <div>
+              <Label htmlFor="payslip-absent">Absent deduction (PKR)</Label>
+              <p className="text-xs text-muted-foreground">
+                {payslip
+                  ? payslip.absentDays +
+                    " absent day(s) x " +
+                    formatMoney(payslip.perDaySalary) +
+                    " = " +
+                    formatMoney(payslip.absentDays * payslip.perDaySalary) +
+                    ". You can write another amount."
+                  : ""}
+              </p>
+            </div>
+            <Input
+              id="payslip-absent"
+              type="number"
+              min={0}
+              step="0.01"
+              {...form.register("absentDeduction", { valueAsNumber: true })}
+            />
+            {form.formState.errors.absentDeduction ? (
+              <p className="text-xs text-destructive">
+                {form.formState.errors.absentDeduction.message}
+              </p>
+            ) : null}
+          </div>
+
+          {/* --- Fines, each one with its reason --- */}
+          <div className="flex flex-col gap-2 rounded-md border p-3">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <p className="text-sm font-semibold">Fines</p>
+                <p className="text-xs text-muted-foreground">
+                  Write why each fine was given. It is shown on the payslip.
+                </p>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => fineRows.append({ reason: "", amount: 0 })}
+              >
+                <Plus className="h-4 w-4" />
+                Add fine
+              </Button>
+            </div>
+
+            {fineRows.fields.map((row, index) => {
+              const fineError = form.formState.errors.fines?.[index];
+
+              return (
+                <div key={row.id} className="flex flex-col gap-1">
+                  <div className="flex items-start gap-2">
+                    <Input
+                      placeholder="Reason (for example: damaged equipment)"
+                      {...form.register(`fines.${index}.reason`)}
+                    />
+                    <Input
+                      className="w-32 shrink-0"
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      placeholder="PKR"
+                      {...form.register(`fines.${index}.amount`, { valueAsNumber: true })}
+                    />
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      onClick={() => fineRows.remove(index)}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                  {fineError?.reason || fineError?.amount ? (
+                    <p className="text-xs text-destructive">
+                      {fineError?.reason?.message || fineError?.amount?.message}
+                    </p>
+                  ) : null}
+                </div>
+              );
+            })}
           </div>
 
           <p className="text-xs text-muted-foreground">

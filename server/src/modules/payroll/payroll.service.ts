@@ -13,7 +13,10 @@
 //         - half day: every half day takes 0.5 day from the annual leave.
 //           Only when the annual leave is used up, the rest is taken from
 //           the salary.
-//   4. net = gross + medical + eid bonus - every deduction
+//         - absent: every day the HR / admin marked absent costs one day of
+//           salary. The admin can edit this amount on a draft payslip.
+//   4. Fines (each with a reason) are taken from the salary too.
+//   5. net = gross + eid bonus - every deduction
 import mongoose from "mongoose";
 import * as repository from "./payroll.repository.js";
 import * as leaveRepository from "../leave/leave.repository.js";
@@ -35,6 +38,7 @@ import type {
   PayrollSettingsInput,
   PayslipCalculationInput,
   PayslipDocument,
+  PayslipFine,
   PayslipNumbers,
   PayslipUpdateInput,
   ServiceResult,
@@ -92,13 +96,30 @@ function calculatePayslip(input: PayslipCalculationInput): PayslipNumbers {
 
   const halfDayDeduction = roundMoney(unpaidHalfDayDays * perDaySalary);
 
-  // 5. Every deduction together, and what is left for the employee.
+  // 5. Absent days (marked by the HR / admin): one day of salary for each.
+  //    The admin may type another amount, and then that amount is used.
+  let absentDeduction = roundMoney(input.absentDays * perDaySalary);
+
+  if (input.absentDeduction !== null) {
+    absentDeduction = roundMoney(input.absentDeduction);
+  }
+
+  // 6. Fines: every fine has its own reason and amount.
+  let fineTotal = 0;
+
+  for (const fine of input.fines) {
+    fineTotal = fineTotal + fine.amount;
+  }
+
+  fineTotal = roundMoney(fineTotal);
+
+  // 7. Every deduction together, and what is left for the employee.
   const totalDeductions = roundMoney(
-    salary.totalDeductions + lateDeduction + halfDayDeduction
+    salary.totalDeductions + lateDeduction + halfDayDeduction + absentDeduction + fineTotal
   );
 
   let netSalary = roundMoney(
-    salary.grossSalary + salary.medical + salary.eidBonus - totalDeductions
+    salary.grossSalary + salary.eidBonus - totalDeductions
   );
 
   if (netSalary < 0) {
@@ -113,7 +134,8 @@ function calculatePayslip(input: PayslipCalculationInput): PayslipNumbers {
     utilities: salary.utilities,
     grossSalary: salary.grossSalary,
     medicalPercent: input.medicalPercent,
-    medical: salary.medical,
+    // Medical is a yearly claim limit, not part of the monthly payslip.
+    medical: 0,
     eidBonusPercent: input.eidBonusPercent,
     includeEidBonus: input.includeEidBonus,
     eidBonus: salary.eidBonus,
@@ -151,6 +173,9 @@ function calculatePayslip(input: PayslipCalculationInput): PayslipNumbers {
     unpaidHalfDayDays: unpaidHalfDayDays,
     halfDayDeduction: halfDayDeduction,
     absentDays: input.absentDays,
+    absentDeduction: absentDeduction,
+    fines: input.fines,
+    fineTotal: fineTotal,
     totalDeductions: totalDeductions,
     netSalary: netSalary,
   };
@@ -440,8 +465,27 @@ export async function generatePayroll(
     );
     const loanDue = loanService.totalLoanDue(loanDues);
 
+    const existingFines: PayslipFine[] = [];
+
+    if (existing) {
+      for (const fine of existing.fines) {
+        existingFines.push({ reason: fine.reason, amount: fine.amount });
+      }
+    }
+
     const deductions = cleanDeductions(salary.deductions);
     deductions.loan = { mode: "amount", value: loanDue };
+
+    // The meal deduction can change from month to month. A draft of an OLDER
+    // month keeps the meal amount it already has, so changing the salary now
+    // does not rewrite the past. Only this month (or a new payslip) takes the
+    // meal deduction from the salary structure.
+    if (existing && chosenMonthNumber < thisMonthNumber) {
+      deductions.meal = {
+        mode: existing.deductions.meal.mode,
+        value: existing.deductions.meal.value,
+      };
+    }
 
     const numbers = calculatePayslip({
       grossSalary: salary.grossSalary,
@@ -456,6 +500,10 @@ export async function generatePayroll(
       halfDays: counts.halfDays,
       leaveDaysTaken: leave.daysTaken,
       absentDays: counts.absentDays,
+      // null: count it from the absent days.
+      absentDeduction: null,
+      // Fines are typed by the admin, so counting again keeps them.
+      fines: existingFines,
     });
 
     let leaveTypeName = "";
@@ -553,6 +601,8 @@ export async function updatePayslip(
     halfDays: payslip.halfDays,
     leaveDaysTaken: payslip.leaveDaysTaken,
     absentDays: payslip.absentDays,
+    absentDeduction: input.absentDeduction,
+    fines: input.fines,
   });
 
   await repository.updatePayslipNumbers(organizationId, payslipId, numbers);

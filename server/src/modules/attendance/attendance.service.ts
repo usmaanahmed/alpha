@@ -43,7 +43,7 @@ function putTimeOnDay(day: Date, time: string | undefined) {
 }
 
 // The office rules for the check in time (clock of this computer):
-// after 09:30 the employee is late, after 12:00 it is only a half day.
+// from 09:30 the employee is late, after 12:00 it is only a half day.
 const LATE_AFTER_HOUR = 9;
 const LATE_AFTER_MINUTE = 30;
 const HALF_DAY_AFTER_HOUR = 12;
@@ -59,8 +59,9 @@ function readCheckInRule(checkIn: Date) {
   if (minutesOfDay > halfDayLimit) {
     return { status: "half_day" as const, isLate: false };
   }
-  // Between 09:30 and 12:00 the person is present, but late.
-  if (minutesOfDay > lateLimit) {
+  // From 09:30 (09:30 itself is already late) until 12:00 the person is
+  // present, but late.
+  if (minutesOfDay >= lateLimit) {
     return { status: "present" as const, isLate: true };
   }
   return { status: "present" as const, isLate: false };
@@ -115,6 +116,14 @@ export async function checkIn(actor: ServiceActor) {
       message: "You already checked in today",
     };
   }
+  // When the organization admin or the HR marked this day as absent, the
+  // employee cannot check in again. Only the HR can change the day back.
+  if (existingAttendance && existingAttendance.status === "absent") {
+    return {
+      status: "invalid",
+      message: "You were marked absent today, so you cannot check in. Please contact your HR.",
+    };
+  }
   // Somebody on an approved leave must not check in, otherwise the day
   // would be counted both as a leave and as a working day.
   const approvedLeave = await findApprovedLeaveOfDay(organizationId, String(me.employee._id), today);
@@ -126,7 +135,7 @@ export async function checkIn(actor: ServiceActor) {
   }
   const now = new Date();
   const rule = readCheckInRule(now);
-  // The HR may have already made the row (for example marked "absent"),
+  // The HR may have already made the row (for example a half day by hand),
   // so we fill that same row instead of making a second one.
   if (existingAttendance) {
     existingAttendance.checkIn = now;

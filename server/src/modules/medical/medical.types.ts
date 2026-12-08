@@ -1,4 +1,7 @@
 import type mongoose from "mongoose";
+import type { AttachmentData } from "../../types/attachment.schema.js";
+
+export type RequestStatus = "pending" | "approved" | "rejected";
 
 // One employee row of the "Apply Medical" page.
 //
@@ -45,14 +48,23 @@ export interface MedicalClaimDocument extends mongoose.Document {
   claimDate: Date;
   year: number;
   note: string;
+  documents: AttachmentData[];
+  status: RequestStatus;
+  requestedBy: "admin" | "employee";
+  decisionNote: string;
+  decidedAt: Date | null;
+  decidedByName: string;
   createdAt: Date;
   updatedAt: Date;
 }
 
 export interface MedicalResult {
-  status: "success" | "invalid";
+  status: "success" | "invalid" | "not_found";
   message: string;
   data?: MedicalClaimDocument;
+  // Filled when a claim was answered, so the controller can tell the employee.
+  employeeId?: string;
+  employeeName?: string;
 }
 
 // One claim on the "Medical Claims" page.
@@ -68,4 +80,31 @@ export interface MedicalClaimRow {
   claimDate: Date;
   year: number;
   note: string;
+  documents: AttachmentData[];
+  status: RequestStatus;
+  requestedBy: "admin" | "employee";
+  decisionNote: string;
+  decidedAt: Date | null;
+  decidedByName: string;
+  createdAt: Date;
+}
+
+// What GET /api/medical/mine sends back: the limit of the employee who is
+// logged in and every claim they sent.
+export interface MyMedicalResult {
+  year: number;
+  grossSalary: number | null;
+  yearlyLimit: number;
+  // Rejected claims do not count, pending and approved ones do.
+  usedAmount: number;
+  remainingAmount: number;
+  claims: MedicalClaimRow[];
+}
+
+// The part of a file multer saved that we keep in the database.
+export interface UploadedMedicalFile {
+  filename: string;
+  originalname: string;
+  mimetype: string;
+  size: number;
 }

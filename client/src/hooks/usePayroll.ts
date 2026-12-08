@@ -117,6 +117,40 @@ export function useMarkPayslipPaid() {
   });
 }
 
+// Pays many payslips one after the other with the same server route, so every
+// payslip gets the same checks (for example the loan installment).
+export function useMarkManyPayslipsPaid() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (ids: string[]) => {
+      let paidCount = 0;
+      let failedCount = 0;
+
+      for (const id of ids) {
+        try {
+          await markPayslipPaidRequest(id);
+          paidCount = paidCount + 1;
+        } catch {
+          failedCount = failedCount + 1;
+        }
+      }
+
+      return { paidCount: paidCount, failedCount: failedCount };
+    },
+    onSuccess: (result) => {
+      reloadPayroll(queryClient);
+
+      if (result.paidCount > 0) {
+        toast.success(result.paidCount + " payslips marked as paid");
+      }
+      if (result.failedCount > 0) {
+        toast.error(result.failedCount + " payslips could not be paid");
+      }
+    },
+  });
+}
+
 export function useDeletePayslip() {
   const queryClient = useQueryClient();
 

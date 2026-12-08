@@ -123,14 +123,9 @@ export function PayslipDetailDialog(props: {
               sign="+"
             />
             <MoneyLine label="Gross salary" amount={payslip.grossSalary} strong />
-            <MoneyLine
-              label={"Medical (" + payslip.medicalPercent + "% of basic)"}
-              amount={payslip.medical}
-              sign="+"
-            />
             {payslip.includeEidBonus ? (
               <MoneyLine
-                label={"Eid bonus (" + payslip.eidBonusPercent + "% of basic)"}
+                label={"Eid bonus (" + payslip.eidBonusPercent + "% of gross)"}
                 amount={payslip.eidBonus}
                 sign="+"
               />
@@ -170,6 +165,25 @@ export function PayslipDetailDialog(props: {
               sign="-"
             />
             <MoneyLine
+              label="Absent days"
+              note={
+                payslip.absentDays +
+                " absent day(s) marked by the HR x " +
+                formatMoney(payslip.perDaySalary)
+              }
+              amount={payslip.absentDeduction || 0}
+              sign="-"
+            />
+            {(payslip.fines || []).map((fine, index) => (
+              <MoneyLine
+                key={index}
+                label="Fine"
+                note={fine.reason}
+                amount={fine.amount}
+                sign="-"
+              />
+            ))}
+            <MoneyLine
               label="Total deductions"
               amount={payslip.totalDeductions}
               sign="-"
@@ -181,14 +195,14 @@ export function PayslipDetailDialog(props: {
           <div className="rounded-md border bg-muted/30 p-3">
             <MoneyLine
               label="Net salary"
-              note="Gross + medical + eid bonus - total deductions"
+              note="Gross + eid bonus - total deductions"
               amount={payslip.netSalary}
               strong
             />
             <p className="pt-1 text-xs text-muted-foreground">
               One day of salary = gross / {payslip.daysInMonth} days ={" "}
               {formatMoney(payslip.perDaySalary)}. Absent days this month:{" "}
-              {payslip.absentDays} (use the leave deduction for them if needed).
+              {payslip.absentDays}.
             </p>
           </div>
 
@@ -196,7 +210,7 @@ export function PayslipDetailDialog(props: {
             <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="outline" onClick={() => props.onEdit(payslip)}>
                 <Pencil className="h-4 w-4" />
-                Edit deductions
+                Edit deductions and fines
               </Button>
               <Button size="sm" onClick={() => props.onMarkPaid(payslip)}>
                 <CheckCircle2 className="h-4 w-4" />

@@ -26,6 +26,9 @@ fs.mkdirSync(EMPLOYEE_PHOTO_FOLDER, { recursive: true });
 fs.mkdirSync(TASK_FILE_FOLDER, { recursive: true });
 fs.mkdirSync(CHEQUE_FILE_FOLDER, { recursive: true });
 fs.mkdirSync(LEAVE_FILE_FOLDER, { recursive: true });
+// The bills and reports attached to a medical claim.
+const MEDICAL_FILE_FOLDER = path.join(UPLOAD_FOLDER, "medical");
+fs.mkdirSync(MEDICAL_FILE_FOLDER, { recursive: true });
 
 // Only these three picture types are allowed.
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -451,6 +454,99 @@ export function uploadLeaveDocuments(
       if (error.code === "LIMIT_FILE_COUNT") {
         message =
           "You can attach at most " + MAX_LEAVE_FILE_COUNT + " documents";
+      }
+
+      return res.status(400).json({
+        success: false,
+        message: message,
+      });
+    }
+
+    next();
+  });
+}
+
+// ---------------------------------------------------------------------------
+// The documents of a medical claim
+// ---------------------------------------------------------------------------
+
+// Pictures, PDF, Word and Excel / CSV sheets. Nothing else is allowed.
+const ALLOWED_MEDICAL_EXTENSIONS = [
+  ".jpg",
+  ".jpeg",
+  ".png",
+  ".pdf",
+  ".doc",
+  ".docx",
+  ".xls",
+  ".xlsx",
+  ".csv",
+];
+
+const ALLOWED_MEDICAL_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "application/pdf",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.ms-excel",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "text/csv",
+];
+
+export const MAX_MEDICAL_FILES = 5;
+const MAX_MEDICAL_FILE_SIZE = 10 * 1024 * 1024;
+
+const medicalFileStorage = multer.diskStorage({
+  destination: (req, file, callback) => {
+    callback(null, MEDICAL_FILE_FOLDER);
+  },
+  filename: (req, file, callback) => {
+    // Our own name that can never repeat: medical-<time>-<random>.pdf
+    const extension = path.extname(file.originalname).toLowerCase();
+    const randomPart = Math.round(Math.random() * 1000000000);
+    callback(null, "medical-" + Date.now() + "-" + randomPart + extension);
+  },
+});
+
+const medicalUpload = multer({
+  storage: medicalFileStorage,
+  limits: {
+    fileSize: MAX_MEDICAL_FILE_SIZE,
+    files: MAX_MEDICAL_FILES,
+  },
+  fileFilter: (req, file, callback) => {
+    const extension = path.extname(file.originalname).toLowerCase();
+
+    const extensionIsAllowed = ALLOWED_MEDICAL_EXTENSIONS.includes(extension);
+    // Some browsers send "application/octet-stream" when they do not know
+    // the type, so we accept that one too and trust the extension.
+    const typeIsAllowed =
+      ALLOWED_MEDICAL_TYPES.includes(file.mimetype) ||
+      file.mimetype === "application/octet-stream";
+
+    if (!extensionIsAllowed || !typeIsAllowed) {
+      return callback(
+        new Error("Only JPG, PNG, PDF, Word and Excel / CSV files are allowed")
+      );
+    }
+
+    callback(null, true);
+  },
+});
+
+// "documents" is the name of the field the React form sends. The files
+// arrive in req.files.
+export function uploadMedicalDocuments(req: Request, res: Response, next: NextFunction) {
+  medicalUpload.array("documents", MAX_MEDICAL_FILES)(req, res, (error: any) => {
+    if (error) {
+      let message = error.message;
+
+      if (error.code === "LIMIT_FILE_SIZE") {
+        message = "One file is too big, please use files under 10 MB";
+      }
+      if (error.code === "LIMIT_FILE_COUNT") {
+        message = "You can attach at most " + MAX_MEDICAL_FILES + " files";
       }
 
       return res.status(400).json({

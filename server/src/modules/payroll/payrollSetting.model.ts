@@ -17,9 +17,10 @@ const payrollSettingSchema = new mongoose.Schema(
       // One settings row per organization.
       unique: true,
     },
-    // Medical and the eid bonus, each one a percentage of the basic salary.
+    // Medical is a percentage of the basic salary. The eid bonus is a
+    // percentage of the GROSS salary.
     medicalPercent: { type: Number, default: 10, min: 0 },
-    eidBonusPercent: { type: Number, default: 100, min: 0 },
+    eidBonusPercent: { type: Number, default: 50, min: 0 },
     // 3 late arrivals in one month = one day of salary taken away.
     lateDaysPerDayOff: { type: Number, default: 3, min: 1 },
     // The leave type a half day is taken from. null = find "annual" by name.

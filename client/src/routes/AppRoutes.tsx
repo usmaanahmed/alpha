@@ -32,6 +32,10 @@ import { PendingInstallmentsPage } from "@/pages/loans/PendingInstallmentsPage";
 import { LoansPage } from "@/pages/loans/LoansPage";
 import { ApplyMedicalPage } from "@/pages/medical/ApplyMedicalPage";
 import { MedicalClaimsPage } from "@/pages/medical/MedicalClaimsPage";
+import { MyLoansPage } from "@/pages/loans/MyLoansPage";
+import { LoanRequestsPage } from "@/pages/loans/LoanRequestsPage";
+import { MyMedicalPage } from "@/pages/medical/MyMedicalPage";
+import { MedicalRequestsPage } from "@/pages/medical/MedicalRequestsPage";
 import { AttendancePage } from "@/pages/hr/AttendancePage";
 import { AttendanceCalendarPage } from "@/pages/hr/AttendanceCalendarPage";
 import { MyAttendancePage } from "@/pages/hr/MyAttendancePage";
@@ -184,6 +188,14 @@ export function AppRoutes() {
           <Route path="apply-medical" element={<ApplyMedicalPage />} />
           <Route path="medical-claims" element={<MedicalClaimsPage />} />
 
+          {/* Answering the loan and the medical requests of the employees */}
+          <Route element={<PermissionRoute permission={PERMISSIONS.LOANS_APPROVE} />}>
+            <Route path="loan-requests" element={<LoanRequestsPage />} />
+          </Route>
+          <Route element={<PermissionRoute permission={PERMISSIONS.MEDICAL_APPROVE} />}>
+            <Route path="medical-requests" element={<MedicalRequestsPage />} />
+          </Route>
+
           {/* The finance module */}
           <Route element={<PermissionRoute permission={PERMISSIONS.CHEQUES_VIEW} />}>
             <Route element={<FeatureRoute feature={FEATURES.CHEQUES_DASHBOARD} />}>
@@ -226,6 +238,17 @@ export function AppRoutes() {
           <Route path="my-meetings" element={<MyMeetingsPage />} />
           <Route path="my-leaves" element={<MyLeavesPage />} />
           <Route path="my-attendance" element={<MyAttendancePage />} />
+          {/* My own loans and medical facility: every employee may ask. */}
+          <Route path="my-loans" element={<MyLoansPage />} />
+          <Route path="my-medical" element={<MyMedicalPage />} />
+
+          {/* Answering the loan and the medical requests of the employees */}
+          <Route element={<PermissionRoute permission={PERMISSIONS.LOANS_APPROVE} />}>
+            <Route path="loan-requests" element={<LoanRequestsPage />} />
+          </Route>
+          <Route element={<PermissionRoute permission={PERMISSIONS.MEDICAL_APPROVE} />}>
+            <Route path="medical-requests" element={<MedicalRequestsPage />} />
+          </Route>
           {/* My own account, opened from the avatar menu on the topbar. */}
           <Route path="settings" element={<SettingsPage />} />
           {/* Everything the bell ever said to me. */}

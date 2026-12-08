@@ -16,6 +16,7 @@ import salaryRoutes from "./salary/salary.routes.js";
 import payrollRoutes from "./payroll/payroll.routes.js";
 import loanRoutes from "./loan/loan.routes.js";
 import medicalRoutes from "./medical/medical.routes.js";
+import loanRequestRoutes from "./loanRequest/loanRequest.routes.js";
 import dashboardRoutes from "./dashboard/dashboard.routes.js";
 import notificationRoutes from "./notification/notification.routes.js";
 
@@ -44,6 +45,9 @@ router.use("/cheques", chequeRoutes);
 
 // The loan management group.
 router.use("/loans", loanRoutes);
+
+// The loan requests of the employees and their approval.
+router.use("/loan-requests", loanRequestRoutes);
 
 // The medical facility group.
 router.use("/medical", medicalRoutes);

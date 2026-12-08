@@ -4,6 +4,10 @@ import {
   getMedicalEmployeesRequest,
   createMedicalClaimRequest,
   getMedicalClaimsRequest,
+  createMyMedicalClaimRequest,
+  getMyMedicalRequest,
+  getMedicalRequestsRequest,
+  answerMedicalRequestRequest,
 } from '@/api/medical.api'
 import type { MedicalValues } from '@/api/medical.api'
 import { getErrorMessage } from '@/api/axiosClient'
@@ -35,6 +39,55 @@ export function useCreateMedicalClaim() {
       queryClient.invalidateQueries({ queryKey: ['medicalEmployees'] })
       queryClient.invalidateQueries({ queryKey: ['medicalClaims'] })
       toast.success('Medical facility applied successfully')
+    },
+    onError: (error) => {
+      toast.error(getErrorMessage(error))
+    },
+  })
+}
+
+// The limit and the claims of the employee who is logged in.
+export function useMyMedical() {
+  return useQuery({
+    queryKey: ['myMedical'],
+    queryFn: getMyMedicalRequest,
+  })
+}
+
+// Every claim, for the people who answer them.
+export function useMedicalRequests() {
+  return useQuery({
+    queryKey: ['medicalRequests'],
+    queryFn: getMedicalRequestsRequest,
+  })
+}
+
+// An employee applies for their own medical facility.
+export function useCreateMyMedicalClaim() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (values: Omit<MedicalValues, 'employeeId'>) => createMyMedicalClaimRequest(values),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['myMedical'] })
+      toast.success('Your medical request was sent')
+    },
+    onError: (error) => {
+      toast.error(getErrorMessage(error))
+    },
+  })
+}
+
+export function useAnswerMedicalRequest() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: answerMedicalRequestRequest,
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['medicalRequests'] })
+      queryClient.invalidateQueries({ queryKey: ['medicalClaims'] })
+      queryClient.invalidateQueries({ queryKey: ['medicalEmployees'] })
+      toast.success(data.message)
     },
     onError: (error) => {
       toast.error(getErrorMessage(error))

@@ -68,6 +68,9 @@ export function deductionAmount(setting: DeductionSetting, grossSalary: number):
 // The organization admin types the GROSS salary. It is always split the
 // same way, in this order: basic, house rent, utilities.
 export const BASIC_PERCENT = 65;
+
+// In one year an employee can claim medical up to 1.5 x their gross salary.
+export const MEDICAL_LIMIT_MULTIPLIER = 1.5;
 export const HOUSE_RENT_PERCENT = 25;
 export const UTILITIES_PERCENT = 10;
 
@@ -80,9 +83,9 @@ export const DEFAULT_MEAL_DEDUCTION = 5000;
 //   basic      = gross x 65%
 //   house rent = gross x 25%
 //   utilities  = what is left of the gross (10%)
-//   medical    = basic x medical %          (paid on top of the gross)
-//   eid bonus  = basic x eid bonus %        (only in the month it is given)
-//   net        = gross + medical + eid bonus - the deductions
+//   medical    = gross x 1.5                (yearly claim LIMIT, not paid in the salary)
+//   eid bonus  = gross x eid bonus % (50%)  (only in the month it is given)
+//   net        = gross + eid bonus - the deductions
 export function calculateSalary(
   grossAmount: number,
   percents: AllowancePercents,
@@ -98,13 +101,15 @@ export function calculateSalary(
   const houseRent = percentOf(grossSalary, HOUSE_RENT_PERCENT);
   const utilities = roundMoney(grossSalary - basic - houseRent);
 
-  // 2. Medical and the eid bonus are a share of the basic salary.
-  const medical = percentOf(basic, percents.medicalPercent);
+  // 2. Medical is only the yearly limit the employee can claim (up to 1.5 x
+  //    the gross). It is not added to the net salary.
+  //    The eid bonus is a share of the GROSS salary (50% by default).
+  const medical = roundMoney(grossSalary * MEDICAL_LIMIT_MULTIPLIER);
 
   let eidBonus = 0;
 
   if (includeEidBonus) {
-    eidBonus = percentOf(basic, percents.eidBonusPercent);
+    eidBonus = percentOf(grossSalary, percents.eidBonusPercent);
   }
 
   // 3. The deductions. A percentage is a share of the gross salary.
@@ -115,7 +120,7 @@ export function calculateSalary(
   const totalDeductions = roundMoney(loan + meal + leave + tax);
 
   // 4. What the employee takes home. It never goes below zero.
-  let netSalary = roundMoney(grossSalary + medical + eidBonus - totalDeductions);
+  let netSalary = roundMoney(grossSalary + eidBonus - totalDeductions);
 
   if (netSalary < 0) {
     netSalary = 0;

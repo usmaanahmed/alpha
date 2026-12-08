@@ -9,3 +9,12 @@ export const medicalSchema = z.object({
   claimDate: z.string().optional(),
   note: z.string().max(200, "The note can have at most 200 characters").optional(),
 });
+
+// Approving may carry a note, rejecting must carry one (the service checks it).
+export const decisionSchema = z.object({
+  decisionNote: z.string().max(300, "The note can have at most 300 characters").optional(),
+});
+
+// The employee applies for themselves, so the form carries no employee: the
+// server uses the one who is logged in.
+export const myMedicalSchema = medicalSchema.omit({ employeeId: true });

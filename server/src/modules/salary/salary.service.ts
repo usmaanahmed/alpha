@@ -82,9 +82,11 @@ async function readSalaryDetails(organizationId: string, salaryId: string) {
 //
 // The gross salary is text from the form. An empty one means the person
 // left the section alone, so nothing is saved. Otherwise the salary of this
-// employee is created (with the default meal deduction of 5,000 PKR), or only
-// its gross salary is changed if it already exists. The deductions of an
-// existing salary are never touched here.
+// employee is created (with the default meal deduction of 5,000 PKR), or its
+// gross salary and meal deduction are changed if it already exists. The other
+// deductions of an existing salary are never touched here.
+// Payslips that were already made keep their own copy of the meal deduction,
+// so a new meal amount only reaches the payslips made after the change.
 export async function saveSalaryOfEmployee(
   organizationId: string,
   employeeId: string,
@@ -108,6 +110,13 @@ export async function saveSalaryOfEmployee(
     }
 
     salary.grossSalary = grossSalary;
+
+    // An empty meal field means "leave the meal deduction as it is".
+    const newMealText = (fields.mealDeduction || "").trim();
+    if (newMealText !== "") {
+      salary.deductions.meal = { mode: "amount", value: Number(newMealText) };
+    }
+
     await salaryRepository.saveSalary(salary);
     return;
   }

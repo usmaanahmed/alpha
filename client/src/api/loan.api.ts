@@ -11,6 +11,8 @@ export async function getLoanEmployeesRequest() {
 export interface LoanValues {
   employeeId: string;
   amount: number;
+  // A car loan: amount is the price of the car.
+  loanType?: "normal" | "car";
   // Only for a loan from before this software: the day it was taken
   // ("2026-03-15") and the payments already made, month by month.
   loanDate?: string;

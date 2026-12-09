@@ -36,6 +36,8 @@ export interface Employee {
   dateOfBirth: string | null;
   gender: "male" | "female" | "other" | "";
   address: string;
+  // Employees saved before this field existed have no city.
+  city?: string;
   exitDate: string | null;
   exitReason: string;
 

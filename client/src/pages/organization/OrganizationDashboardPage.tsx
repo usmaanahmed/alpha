@@ -166,6 +166,14 @@ export function OrganizationDashboardPage() {
         <StatsCards stats={statsQuery.data} isLoading={statsQuery.isLoading} />
       ) : null}
 
+      {/* The last things that happened, as one timeline. */}
+      {hasFeature(FEATURES.DASHBOARD_RECENT_ACTIVITY) ? (
+        <RecentActivity
+          items={activityItems}
+          isLoading={isLoadingStats || teamsQuery.isLoading}
+        />
+      ) : null}
+
       {/* The analytics of every module, as one bento grid of charts. */}
       {hasFeature(FEATURES.DASHBOARD_MODULE_ANALYTICS) ? (
         <ModuleAnalytics stats={moduleStats} isLoading={isLoadingStats} />
@@ -194,14 +202,6 @@ export function OrganizationDashboardPage() {
       {/* Who carries the most work, read from the same task list. */}
       {hasFeature(FEATURES.DASHBOARD_TOP_EMPLOYEES) ? (
         <TopEmployees tasks={tasks} isLoading={tasksQuery.isLoading} />
-      ) : null}
-
-      {/* The last things that happened, as one timeline. */}
-      {hasFeature(FEATURES.DASHBOARD_RECENT_ACTIVITY) ? (
-        <RecentActivity
-          items={activityItems}
-          isLoading={isLoadingStats || teamsQuery.isLoading}
-        />
       ) : null}
 
       {/* The hero of the HR side: who is away over the next two weeks. */}

@@ -41,6 +41,7 @@ import {
   splitGross,
 } from "@/types/payroll.types";
 import { EmployeePhotoInput } from "./EmployeePhotoInput";
+import { CitySelect } from "./CitySelect";
 import { toDateInputValue } from "@/lib/date";
 import type { Employee } from "@/types/employee.types";
 
@@ -60,6 +61,7 @@ const emptyForm: EmployeeFormValues = {
   dateOfBirth: "",
   gender: "",
   address: "",
+  city: "",
   exitDate: "",
   exitReason: "",
   photo: null,
@@ -154,6 +156,7 @@ export function EmployeeFormDialog(props: {
       dateOfBirth: toDateInputValue(props.employee.dateOfBirth),
       gender: props.employee.gender,
       address: props.employee.address,
+      city: props.employee.city || "",
       exitDate: toDateInputValue(props.employee.exitDate),
       exitReason: props.employee.exitReason,
       // The picture already on the server is not a File, so this stays null
@@ -183,6 +186,7 @@ export function EmployeeFormDialog(props: {
       dateOfBirth: values.dateOfBirth,
       gender: values.gender,
       address: values.address,
+      city: values.city,
       exitDate: values.exitDate,
       exitReason: values.exitReason,
       photo: values.photo,
@@ -446,6 +450,15 @@ export function EmployeeFormDialog(props: {
                 </SelectContent>
               </Select>
             </div>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="employee-city">City (optional)</Label>
+            <CitySelect
+              id="employee-city"
+              value={form.watch("city") || ""}
+              onChange={(city) => form.setValue("city", city)}
+            />
           </div>
 
           <div className="flex flex-col gap-2">

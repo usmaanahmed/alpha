@@ -2,6 +2,7 @@
 import * as loanRepository from "./loan.repository.js";
 import mongoose from "mongoose";
 import { toDayStart, isFutureDay } from "../../utils/date.util.js";
+import { MAX_CAR_LOAN_MONTHS, isManager, splitCarPrice } from "../../utils/carLoan.util.js";
 import type {
   CollectableMonth,
   LoanDue,
@@ -84,6 +85,7 @@ export async function getLoanEmployees(organizationId: string): Promise<LoanEmpl
       grossSalary: grossSalary,
       maxLoanAmount: loanLimitOfRole(roleName),
       limitMessage: loanLimitMessage(roleName),
+      canApplyCarLoan: isManager(roleName),
     });
   }
 
@@ -104,8 +106,30 @@ export async function createLoan(organizationId: string, input: LoanInput): Prom
     return { status: "invalid", message: "Please choose an employee of your organization" };
   }
 
-  // The limit is decided here on the server, whatever the browser says.
   const roleName = employee.role ? employee.role.name : "";
+
+  // A car loan: only a Manager, always 60 months. The car price is shared
+  // 50% / 50%, and only the employee's half is a loan to pay back.
+  if (input.loanType === "car") {
+    if (!isManager(roleName)) {
+      return { status: "invalid", message: "Only a Manager can have a car loan" };
+    }
+
+    const split = splitCarPrice(input.amount);
+
+    const carLoan = await loanRepository.insertLoan(
+      organizationId,
+      String(employee._id),
+      split.employeeFinancedAmount,
+      MAX_CAR_LOAN_MONTHS,
+      split.employeeMonthly,
+      new Date()
+    );
+
+    return { status: "success", message: "Car loan applied successfully", data: carLoan };
+  }
+
+  // The limit is decided here on the server, whatever the browser says.
   const maxLoanAmount = loanLimitOfRole(roleName);
 
   if (input.amount > maxLoanAmount) {

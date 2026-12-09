@@ -14,6 +14,7 @@ import {
   deleteEmployeeDocumentRequest,
   createEmployeeRequest,
   updateEmployeeRequest,
+  updateMyProfileRequest,
   changeEmployeePasswordRequest,
   deleteEmployeeRequest,
   downloadEmployeeTemplateRequest,
@@ -25,6 +26,7 @@ import {
 import type {
   CreateEmployeeValues,
   UpdateEmployeeValues,
+  MyProfileValues,
 } from "@/api/employee.api";
 import type { BulkEmployeeResult } from "@/api/employee.api";
 import { getErrorMessage } from "@/api/axiosClient";
@@ -191,6 +193,24 @@ export function useUpdateEmployee() {
       queryClient.invalidateQueries({ queryKey: ["salaries"] });
       queryClient.invalidateQueries({ queryKey: ["salary"] });
       toast.success("Employee updated");
+    },
+    onError: (error) => {
+      toast.error(getErrorMessage(error));
+    },
+  });
+}
+
+// The employee saves their own profile. The "My Profile" page reads the
+// employee with the id "me", so those queries are refreshed.
+export function useUpdateMyProfile() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (values: MyProfileValues) => updateMyProfileRequest(values),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["employee", "me"] });
+      queryClient.invalidateQueries({ queryKey: ["employees"] });
+      toast.success("Profile updated");
     },
     onError: (error) => {
       toast.error(getErrorMessage(error));

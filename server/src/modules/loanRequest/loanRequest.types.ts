@@ -15,8 +15,6 @@ export interface LoanRequestDocument extends mongoose.Document {
   amount: number;
   // In how many monthly installments the employee pays the loan back.
   months: number;
-  // The reason the employee wrote.
-  reason: string;
 
   // Only for a car loan. The car price is split between the company and the
   // employee: half of the down payment, half of the rest, half of every
@@ -49,10 +47,6 @@ export interface LoanRequestDocument extends mongoose.Document {
 export interface LoanRequestInput {
   loanType: LoanRequestType;
   amount: number;
-  // Only for a car loan.
-  downPayment?: number;
-  months?: number;
-  reason?: string;
 }
 
 // What the approve and reject buttons send.
@@ -73,7 +67,6 @@ export interface LoanRequestRow {
   loanType: LoanRequestType;
   amount: number;
   months: number;
-  reason: string;
   downPayment: number;
   employeeDownPayment: number;
   companyDownPayment: number;

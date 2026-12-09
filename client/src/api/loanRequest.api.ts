@@ -16,10 +16,6 @@ export async function getLoanRequestsRequest() {
 export interface LoanRequestValues {
   loanType: LoanRequestType
   amount: number
-  // Only for a car loan.
-  downPayment?: number
-  months?: number
-  reason?: string
 }
 
 export async function createLoanRequestRequest(values: LoanRequestValues) {

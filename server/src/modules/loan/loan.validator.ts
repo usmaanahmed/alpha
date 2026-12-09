@@ -7,6 +7,7 @@ export const loanSchema = z.object({
   amount: z.coerce
     .number()
     .gt(0, "The loan amount must be greater than 0"),
+  loanType: z.enum(["normal", "car"]).optional(),
   // Only for a loan from before this software. An empty text means "not
   // given", and the service checks the day itself.
   loanDate: z.string().optional(),

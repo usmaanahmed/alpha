@@ -106,7 +106,7 @@ export function Topbar(props: {
   }
 
   return (
-    <header className="sticky top-3 z-20 flex h-14 shrink-0 items-center gap-2 rounded-2xl border border-border/60 bg-card/80 px-3 shadow-lg shadow-black/5 backdrop-blur-xl sm:top-4 sm:h-16 sm:gap-4 sm:rounded-3xl sm:px-5 lg:top-6">
+    <header className="sticky top-3 z-20 flex h-14 shrink-0 items-center gap-2 rounded-2xl border border-border/70 bg-card/90 px-3 shadow-sm backdrop-blur-xl sm:top-4 sm:h-16 sm:gap-4 sm:px-5 lg:top-6">
       <button
         type="button"
         onClick={props.onOpenMobileNav}

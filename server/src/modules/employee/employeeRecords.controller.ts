@@ -37,9 +37,12 @@ export async function getEmployeeOverview(request: Request, response: Response) 
   const switches = await getRequestSwitches(request);
   const canSeePayroll =
     isModuleOn(switches, MODULES.SALARIES) && can(me, PERMISSIONS.SALARIES_VIEW);
+  // On "My Profile" (/me/overview) the papers and notes are read only, even
+  // for an employee who may edit other people: they belong to the organization.
+  const isMyOwnProfile = request.path.startsWith("/me");
   const access = {
     canSeePayroll: canSeePayroll,
-    canEdit: can(me, PERMISSIONS.EMPLOYEES_EDIT),
+    canEdit: !isMyOwnProfile && can(me, PERMISSIONS.EMPLOYEES_EDIT),
   };
 
   const result = await overviewService.getEmployeeOverview(actor, ids, access);

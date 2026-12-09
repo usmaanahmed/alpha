@@ -35,6 +35,7 @@ export const createEmployeeSchema = z.object({
   dateOfBirth: z.string().optional(),
   gender: z.enum(["male", "female", "other", ""]),
   address: z.string().optional(),
+  city: z.string().optional(),
   exitDate: z.string().optional(),
   exitReason: z.string().optional(),
   photo: z.instanceof(File).nullable().optional(),
@@ -55,6 +56,20 @@ export const updateEmployeeSchema = createEmployeeSchema.extend({
 });
 
 export type EmployeeFormValues = z.infer<typeof createEmployeeSchema>;
+
+// Rules for the "My Profile" form: only the personal facts of the employee.
+export const myProfileSchema = z.object({
+  name: z.string().min(2, "Name must be at least 2 characters"),
+  phone: z.string().optional(),
+  qualification: z.string().optional(),
+  dateOfBirth: z.string().optional(),
+  gender: z.enum(["male", "female", "other", ""]),
+  address: z.string().optional(),
+  city: z.string().optional(),
+  photo: z.instanceof(File).nullable().optional(),
+});
+
+export type MyProfileFormValues = z.infer<typeof myProfileSchema>;
 
 // Rules for the "change password" form of one employee.
 export const employeePasswordSchema = z.object({

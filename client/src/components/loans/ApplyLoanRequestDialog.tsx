@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { Loader2 } from 'lucide-react'
+import { CarLoanSummary } from '@/components/loans/CarLoanSummary'
 import { useCreateLoanRequest } from '@/hooks/useLoanRequests'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
 import {
   Dialog,
   DialogContent,
@@ -14,14 +14,19 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { formatMoney } from '@/types/salary.types'
-import { splitCarLoan } from '@/types/loanRequest.types'
+import {
+  CAR_DOWN_PAYMENT_PERCENT,
+  CAR_LOAN_MONTHS,
+  splitCarLoan,
+} from '@/types/loanRequest.types'
 import type { LoanRequestRules, LoanRequestType } from '@/types/loanRequest.types'
 
 // The window where an employee asks for a loan.
 //
-// A Manager can also choose "Car Loan": the car price is shared between the
-// company and the employee (50% / 50% for the down payment and for every
-// monthly installment), and it is paid in at most 60 months (5 years).
+// A Manager can also choose "Car Loan". The manager only types the car price:
+// the down payment and the monthly installment are counted by the system, and
+// the company pays 50% of both (the manager pays the other 50%). A car loan is
+// always paid in 60 months (5 years).
 //
 // The page gives it a new key each time it opens, so the form starts empty.
 export function ApplyLoanRequestDialog(props: {
@@ -31,49 +36,33 @@ export function ApplyLoanRequestDialog(props: {
 }) {
   const [loanType, setLoanType] = useState<LoanRequestType>('normal')
   const [amountText, setAmountText] = useState('')
-  const [downPaymentText, setDownPaymentText] = useState('')
-  const [monthsText, setMonthsText] = useState('')
-  const [reason, setReason] = useState('')
 
   const createRequest = useCreateLoanRequest()
 
   const amount = Number(amountText)
-  const downPayment = Number(downPaymentText || '0')
-  const months = Number(monthsText)
   const isCar = loanType === 'car'
 
   // The first problem of the form, or '' when it is fine. An empty box is not
   // shown as an error yet.
   let errorMessage = ''
 
-  if (!isCar && amountText !== '') {
-    if (isNaN(amount) || amount <= 0) {
-      errorMessage = 'The loan amount must be greater than 0'
-    } else if (amount > props.rules.maxLoanAmount) {
-      errorMessage = 'You cannot take a loan of more than PKR ' + formatMoney(props.rules.maxLoanAmount)
-    }
+  if (amountText !== '' && (isNaN(amount) || amount <= 0)) {
+    errorMessage = isCar
+      ? 'The car price must be greater than 0'
+      : 'The loan amount must be greater than 0'
+  } else if (!isCar && amountText !== '' && amount > props.rules.maxLoanAmount) {
+    errorMessage = 'You cannot take a loan of more than PKR ' + formatMoney(props.rules.maxLoanAmount)
   }
 
-  if (isCar) {
-    if (amountText !== '' && (isNaN(amount) || amount <= 0)) {
-      errorMessage = 'The car price must be greater than 0'
-    } else if (downPaymentText !== '' && (isNaN(downPayment) || downPayment < 0)) {
-      errorMessage = 'The down payment cannot be negative'
-    } else if (amountText !== '' && downPayment >= amount) {
-      errorMessage = 'The down payment must be less than the car price'
-    } else if (
-      monthsText !== '' &&
-      (!Number.isInteger(months) || months < 1 || months > props.rules.maxCarLoanMonths)
-    ) {
-      errorMessage = 'Choose 1 to ' + props.rules.maxCarLoanMonths + ' months (5 years at most)'
-    }
-  }
-
-  const isFilled = amountText !== '' && (!isCar || monthsText !== '')
+  const isFilled = amountText !== ''
   const canSubmit = isFilled && errorMessage === '' && !createRequest.isPending
 
-  // The shares are shown while the employee types.
-  const split = isCar && canSubmit ? splitCarLoan(amount, downPayment, months) : null
+  // The shares are shown while the manager types the car price.
+  let split = null
+  if (isCar && isFilled && errorMessage === '') {
+    const downPayment = Math.round(amount * CAR_DOWN_PAYMENT_PERCENT) / 100
+    split = splitCarLoan(amount, downPayment, CAR_LOAN_MONTHS)
+  }
 
   function submitRequest() {
     if (!canSubmit) {
@@ -81,13 +70,7 @@ export function ApplyLoanRequestDialog(props: {
     }
 
     createRequest.mutate(
-      {
-        loanType: loanType,
-        amount: amount,
-        downPayment: isCar ? downPayment : undefined,
-        months: isCar ? months : undefined,
-        reason: reason,
-      },
+      { loanType: loanType, amount: amount },
       { onSuccess: () => props.onClose() }
     )
   }
@@ -146,74 +129,18 @@ export function ApplyLoanRequestDialog(props: {
                   : ''}
                 .
               </p>
-            ) : null}
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                Just type the car price. The company pays 50% and you pay 50%, in{' '}
+                {CAR_LOAN_MONTHS} months (5 years).
+              </p>
+            )}
           </div>
-
-          {isCar ? (
-            <>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="flex flex-col gap-2">
-                  <Label htmlFor="loan-down-payment">Down Payment (PKR)</Label>
-                  <Input
-                    id="loan-down-payment"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    placeholder="0"
-                    value={downPaymentText}
-                    onChange={(event) => setDownPaymentText(event.target.value)}
-                  />
-                </div>
-                <div className="flex flex-col gap-2">
-                  <Label htmlFor="loan-months">Months (max {props.rules.maxCarLoanMonths})</Label>
-                  <Input
-                    id="loan-months"
-                    type="number"
-                    min="1"
-                    max={props.rules.maxCarLoanMonths}
-                    step="1"
-                    placeholder="60"
-                    value={monthsText}
-                    onChange={(event) => setMonthsText(event.target.value)}
-                  />
-                </div>
-              </div>
-
-              {split ? (
-                <div className="rounded-md border border-dashed p-3 text-sm">
-                  <p className="mb-1 font-medium">How the car is shared (50% each)</p>
-                  <p>
-                    Down payment: you PKR {formatMoney(split.employeeDownPayment)}, company PKR{' '}
-                    {formatMoney(split.companyDownPayment)}
-                  </p>
-                  <p>
-                    Paid in installments: PKR {formatMoney(split.financedAmount)} (you PKR{' '}
-                    {formatMoney(split.employeeFinancedAmount)}, company PKR{' '}
-                    {formatMoney(split.companyFinancedAmount)})
-                  </p>
-                  <p className="mt-1">
-                    Every month: you pay{' '}
-                    <span className="font-semibold">PKR {formatMoney(split.employeeMonthly)}</span>,
-                    the company pays PKR {formatMoney(split.companyMonthly)}
-                  </p>
-                </div>
-              ) : null}
-            </>
-          ) : null}
 
           {errorMessage ? <p className="text-sm text-destructive">{errorMessage}</p> : null}
 
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="loan-reason">Reason (optional)</Label>
-            <Textarea
-              id="loan-reason"
-              maxLength={300}
-              rows={2}
-              placeholder="Why do you need this loan?"
-              value={reason}
-              onChange={(event) => setReason(event.target.value)}
-            />
-          </div>
+          {/* The car loan summary: down payment and monthly, split 50 / 50. */}
+          {split ? <CarLoanSummary split={split} employeeLabel="You" /> : null}
         </div>
 
         <DialogFooter>

@@ -12,6 +12,8 @@ export interface LoanEmployee {
   maxLoanAmount: number;
   // The sentence to show when the amount is over the limit.
   limitMessage: string;
+  // Only a Manager can have a car loan.
+  canApplyCarLoan: boolean;
 }
 
 export interface LoanEmployeesResponse {

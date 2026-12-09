@@ -18,6 +18,7 @@ const hrProfileFields = {
   dateOfBirth: z.string().optional(),
   gender: z.enum(["male", "female", "other", ""]).optional(),
   address: z.string().optional(),
+  city: z.string().optional(),
   exitDate: z.string().optional(),
   exitReason: z.string().optional(),
 };
@@ -63,6 +64,17 @@ export const updateEmployeeSchema = z.object({
   status: z.enum(["active", "inactive"]),
   ...hrProfileFields,
   ...salaryFields,
+});
+
+// Rules for "My Profile": the employee edits only their own personal facts.
+export const updateMyProfileSchema = z.object({
+  name: z.string().min(2, "Name must be at least 2 characters"),
+  phone: z.string().optional(),
+  qualification: z.string().optional(),
+  dateOfBirth: z.string().optional(),
+  gender: z.enum(["male", "female", "other", ""]).optional(),
+  address: z.string().optional(),
+  city: z.string().optional(),
 });
 
 // Rules for changing the login password of one employee.

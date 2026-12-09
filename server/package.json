@@ -14,6 +14,7 @@
     "seed:tasks": "tsx src/seed/seedTasks.ts",
     "seed:teams": "tsx src/seed/seedTeams.ts",
     "seed:staff": "tsx src/seed/seedStaff.ts",
+    "seed:test": "tsx src/seed/seedTest.ts",
     "seed:leave-workload": "tsx src/seed/seedLeaveWorkload.ts",
     "backfill:task-clock": "tsx src/seed/backfillTaskClock.ts"
   },

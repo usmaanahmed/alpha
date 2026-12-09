@@ -45,6 +45,17 @@ export type ActivityGroup =
   | "hr"
   | "finance";
 
+// The record an event was read from. "kind" tells which one it is, and the
+// dialog uses it to pick the right details to show.
+export type ActivityRecord =
+  | { kind: "employee"; data: Employee }
+  | { kind: "department"; data: Department }
+  | { kind: "team"; data: Team }
+  | { kind: "task"; data: Task }
+  | { kind: "meeting"; data: Meeting }
+  | { kind: "cheque"; data: Cheque }
+  | { kind: "leave"; data: LeaveRequest };
+
 // One line of the timeline, ready to draw.
 //
 // The sentence is split in three pieces on purpose, because the panel writes
@@ -55,6 +66,8 @@ export type ActivityGroup =
 // detail is the small second line under the sentence, and it may be empty.
 export interface ActivityItem {
   id: string;
+  // The real record behind the line, so a click can open all of its details.
+  record: ActivityRecord;
   group: ActivityGroup;
   icon: LucideIcon;
   // The one colour of this event. It paints the small icon badge, the dot on
@@ -134,6 +147,21 @@ function shortDay(value: string | null | undefined) {
   });
 }
 
+// Does this line wait for somebody's answer? Only a leave request that is
+// still pending and that the server says this user may review.
+export function activityNeedsAction(item: ActivityItem) {
+  if (item.record.kind !== "leave") {
+    return false;
+  }
+
+  // The "answered" line of a leave is history, not a question.
+  if (!item.id.startsWith("leave-asked-")) {
+    return false;
+  }
+
+  return item.record.data.status === "pending" && item.record.data.canReview;
+}
+
 // --- The builder -----------------------------------------------------------
 
 export function buildRecentActivity(input: {
@@ -160,6 +188,7 @@ export function buildRecentActivity(input: {
     // their picture, which is the nicest line of the whole timeline.
     events.push({
       id: "employee-joined-" + employee._id,
+      record: { kind: "employee", data: employee },
       group: "people",
       icon: UserPlus,
       color: COLOR.people,
@@ -177,6 +206,7 @@ export function buildRecentActivity(input: {
     if (employee.exitDate) {
       events.push({
         id: "employee-left-" + employee._id,
+      record: { kind: "employee", data: employee },
         group: "people",
         icon: UserMinus,
         color: COLOR.bad,
@@ -194,6 +224,7 @@ export function buildRecentActivity(input: {
   input.departments.forEach((department) => {
     events.push({
       id: "department-" + department._id,
+      record: { kind: "department", data: department },
       group: "people",
       icon: Network,
       color: COLOR.department,
@@ -210,6 +241,7 @@ export function buildRecentActivity(input: {
   input.teams.forEach((team) => {
     events.push({
       id: "team-" + team._id,
+      record: { kind: "team", data: team },
       group: "people",
       icon: UsersRound,
       color: COLOR.team,
@@ -233,6 +265,7 @@ export function buildRecentActivity(input: {
     // no employee behind it, so the organization signs it.
     events.push({
       id: "task-created-" + task._id,
+      record: { kind: "task", data: task },
       group: "tasks",
       icon: ClipboardList,
       color: COLOR.task,
@@ -252,6 +285,7 @@ export function buildRecentActivity(input: {
     if (task.status === "completed" && task.completedAt) {
       events.push({
         id: "task-completed-" + task._id,
+      record: { kind: "task", data: task },
         group: "tasks",
         icon: CheckCircle2,
         color: COLOR.good,
@@ -273,6 +307,7 @@ export function buildRecentActivity(input: {
 
     events.push({
       id: "meeting-created-" + meeting._id,
+      record: { kind: "meeting", data: meeting },
       group: "meetings",
       icon: CalendarPlus,
       color: COLOR.meeting,
@@ -307,6 +342,7 @@ export function buildRecentActivity(input: {
 
       events.push({
         id: "meeting-" + meeting.status + "-" + meeting._id,
+      record: { kind: "meeting", data: meeting },
         group: "meetings",
         icon: isDone ? CalendarCheck2 : CalendarX2,
         color: isDone ? COLOR.good : COLOR.bad,
@@ -330,6 +366,7 @@ export function buildRecentActivity(input: {
   input.leaves.forEach((leave) => {
     events.push({
       id: "leave-asked-" + leave._id,
+      record: { kind: "leave", data: leave },
       group: "hr",
       icon: Plane,
       color: COLOR.leave,
@@ -357,6 +394,7 @@ export function buildRecentActivity(input: {
 
       events.push({
         id: "leave-answered-" + leave._id,
+      record: { kind: "leave", data: leave },
         group: "hr",
         icon: isApproved ? ThumbsUp : ThumbsDown,
         color: isApproved ? COLOR.good : COLOR.bad,
@@ -389,6 +427,7 @@ export function buildRecentActivity(input: {
 
     events.push({
       id: "cheque-added-" + cheque._id,
+      record: { kind: "cheque", data: cheque },
       group: "finance",
       icon: Wallet,
       color: COLOR.money,
@@ -416,6 +455,7 @@ export function buildRecentActivity(input: {
 
       events.push({
         id: "cheque-status-" + cheque._id,
+      record: { kind: "cheque", data: cheque },
         group: "finance",
         icon: isBad ? AlertTriangle : Banknote,
         color: isBad

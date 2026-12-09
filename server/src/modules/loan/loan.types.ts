@@ -15,6 +15,8 @@ export interface LoanEmployeeRow {
   maxLoanAmount: number;
   // The sentence to show when the amount is over the limit.
   limitMessage: string;
+  // Only a Manager can have a car loan.
+  canApplyCarLoan: boolean;
 }
 
 // What GET /api/loans/employees sends back.
@@ -27,7 +29,9 @@ export interface LoanEmployeesResult {
 // What the "Apply Loan" window sends.
 export interface LoanInput {
   employeeId: string;
+  // A normal loan: the money asked for. A car loan: the price of the car.
   amount: number;
+  loanType?: "normal" | "car";
   // Only for a loan from before this software: the day the loan was taken
   // ("2026-03-15") and the payments already made, month by month.
   loanDate?: string;

@@ -20,7 +20,6 @@ const loanRequestSchema = new mongoose.Schema(
     },
     amount: { type: Number, required: true, min: 0 },
     months: { type: Number, required: true, min: 1 },
-    reason: { type: String, default: "", trim: true },
 
     // The car loan split. A normal loan leaves them at 0.
     downPayment: { type: Number, default: 0 },

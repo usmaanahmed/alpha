@@ -49,6 +49,7 @@ export interface CreateEmployeeInput extends SalaryFormFields {
   dateOfBirth?: string;
   gender?: "" | "other" | "male" | "female";
   address?: string;
+  city?: string;
   exitDate?: string;
   exitReason?: string;
   phone?: string;
@@ -67,9 +68,23 @@ export interface UpdateEmployeeInput extends SalaryFormFields {
   dateOfBirth?: string;
   gender?: "" | "other" | "male" | "female";
   address?: string;
+  city?: string;
   exitDate?: string;
   exitReason?: string;
   phone?: string;
+}
+
+// What an employee may change on their OWN profile. Nothing that belongs to
+// the organization (email, department, role, status, designation, dates of
+// the job) is in this list.
+export interface UpdateMyProfileInput {
+  name: string;
+  phone?: string;
+  qualification?: string;
+  dateOfBirth?: string;
+  gender?: "" | "other" | "male" | "female";
+  address?: string;
+  city?: string;
 }
 
 export interface ChangeEmployeePasswordInput {
@@ -112,6 +127,7 @@ export interface HrProfile {
   dateOfBirth: Date | null;
   gender: "male" | "female" | "other" | "";
   address: string;
+  city: string;
   exitDate: Date | null;
   exitReason: string;
 }
@@ -150,6 +166,7 @@ export interface EmployeeDocument extends mongoose.Document {
   dateOfBirth: Date | null;
   gender: Gender;
   address: string;
+  city: string;
   // Filled when the employee leaves the organization.
   exitDate: Date | null;
   exitReason: string;

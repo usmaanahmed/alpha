@@ -46,15 +46,19 @@
   --chart-4: oklch(0.72 0.18 55);
   --chart-5: oklch(0.64 0.21 15);
 
-  /* Sidebar */
-  --sidebar: oklch(0.99 0.004 260);
-  --sidebar-foreground: oklch(0.21 0.03 265);
-  --sidebar-primary: oklch(0.54 0.2 274);
-  --sidebar-primary-foreground: oklch(0.99 0.005 260);
-  --sidebar-accent: oklch(0.955 0.017 270);
-  --sidebar-accent-foreground: oklch(0.42 0.14 273);
-  --sidebar-border: oklch(0.925 0.008 262);
-  --sidebar-ring: oklch(0.54 0.2 274);
+  /* Sidebar — a deep "ink" panel, dark even in light mode, so the
+     navigation reads as its own surface next to the light page.
+     Change these lines to re-theme the whole sidebar in one place. */
+  --sidebar: oklch(0.2 0.03 268);
+  --sidebar-foreground: oklch(0.97 0.005 268);
+  /* The bright indigo of the active link, its icon and its marker. */
+  --sidebar-primary: oklch(0.74 0.15 274);
+  --sidebar-primary-foreground: oklch(0.99 0 0);
+  /* The see-through white of a hovered or active row. */
+  --sidebar-accent: oklch(1 0 0 / 8%);
+  --sidebar-accent-foreground: oklch(0.99 0 0);
+  --sidebar-border: oklch(1 0 0 / 9%);
+  --sidebar-ring: oklch(0.74 0.15 274);
 }
 
 .dark {
@@ -97,14 +101,14 @@
 
   /* Sidebar — same rule: a plain near-black surface, indigo only on the
      tokens that mark something as active or interactive. */
-  --sidebar: oklch(0.17 0 0);
+  --sidebar: oklch(0.13 0 0);
   --sidebar-foreground: oklch(0.97 0 0);
-  --sidebar-primary: oklch(0.68 0.18 272);
+  --sidebar-primary: oklch(0.74 0.15 274);
   --sidebar-primary-foreground: oklch(0.99 0 0);
-  --sidebar-accent: oklch(0.33 0.09 270);
-  --sidebar-accent-foreground: oklch(0.93 0.04 270);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.68 0.18 272);
+  --sidebar-accent: oklch(1 0 0 / 7%);
+  --sidebar-accent-foreground: oklch(0.99 0 0);
+  --sidebar-border: oklch(1 0 0 / 9%);
+  --sidebar-ring: oklch(0.74 0.15 274);
 }
 
 /* This block turns the css variables above into tailwind classes

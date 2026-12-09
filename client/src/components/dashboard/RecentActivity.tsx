@@ -1,10 +1,16 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { Activity, Inbox } from "lucide-react";
+import { Activity, Inbox, ChevronRight } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Avatar } from "@/components/common/Avatar";
 import { cn } from "@/lib/utils";
-import { ACTIVITY_FILTERS, timeAgo, dayLabel, isJustNow } from "./activityFeed";
+import { ActivityDetailDialog } from "./ActivityDetailDialog";
+import {
+  ACTIVITY_FILTERS,
+  timeAgo,
+  dayLabel,
+  isJustNow,
+  activityNeedsAction,
+} from "./activityFeed";
 import type { ActivityItem } from "./activityFeed";
 
 // The last things that happened in the workspace, drawn as one vertical
@@ -20,6 +26,12 @@ export function RecentActivity(props: {
 }) {
   // Which chip is pressed. "all" is the one we start on.
   const [filter, setFilter] = useState("all");
+
+  // The event whose dialog is open, or null when no dialog is open. We keep
+  // the id and look the item up each time, so after a live update the dialog
+  // shows the fresh record instead of an old copy.
+  const [openId, setOpenId] = useState<string | null>(null);
+  const openItem = props.items.find((item) => item.id === openId) || null;
 
   // The moment the labels are measured against. "2m ago" has to become
   // "3m ago" on its own, even when nothing new arrives, so we put the clock
@@ -178,7 +190,12 @@ export function RecentActivity(props: {
                       {startsNewDay ? <DayDivider label={label} /> : null}
                       {/* The moment goes down with the row, so every ten
                           seconds the row is really drawn again. */}
-                      <ActivityRow item={item} index={index} now={now} />
+                      <ActivityRow
+                        item={item}
+                        index={index}
+                        now={now}
+                        onOpen={() => setOpenId(item.id)}
+                      />
                     </div>
                   );
                 })}
@@ -194,6 +211,10 @@ export function RecentActivity(props: {
           </div>
         )}
       </div>
+      <ActivityDetailDialog
+        item={openItem}
+        onClose={() => setOpenId(null)}
+      />
     </Card>
   );
 }
@@ -214,15 +235,18 @@ function DayDivider(props: { label: string }) {
 // One event: the picture of the person who did it with a small coloured badge
 // of what they did, the sentence, and how long ago it was.
 //
-// The whole row is a link into the module the event came from.
+// The whole row is a button: a click opens the dialog with the details of the
+// event, and with the Approve / Reject buttons when it waits for an answer.
 function ActivityRow(props: {
   item: ActivityItem;
   index: number;
   // The moment the panel is showing, moved every ten seconds. See the state
   // at the top of this file.
   now: number;
+  onOpen: () => void;
 }) {
   const item = props.item;
+  const needsAction = activityNeedsAction(item);
   const Icon = item.icon;
 
   // An event less than a minute old. It gets the same blinking as the "Live"
@@ -232,9 +256,10 @@ function ActivityRow(props: {
   const isFresh = isJustNow(item.at, props.now);
 
   return (
-    <Link
-      to={item.to}
-      className="group relative flex animate-in items-center gap-3.5 rounded-2xl p-2.5 fade-in slide-in-from-bottom-2"
+    <button
+      type="button"
+      onClick={props.onOpen}
+      className="group relative flex w-full animate-in cursor-pointer items-center gap-3.5 rounded-2xl p-2.5 text-left fade-in slide-in-from-bottom-2"
       style={{
         // The rows come in one after the other instead of all at once. The
         // delay grows with the position, and stops growing after the tenth
@@ -298,6 +323,15 @@ function ActivityRow(props: {
         ) : null}
       </div>
 
+      {/* An event that waits for an answer says so, with a button-looking pill
+          that opens the same dialog. */}
+      {needsAction ? (
+        <span className="relative z-10 flex shrink-0 items-center gap-1 self-center rounded-full bg-foreground px-3 py-1 text-xs font-semibold text-background shadow-sm transition-transform group-hover:scale-105">
+          Review
+          <ChevronRight className="h-3 w-3" />
+        </span>
+      ) : null}
+
       {/* How long ago, on the right edge. A fresh event says it in the same
           green pill with the same pulsing dot as the "Live" pill above, so
           the two read as one idea. */}
@@ -314,7 +348,7 @@ function ActivityRow(props: {
           {timeAgo(item.at, props.now)}
         </span>
       )}
-    </Link>
+    </button>
   );
 }
 

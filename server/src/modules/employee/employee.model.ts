@@ -104,6 +104,11 @@ const employeeSchema = new mongoose.Schema({
     default: "",
     trim: true,
   },
+  city: {
+    type: String,
+    default: "",
+    trim: true,
+  },
   exitDate: {
     type: Date,
     default: null,

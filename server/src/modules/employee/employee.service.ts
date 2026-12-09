@@ -1,6 +1,7 @@
 import type {
   HrProfile,
   UpdateEmployeeInput,
+  UpdateMyProfileInput,
   CreateEmployeeInput,
   EmployeeIds,
   EmployeeOptions,
@@ -31,6 +32,7 @@ function readHrProfileFields(input: UpdateEmployeeInput): HrProfile {
     dateOfBirth: toDayStart(input.dateOfBirth),
     gender: input.gender || "",
     address: input.address || "",
+    city: input.city || "",
     exitDate: toDayStart(input.exitDate),
     exitReason: input.exitReason || "",
   };
@@ -272,6 +274,7 @@ export async function updateEmployee(
   employee.dateOfBirth = hrFields.dateOfBirth;
   employee.gender = hrFields.gender;
   employee.address = hrFields.address;
+  employee.city = hrFields.city;
   employee.exitDate = hrFields.exitDate;
   employee.exitReason = hrFields.exitReason;
   // A new picture replaces the old one, and the old file is thrown away so
@@ -302,6 +305,50 @@ export async function updateEmployee(
   return {
     status: "success",
     message: "Employee updated successfully",
+    data: employee,
+  };
+}
+
+// PUT /api/employees/me
+// An employee edits their own personal details. Only the fields of
+// UpdateMyProfileInput are copied, so email, department, role, status and the
+// job facts stay exactly as the organization set them.
+export async function updateMyProfile(
+  actor: ServiceActor,
+  input: UpdateMyProfileInput,
+  uploadedFile: UploadedFile | undefined,
+) {
+  const organizationId = String(actor.user?.organizationId);
+  const ids = { id: String(actor.user?.employeeId) };
+  const employee = await repository.findEmployeeDocument(ids, organizationId);
+  if (!employee) {
+    if (uploadedFile) {
+      deleteEmployeePhoto(uploadedFile.filename);
+    }
+    return {
+      status: "not_found",
+      message: "Employee not found",
+    };
+  }
+  employee.name = input.name;
+  employee.phone = input.phone || "";
+  employee.qualification = input.qualification || "";
+  employee.dateOfBirth = toDayStart(input.dateOfBirth);
+  employee.gender = input.gender || "";
+  employee.address = input.address || "";
+  employee.city = input.city || "";
+  // A new picture replaces the old one, no picture keeps the old one.
+  if (uploadedFile) {
+    const oldPhoto = employee.photo;
+    employee.photo = uploadedFile.filename;
+    deleteEmployeePhoto(oldPhoto);
+  }
+  await repository.saveEmployee(employee);
+  // The login account shows the same name.
+  await repository.updateUserProfile(employee);
+  return {
+    status: "success",
+    message: "Profile updated successfully",
     data: employee,
   };
 }

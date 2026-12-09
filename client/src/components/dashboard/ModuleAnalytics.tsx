@@ -1,37 +1,15 @@
 import { Link } from "react-router-dom";
 import { ArrowUpRight } from "lucide-react";
-import {
-  ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
-  RadialBarChart,
-  RadialBar,
-  PolarAngleAxis,
-  Tooltip,
-} from "recharts";
+import { RadialBarChart, RadialBar, PolarAngleAxis } from "recharts";
 import { cn } from "@/lib/utils";
 import type { ModuleStat } from "./moduleStats";
-
-// The look of every chart tooltip. We read the theme colours, so the little
-// box is white in the light theme and dark in the dark one without us
-// writing the same colours twice.
-const TOOLTIP_STYLE = {
-  backgroundColor: "var(--card)",
-  border: "1px solid var(--border)",
-  borderRadius: "12px",
-  color: "var(--foreground)",
-  fontSize: "12px",
-  boxShadow: "0 10px 30px rgba(0,0,0,0.12)",
-};
 
 // The shared look of one tile of the grid.
 const TILE =
   "relative overflow-hidden rounded-2xl border border-border/70 bg-card p-4 shadow-lg shadow-black/5";
 
-// The analytics of the whole workspace, drawn as one bento grid: a big ring
-// that says how the records are shared out, a small gauge for every single
-// module, and one wide chart that compares them all.
+// The analytics of the whole workspace, drawn as one bento grid: a small
+// gauge for every single module, and one wide chart that compares them all.
 //
 // There is no table here on purpose — every number on this page is a picture
 // first, and the exact figure is written next to it.
@@ -39,146 +17,19 @@ export function ModuleAnalytics(props: {
   stats: ModuleStat[];
   isLoading: boolean;
 }) {
-  // Every record of the workspace together, written in the hole of the ring.
-  let totalRecords = 0;
-  let totalAttention = 0;
-
-  props.stats.forEach((stat) => {
-    totalRecords += stat.total;
-    totalAttention += stat.attention;
-  });
-
   if (props.isLoading) {
     return <LoadingGrid />;
   }
 
   return (
     <div className="grid auto-rows-auto gap-4 md:grid-cols-2 lg:grid-cols-4">
-      {/* The hero tile: two columns wide and two rows tall. */}
-      <WorkspaceRing
-        stats={props.stats}
-        totalRecords={totalRecords}
-        totalAttention={totalAttention}
-      />
-
-      {/* One gauge per module. They flow into the free cells around and
-          under the ring, which is what gives the grid its bento look. */}
+      {/* One gauge per module. */}
       {props.stats.map((stat) => (
         <ModuleGauge key={stat.key} stat={stat} />
       ))}
 
       {/* The wide tile at the bottom: every module next to every other. */}
       <ModuleActivity stats={props.stats} />
-    </div>
-  );
-}
-
-// --- The hero ring ---------------------------------------------------------
-
-function WorkspaceRing(props: {
-  stats: ModuleStat[];
-  totalRecords: number;
-  totalAttention: number;
-}) {
-  // A module with nothing in it would only be an invisible slice, so we
-  // leave it out of the ring.
-  const slices = props.stats
-    .filter((stat) => stat.total > 0)
-    .map((stat) => ({
-      name: stat.name,
-      value: stat.total,
-      color: stat.color,
-    }));
-
-  return (
-    <div
-      className={cn(
-        TILE,
-        "flex flex-col gap-4 md:col-span-2 lg:row-span-2"
-      )}
-    >
-      {/* A soft indigo glow behind the ring, for depth. */}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute -left-10 -top-10 h-48 w-48 rounded-full bg-primary/15 blur-3xl"
-      />
-
-      <div className="relative">
-        <h2 className="text-lg font-semibold tracking-tight">Workspace</h2>
-        <p className="text-sm text-muted-foreground">
-          How your {props.totalRecords} records are shared out across the
-          modules.
-        </p>
-      </div>
-
-      {slices.length === 0 ? (
-        <p className="py-20 text-center text-sm text-muted-foreground">
-          Nothing to show yet.
-        </p>
-      ) : (
-        <div className="relative flex flex-1 flex-col gap-4 sm:flex-row sm:items-center">
-          {/* The ring itself, with the total written in its hole. */}
-          <div className="relative mx-auto h-56 w-56 shrink-0">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={slices}
-                  dataKey="value"
-                  nameKey="name"
-                  innerRadius="64%"
-                  outerRadius="98%"
-                  paddingAngle={2}
-                  stroke="var(--card)"
-                  strokeWidth={2}
-                >
-                  {slices.map((slice) => (
-                    <Cell key={slice.name} fill={slice.color} />
-                  ))}
-                </Pie>
-                <Tooltip contentStyle={TOOLTIP_STYLE} />
-              </PieChart>
-            </ResponsiveContainer>
-
-            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-              <p className="text-4xl font-bold tabular-nums leading-none">
-                {props.totalRecords}
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">records</p>
-              {props.totalAttention > 0 ? (
-                <p className="mt-2 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400">
-                  {props.totalAttention} need you
-                </p>
-              ) : (
-                <p className="mt-2 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
-                  All clear
-                </p>
-              )}
-            </div>
-          </div>
-
-          {/* Our own legend: the module, how many records it holds, and how
-              big a part of the workspace that is. */}
-          <div className="flex min-w-0 flex-1 flex-col gap-2">
-            {slices.map((slice) => (
-              <div key={slice.name} className="flex items-center gap-2.5">
-                <span
-                  className="h-2.5 w-2.5 shrink-0 rounded-full"
-                  style={{ backgroundColor: slice.color }}
-                />
-                <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
-                  {slice.name}
-                </span>
-                <span className="shrink-0 text-sm font-semibold tabular-nums">
-                  {slice.value}
-                </span>
-                <span className="w-10 shrink-0 text-right text-xs tabular-nums text-muted-foreground">
-                  {Math.round((slice.value / props.totalRecords) * 100)}%
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   );
 }
@@ -460,7 +311,6 @@ function Segment(props: { width: number; color: string; title: string }) {
 function LoadingGrid() {
   return (
     <div className="grid auto-rows-auto gap-4 md:grid-cols-2 lg:grid-cols-4">
-      <div className="h-96 animate-pulse rounded-2xl bg-muted/50 md:col-span-2 lg:row-span-2" />
       {Array.from({ length: 8 }).map((_, index) => (
         <div key={index} className="h-46 animate-pulse rounded-2xl bg-muted/50" />
       ))}

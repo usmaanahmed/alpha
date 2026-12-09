@@ -613,6 +613,7 @@ export async function importEmployees(actor: ServiceActor, fileBuffer: Buffer | 
       dateOfBirth: toDayStart(dateOfBirth),
       gender: input.gender || "",
       address: address,
+      city: "",
       exitDate: null,
       exitReason: "",
     });

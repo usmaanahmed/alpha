@@ -21,6 +21,7 @@ import {
   ReceiptText,
   ShieldCheck,
   UserCog,
+  UserRound,
   Users,
   UsersRound,
   Video,
@@ -153,6 +154,16 @@ export function buildMenuGroups(user: AuthUser | null): MenuGroup[] {
   // only thing that can close them, and that is what hasModule asks here.
   if (!isOrganizationAccount) {
     const myItems: MenuItem[] = [];
+
+    // The same server module as the employee pages, so the module key of the
+    // employees decides.
+    if (hasModule(MODULES.EMPLOYEES)) {
+      myItems.push({
+        label: "My Profile",
+        to: "/employee/my-profile",
+        icon: <UserRound className="h-4 w-4" />,
+      });
+    }
 
     if (hasModule(MODULES.TASKS)) {
       myItems.push({

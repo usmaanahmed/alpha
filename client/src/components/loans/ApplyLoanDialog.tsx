@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { Loader2, RotateCcw } from "lucide-react";
+import { CalendarClock, Loader2, RotateCcw, User } from "lucide-react";
+import { CarLoanSummary } from "@/components/loans/CarLoanSummary";
+import { CAR_DOWN_PAYMENT_PERCENT, CAR_LOAN_MONTHS, splitCarLoan } from "@/types/loanRequest.types";
 import { useCreateLoan } from "@/hooks/useLoans";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -44,6 +46,9 @@ export function ApplyLoanDialog(props: {
   // only when we need to count with it.
   const [amountText, setAmountText] = useState("");
 
+  // "normal" or "car". Only a Manager can have a car loan.
+  const [loanType, setLoanType] = useState<"normal" | "car">("normal");
+
   // A loan from before this software: the day it was taken ...
   const [isPreviousLoan, setIsPreviousLoan] = useState(false);
   const [loanDate, setLoanDate] = useState("");
@@ -61,6 +66,7 @@ export function ApplyLoanDialog(props: {
 
   function closeDialog() {
     setAmountText("");
+    setLoanType("normal");
     setIsPreviousLoan(false);
     setLoanDate("");
     setPaidMonths({});
@@ -70,12 +76,15 @@ export function ApplyLoanDialog(props: {
   // The amount must be bigger than 0, and not bigger than the limit of this
   // employee. An empty box is not an error yet, we just show nothing.
   const amount = Number(amountText);
+  const isCar = loanType === "car";
   let errorMessage = "";
 
   if (amountText !== "" && employee) {
     if (isNaN(amount) || amount <= 0) {
-      errorMessage = "The loan amount must be greater than 0";
-    } else if (amount > employee.maxLoanAmount) {
+      errorMessage = isCar
+        ? "The car price must be greater than 0"
+        : "The loan amount must be greater than 0";
+    } else if (!isCar && amount > employee.maxLoanAmount) {
       errorMessage = employee.limitMessage;
     }
   }
@@ -85,6 +94,27 @@ export function ApplyLoanDialog(props: {
 
   if (amountText !== "" && errorMessage === "") {
     installment = Math.round((amount / props.installmentMonths) * 100) / 100;
+  }
+
+  // A car loan: the car price is shared 50% / 50% between the company and the
+  // employee. The down payment is a fixed part of the price (same numbers as
+  // the server), and the employee's half is paid in 60 months.
+  let carSplit = null;
+
+  if (isCar && amountText !== "" && errorMessage === "") {
+    const downPayment = Math.round(amount * CAR_DOWN_PAYMENT_PERCENT) / 100;
+    carSplit = splitCarLoan(amount, downPayment, CAR_LOAN_MONTHS);
+  }
+
+  // Choose "Loan" or "Car Loan". A car loan is never a previous loan.
+  function chooseLoanType(type: "normal" | "car") {
+    setLoanType(type);
+
+    if (type === "car") {
+      setIsPreviousLoan(false);
+      setLoanDate("");
+      setPaidMonths({});
+    }
   }
 
   // The months of the loan, from the loan day up to the current month.
@@ -164,6 +194,14 @@ export function ApplyLoanDialog(props: {
       return;
     }
 
+    if (isCar) {
+      createLoan.mutate(
+        { employeeId: employee._id, amount: amount, loanType: "car" },
+        { onSuccess: () => closeDialog() }
+      );
+      return;
+    }
+
     if (isPreviousLoan) {
       createLoan.mutate(
         {
@@ -190,16 +228,61 @@ export function ApplyLoanDialog(props: {
           <DialogTitle>Apply Loan</DialogTitle>
           <DialogDescription>
             {employee
-              ? employee.name +
-                " can apply for up to PKR " +
-                formatMoney(employee.maxLoanAmount)
+              ? isCar
+                ? employee.name + " is a Manager, so a car loan is available"
+                : employee.name +
+                  " can apply for up to PKR " +
+                  formatMoney(employee.maxLoanAmount)
               : ""}
           </DialogDescription>
         </DialogHeader>
 
         <div className="flex flex-col gap-4">
+          {/* Who the loan is for. */}
+          {employee ? (
+            <div className="flex items-center gap-3 rounded-xl border bg-muted/40 p-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary">
+                <User className="h-5 w-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-semibold">{employee.name}</p>
+                <p className="truncate text-xs text-muted-foreground">
+                  {employee.designation || employee.roleName || employee.email}
+                </p>
+              </div>
+              <div className="text-right">
+                <p className="text-xs text-muted-foreground">Limit</p>
+                <p className="text-sm font-semibold">PKR {formatMoney(employee.maxLoanAmount)}</p>
+              </div>
+            </div>
+          ) : null}
+
+          {/* Only a manager has the second choice. */}
+          {employee && employee.canApplyCarLoan ? (
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant={isCar ? "outline" : "default"}
+                onClick={() => chooseLoanType("normal")}
+              >
+                Loan
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant={isCar ? "default" : "outline"}
+                onClick={() => chooseLoanType("car")}
+              >
+                Car Loan
+              </Button>
+            </div>
+          ) : null}
+
           <div className="flex flex-col gap-2">
-            <Label htmlFor="loan-amount">Loan Amount To Apply (PKR)</Label>
+            <Label htmlFor="loan-amount">
+              {isCar ? "Car Price (PKR)" : "Loan Amount To Apply (PKR)"}
+            </Label>
             <Input
               id="loan-amount"
               type="number"
@@ -214,7 +297,13 @@ export function ApplyLoanDialog(props: {
             ) : null}
           </div>
 
-          {/* A loan from before this software was started. */}
+          {/* The car loan summary: down payment and monthly, split 50 / 50. */}
+          {carSplit && employee ? (
+            <CarLoanSummary split={carSplit} employeeLabel={employee.name} />
+          ) : null}
+
+          {/* A loan from before this software was started (not for a car loan). */}
+          {!isCar ? (
           <div className="flex items-center justify-between gap-3 rounded-md border p-3">
             <div>
               <Label htmlFor="loan-previous">This is a previous loan</Label>
@@ -228,6 +317,7 @@ export function ApplyLoanDialog(props: {
               onCheckedChange={setIsPreviousLoan}
             />
           </div>
+          ) : null}
 
           {isPreviousLoan ? (
             <div className="flex flex-col gap-4">
@@ -336,14 +426,17 @@ export function ApplyLoanDialog(props: {
           ) : null}
 
           {/* The installment is only shown as text, it is not an input. */}
-          <div className="flex flex-col gap-1">
-            <p className="text-sm font-medium">
-              Monthly Installment ({props.installmentMonths} months)
-            </p>
-            <p className="text-2xl font-semibold tabular-nums">
-              {installment === null ? "-" : "PKR " + formatMoney(installment)}
-            </p>
-          </div>
+          {!isCar ? (
+            <div className="rounded-xl border bg-muted/40 p-4">
+              <p className="flex items-center gap-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                <CalendarClock className="h-3.5 w-3.5" /> Monthly Installment (
+                {props.installmentMonths} months)
+              </p>
+              <p className="text-2xl font-bold tabular-nums">
+                {installment === null ? "-" : "PKR " + formatMoney(installment)}
+              </p>
+            </div>
+          ) : null}
         </div>
 
         <DialogFooter>

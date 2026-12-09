@@ -461,78 +461,279 @@ export function EmployeePayrollCard(props: {
     message = "No salary has been set for this employee yet.";
   }
 
-  return (
-    <Card className="gap-0 p-6">
-      <p className="font-semibold">Payroll summary</p>
-
-      {message || !payroll ? (
+  if (message || !payroll) {
+    return (
+      <Card className="gap-0 p-6">
+        <p className="font-semibold">Payroll summary</p>
         <p className="mt-4 rounded-xl bg-muted/40 py-8 text-center text-sm text-muted-foreground">
           {message}
         </p>
-      ) : (
-        <>
-          <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
-            <span>Description</span>
-            <span>Amount · PKR/month</span>
-          </div>
+      </Card>
+    );
+  }
 
-          <div className="mt-3 flex flex-col gap-3 text-sm">
-            <MoneyRow label="Basic Salary" amount={payroll.basicSalary} strong />
+  // Step 1: add up the money that goes out of the gross salary.
+  const totalDeductions =
+    payroll.deductions.loan +
+    payroll.deductions.meal +
+    payroll.deductions.leave +
+    payroll.deductions.tax;
 
-            <GroupLabel text="Allowances" />
-            <MoneyRow label="House Rent" amount={payroll.houseRent} indent />
-            <MoneyRow label="Utilities" amount={payroll.utilities} indent />
+  // Step 2: what share of the gross salary does the employee keep?
+  // We guard against 0 so we never divide by zero.
+  let keptPercent = 0;
+  if (payroll.grossSalary > 0) {
+    keptPercent = Math.round((payroll.netSalary / payroll.grossSalary) * 100);
+  }
+  const deductedPercent = 100 - keptPercent;
 
-            <MoneyRow label="Gross Salary" amount={payroll.grossSalary} strong />
+  // Step 3: the pieces of each donut. Each piece has a name, an amount and a color.
+  const earningSlices: DonutSlice[] = [
+    { label: "Basic Salary", value: payroll.basicSalary, color: "#10b981" },
+    { label: "House Rent", value: payroll.houseRent, color: "#0ea5e9" },
+    { label: "Utilities", value: payroll.utilities, color: "#f59e0b" },
+  ];
+  const deductionSlices: DonutSlice[] = [
+    { label: "Loan", value: payroll.deductions.loan, color: "#f43f5e" },
+    { label: "Meal", value: payroll.deductions.meal, color: "#f97316" },
+    { label: "Leave", value: payroll.deductions.leave, color: "#8b5cf6" },
+    { label: "Tax", value: payroll.deductions.tax, color: "#64748b" },
+  ];
 
-            <GroupLabel text="Deductions" />
-            <MoneyRow label="Loan" amount={payroll.deductions.loan} indent negative />
-            <MoneyRow label="Meal" amount={payroll.deductions.meal} indent negative />
-            <MoneyRow label="Leave" amount={payroll.deductions.leave} indent negative />
-            <MoneyRow label="Tax" amount={payroll.deductions.tax} indent negative />
-          </div>
+  return (
+    <Card className="gap-0 p-6">
+      <div className="flex items-center justify-between">
+        <p className="font-semibold">Payroll summary</p>
+        <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+          PKR / month
+        </span>
+      </div>
 
-          <div className="mt-4 flex items-center justify-between border-t pt-4">
-            <span className="font-medium">Net Salary</span>
-            <span className="inline-flex items-center gap-1 text-lg font-semibold tabular-nums">
-              <ArrowUpRight className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-              {payroll.netSalary.toLocaleString()}
-            </span>
-          </div>
-        </>
-      )}
+      {/* Hero: the number the employee really takes home */}
+      <div className="mt-5 rounded-2xl border bg-emerald-500/5 p-4">
+        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          Net salary
+        </p>
+        <div className="mt-1 flex items-center gap-2">
+          <ArrowUpRight className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+          <span className="text-3xl font-semibold tabular-nums">
+            {payroll.netSalary.toLocaleString()}
+          </span>
+        </div>
+
+        {/* Bar: green = kept, red = deducted */}
+        <div className="mt-4 flex h-2 w-full overflow-hidden rounded-full bg-muted">
+          <div
+            className="h-full bg-emerald-500"
+            style={{ width: keptPercent + "%" }}
+          />
+          <div
+            className="h-full bg-rose-500"
+            style={{ width: deductedPercent + "%" }}
+          />
+        </div>
+        <div className="mt-2 flex justify-between text-xs text-muted-foreground">
+          <span>{keptPercent}% take-home</span>
+          <span>{deductedPercent}% deducted</span>
+        </div>
+      </div>
+
+      {/* Earnings */}
+      <SectionHeader
+        title="Earnings"
+        total={payroll.grossSalary}
+        dotClass="bg-emerald-500"
+      />
+      <div className="flex items-center gap-4">
+        <div className="flex min-w-0 flex-1 flex-col">
+          {earningSlices.map((slice) => (
+            <MoneyRow
+              key={slice.label}
+              label={slice.label}
+              amount={slice.value}
+              total={payroll.grossSalary}
+              color={slice.color}
+            />
+          ))}
+        </div>
+        <DonutChart centerLabel="Gross" slices={earningSlices} />
+      </div>
+
+      {/* Deductions */}
+      <SectionHeader
+        title="Deductions"
+        total={totalDeductions}
+        dotClass="bg-rose-500"
+        negative
+      />
+      <div className="flex items-center gap-4">
+        <div className="flex min-w-0 flex-1 flex-col">
+          {deductionSlices.map((slice) => (
+            <MoneyRow
+              key={slice.label}
+              label={slice.label}
+              amount={slice.value}
+              total={totalDeductions}
+              color={slice.color}
+              negative
+            />
+          ))}
+        </div>
+        <DonutChart centerLabel="Deducted" slices={deductionSlices} />
+      </div>
     </Card>
   );
 }
 
-function GroupLabel(props: { text: string }) {
+// A small title line with a colored dot and the section total on the right.
+function SectionHeader(props: {
+  title: string;
+  total: number;
+  dotClass: string;
+  negative?: boolean;
+}) {
+  let totalText = props.total.toLocaleString();
+  if (props.negative && props.total > 0) {
+    totalText = "- " + totalText;
+  }
+
   return (
-    <p className="pt-1 text-xs font-medium text-muted-foreground">{props.text}</p>
+    <div className="mb-1 mt-5 flex items-center justify-between border-b pb-2">
+      <div className="flex items-center gap-2">
+        <span className={cn("h-2 w-2 rounded-full", props.dotClass)} />
+        <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          {props.title}
+        </span>
+      </div>
+      <span
+        className={cn(
+          "text-sm font-semibold tabular-nums",
+          props.negative && props.total > 0 && "text-rose-600 dark:text-rose-400"
+        )}
+      >
+        {totalText}
+      </span>
+    </div>
   );
 }
 
-// One "label ....... amount" line of the payroll list.
+// One line of the payroll list: label, share of gross, and the amount.
+// Rows that are 0 are faded so the rows that matter stand out.
 function MoneyRow(props: {
   label: string;
   amount: number;
-  strong?: boolean;
-  indent?: boolean;
+  total: number;
+  color: string;
   negative?: boolean;
 }) {
+  const isZero = props.amount === 0;
+
+  let percent = 0;
+  if (props.total > 0) {
+    percent = Math.round((props.amount / props.total) * 100);
+  }
+
+  let amountText = "—";
+  if (!isZero) {
+    amountText = props.amount.toLocaleString();
+    if (props.negative) {
+      amountText = "- " + amountText;
+    }
+  }
+
   return (
-    <div className="flex items-center justify-between">
-      <span className={cn(props.indent && "pl-3", "text-muted-foreground")}>
-        {props.label}
-      </span>
-      <span
-        className={cn(
-          "tabular-nums",
-          props.strong ? "font-semibold" : "font-medium"
+    <div
+      className={cn(
+        "flex items-center justify-between rounded-lg px-2 py-2 text-sm transition-colors hover:bg-muted/40",
+        isZero && "opacity-50"
+      )}
+    >
+      <div className="flex items-center gap-2">
+        <span
+          className="h-2.5 w-2.5 rounded-full"
+          style={{ backgroundColor: props.color }}
+        />
+        <span className="text-muted-foreground">{props.label}</span>
+      </div>
+      <div className="flex items-center gap-3">
+        {isZero ? null : (
+          <span className="text-xs text-muted-foreground tabular-nums">{percent}%</span>
         )}
-      >
-        {props.negative && props.amount > 0 ? "- " : ""}
-        {props.amount.toLocaleString()}
-      </span>
+        <span
+          className={cn(
+            "min-w-[4.5rem] text-right font-medium tabular-nums",
+            props.negative && !isZero && "text-rose-600 dark:text-rose-400"
+          )}
+        >
+          {amountText}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+interface DonutSlice {
+  label: string;
+  value: number;
+  color: string;
+}
+
+// A donut drawn with SVG. Every slice is a circle outline that is only
+// partly visible: "dasharray" says how long the visible part is, and
+// "dashoffset" moves it to where the previous slices ended.
+function DonutChart(props: { slices: DonutSlice[]; centerLabel: string }) {
+  const radius = 38;
+  const circumference = 2 * Math.PI * radius;
+
+  let total = 0;
+  for (const slice of props.slices) {
+    total = total + slice.value;
+  }
+
+  // Slices drawn so far take space, so the next one starts after them.
+  let usedLength = 0;
+  const circles = [];
+  for (const slice of props.slices) {
+    if (slice.value <= 0) {
+      continue;
+    }
+    const sliceLength = (slice.value / total) * circumference;
+    circles.push(
+      <circle
+        key={slice.label}
+        cx="50"
+        cy="50"
+        r={radius}
+        fill="none"
+        stroke={slice.color}
+        strokeWidth="12"
+        strokeDasharray={sliceLength + " " + (circumference - sliceLength)}
+        strokeDashoffset={-usedLength}
+      />
+    );
+    usedLength = usedLength + sliceLength;
+  }
+
+  return (
+    <div className="relative h-32 w-32 shrink-0">
+      {/* rotate -90 so the first slice starts at the top */}
+      <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
+        <circle
+          cx="50"
+          cy="50"
+          r={radius}
+          fill="none"
+          strokeWidth="12"
+          className="stroke-muted"
+        />
+        {circles}
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center">
+        <span className="text-[11px] text-muted-foreground">{props.centerLabel}</span>
+        <span className="text-sm font-semibold tabular-nums">
+          {total.toLocaleString()}
+        </span>
+      </div>
     </div>
   );
 }

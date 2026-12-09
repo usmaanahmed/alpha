@@ -1,4 +1,4 @@
-// The business rules of the loan requests an employee sends.
+﻿// The business rules of the loan requests an employee sends.
 import mongoose from "mongoose";
 import * as loanRequestRepository from "./loanRequest.repository.js";
 import * as loanRepository from "../loan/loan.repository.js";
@@ -15,60 +15,12 @@ import type {
   MyLoanRequestsResult,
 } from "./loanRequest.types.js";
 
-// A car loan can run for 5 years at most.
-export const MAX_CAR_LOAN_MONTHS = 60;
-
-function roundMoney(amount: number): number {
-  return Math.round(amount * 100) / 100;
-}
-
-function isManager(roleName: string): boolean {
-  return roleName.trim().toLowerCase() === "manager";
-}
-
-// The car loan is shared between the company and the employee, half and half:
-//   - the down payment: 50% company, 50% employee,
-//   - the rest of the price (financed amount) is paid in monthly installments,
-//     and every installment is again 50% company, 50% employee.
-//
-// Only the employee's half is a loan the employee pays back from the
-// payslip, so that is the amount of the real Loan made on approval.
-interface CarLoanSplit {
-  downPayment: number;
-  employeeDownPayment: number;
-  companyDownPayment: number;
-  financedAmount: number;
-  employeeFinancedAmount: number;
-  companyFinancedAmount: number;
-  employeeMonthly: number;
-  companyMonthly: number;
-}
-
-function splitCarLoan(carPrice: number, downPayment: number, months: number): CarLoanSplit {
-  const financedAmount = roundMoney(carPrice - downPayment);
-
-  // The employee takes the half, the company takes what is left, so the two
-  // halves always add up to the exact total even with an odd paisa.
-  const employeeDownPayment = roundMoney(downPayment / 2);
-  const companyDownPayment = roundMoney(downPayment - employeeDownPayment);
-
-  const employeeFinancedAmount = roundMoney(financedAmount / 2);
-  const companyFinancedAmount = roundMoney(financedAmount - employeeFinancedAmount);
-
-  const employeeMonthly = roundMoney(employeeFinancedAmount / months);
-  const companyMonthly = roundMoney(companyFinancedAmount / months);
-
-  return {
-    downPayment: downPayment,
-    employeeDownPayment: employeeDownPayment,
-    companyDownPayment: companyDownPayment,
-    financedAmount: financedAmount,
-    employeeFinancedAmount: employeeFinancedAmount,
-    companyFinancedAmount: companyFinancedAmount,
-    employeeMonthly: employeeMonthly,
-    companyMonthly: companyMonthly,
-  };
-}
+import {
+  MAX_CAR_LOAN_MONTHS,
+  isManager,
+  roundMoney,
+  splitCarPrice,
+} from "../../utils/carLoan.util.js";
 
 function rulesOf(roleName: string): LoanRequestRules {
   return {
@@ -102,7 +54,6 @@ function toRow(request: any): LoanRequestRow {
     loanType: request.loanType || "normal",
     amount: request.amount,
     months: request.months,
-    reason: request.reason || "",
     downPayment: request.downPayment || 0,
     employeeDownPayment: request.employeeDownPayment || 0,
     companyDownPayment: request.companyDownPayment || 0,
@@ -155,7 +106,6 @@ export async function createRequest(
   }
 
   const roleName = employee.role ? employee.role.name : "";
-  const reason = (input.reason || "").trim();
 
   let data: Record<string, unknown> = {};
 
@@ -165,25 +115,9 @@ export async function createRequest(
       return { status: "invalid" as const, message: "Only a Manager can apply for a car loan" };
     }
 
-    const months = input.months || 0;
-
-    if (months < 1 || months > MAX_CAR_LOAN_MONTHS) {
-      return {
-        status: "invalid" as const,
-        message: "A car loan can be paid in 1 to " + MAX_CAR_LOAN_MONTHS + " months (5 years)",
-      };
-    }
-
-    const downPayment = roundMoney(input.downPayment || 0);
-
-    if (downPayment >= input.amount) {
-      return {
-        status: "invalid" as const,
-        message: "The down payment must be less than the price of the car",
-      };
-    }
-
-    const split = splitCarLoan(roundMoney(input.amount), downPayment, months);
+    // Always 60 months, and the down payment is counted from the price.
+    const months = MAX_CAR_LOAN_MONTHS;
+    const split = splitCarPrice(input.amount);
 
     data = {
       loanType: "car",
@@ -211,7 +145,6 @@ export async function createRequest(
     ...data,
     organization: organizationId,
     employee: employeeId,
-    reason: reason,
   });
 
   return {

@@ -122,16 +122,6 @@ export function LoanRequestTable(props: {
       },
     },
     {
-      accessorKey: 'reason',
-      header: 'Reason',
-      enableSorting: false,
-      cell: ({ row }) => (
-        <span className="block max-w-48 whitespace-normal text-xs">
-          {row.original.reason || '-'}
-        </span>
-      ),
-    },
-    {
       accessorKey: 'status',
       header: ({ column }) => <DataTableColumnHeader column={column} title="Status" />,
       filterFn: isOneOf,

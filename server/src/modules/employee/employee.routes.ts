@@ -1,5 +1,7 @@
 import express from "express";
+import type { Request, Response, NextFunction } from "express";
 import {
+  updateMyProfile,
   createEmployee,
   getAllEmployees,
   getOneEmployee,
@@ -27,13 +29,14 @@ import {
 import {
   createEmployeeSchema,
   updateEmployeeSchema,
+  updateMyProfileSchema,
   changeEmployeePasswordSchema,
   bulkDeleteEmployeesSchema,
   bulkStatusEmployeesSchema,
   createNoteSchema,
 } from "./employee.validator.js";
 import { validateBody, validateIdParam } from "../../middlewares/validate.middleware.js";
-import { requireLogin, requireOrganizationOrEmployee } from "../../middlewares/auth.middleware.js";
+import { requireLogin, requireEmployee, requireOrganizationOrEmployee } from "../../middlewares/auth.middleware.js";
 import { requirePermission, requireModule, requireFeature } from "../../middlewares/permission.middleware.js";
 import { MODULES, FEATURES } from "../../config/modules.js";
 import { PERMISSIONS } from "../../config/permissions.js";
@@ -49,6 +52,26 @@ router.use(requireLogin, requireOrganizationOrEmployee);
 // One line here closes EVERY route below it for a workspace that does not
 // have the module, the pages that need no permission at all included.
 router.use(requireModule(MODULES.EMPLOYEES));
+
+// "My Profile": the same answers as the detail page, but always for the
+// logged in employee, so no permission is needed. useMyEmployeeId writes my
+// own id into the url id, and the normal controllers do the rest. These
+// routes must stay above the "/:id" ones, otherwise "me" would be read as an id.
+function useMyEmployeeId(request: Request, response: Response, next: NextFunction) {
+  request.params.id = String(request.user?.employeeId);
+  next();
+}
+
+router.get("/me", requireEmployee, useMyEmployeeId, getOneEmployee);
+
+router.get("/me/attendance", requireEmployee, useMyEmployeeId, getEmployeeAttendance);
+
+router.get("/me/leave-balance", requireEmployee, useMyEmployeeId, getEmployeeLeaveBalance);
+
+router.get("/me/overview", requireEmployee, useMyEmployeeId, getEmployeeOverview);
+
+// Only the personal fields can be changed here (see updateMyProfileSchema).
+router.put("/me", requireEmployee, uploadEmployeePhoto, validateBody(updateMyProfileSchema), updateMyProfile);
 
 router.get("/", requirePermission(PERMISSIONS.EMPLOYEES_VIEW), getAllEmployees);
 

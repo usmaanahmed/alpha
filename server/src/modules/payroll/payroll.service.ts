@@ -384,9 +384,13 @@ export async function getPayslip(organizationId: string, payslipId: string): Pro
 // - A draft that is already there is counted again from the fresh salary,
 //   settings and attendance (any change typed on that draft is replaced).
 // - A paid payslip is final and is never touched.
+//
+// The optional third value is only used by the test seed: when it is given,
+// only these employees get a payslip. The normal screen never sends it.
 export async function generatePayroll(
   organizationId: string,
-  input: GeneratePayrollInput
+  input: GeneratePayrollInput,
+  onlyEmployeeIds?: string[]
 ): Promise<ServiceResult> {
   // A month that has not started yet has no attendance to count.
   const now = new Date();
@@ -448,6 +452,11 @@ export async function generatePayroll(
     }
 
     const employeeId = String(salary.employee._id);
+
+    if (onlyEmployeeIds && !onlyEmployeeIds.includes(employeeId)) {
+      continue;
+    }
+
     const existing = await repository.findPayslipOfMonth(organizationId, employeeId, input.year, input.month);
 
     if (existing && existing.status === "paid") {

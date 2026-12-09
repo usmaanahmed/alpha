@@ -177,6 +177,24 @@ export async function updateEmployee(request: Request, response: Response) {
   });
 }
 
+// PUT /api/employees/me: the employee edits their own profile.
+export async function updateMyProfile(request: Request, response: Response) {
+  const actor = {
+    user: request.user,
+    employee: null,
+  };
+  const result = await service.updateMyProfile(actor, request.body, request.file);
+  let statusCode = 200;
+  if (result.status === "not_found") {
+    statusCode = 404;
+  }
+  return response.status(statusCode).json({
+    success: result.status === "success",
+    message: result.message,
+    data: result.data,
+  });
+}
+
 export async function changeEmployeePassword(request: Request, response: Response) {
   const actor = {
     user: request.user,

@@ -16,7 +16,6 @@ export interface LoanRequest {
   // A normal loan: the money asked for. A car loan: the price of the car.
   amount: number
   months: number
-  reason: string
   downPayment: number
   employeeDownPayment: number
   companyDownPayment: number
@@ -50,6 +49,7 @@ export interface MyLoanRequestsResponse {
 // same maths the server does, so the form can show the split while the
 // employee types. The server counts it again and its answer is the one kept.
 export interface CarLoanSplit {
+  downPayment: number
   financedAmount: number
   employeeDownPayment: number
   companyDownPayment: number
@@ -63,6 +63,11 @@ function roundMoney(amount: number) {
   return Math.round(amount * 100) / 100
 }
 
+// The manager only types the car price. The down payment is this part of it,
+// and the car is always paid in this many months (same numbers as the server).
+export const CAR_DOWN_PAYMENT_PERCENT = 50
+export const CAR_LOAN_MONTHS = 60
+
 export function splitCarLoan(carPrice: number, downPayment: number, months: number): CarLoanSplit {
   const financedAmount = roundMoney(carPrice - downPayment)
   const employeeDownPayment = roundMoney(downPayment / 2)
@@ -71,6 +76,7 @@ export function splitCarLoan(carPrice: number, downPayment: number, months: numb
   const companyFinancedAmount = roundMoney(financedAmount - employeeFinancedAmount)
 
   return {
+    downPayment: downPayment,
     financedAmount: financedAmount,
     employeeDownPayment: employeeDownPayment,
     companyDownPayment: companyDownPayment,

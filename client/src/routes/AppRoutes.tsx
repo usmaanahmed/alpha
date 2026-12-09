@@ -230,6 +230,8 @@ export function AppRoutes() {
       <Route element={<ProtectedRoute allowedRole="employee" />}>
         <Route path="/employee" element={<DashboardLayout />}>
           <Route index element={<EmployeeDashboardPage />} />
+          {/* My own profile: the employee detail page, for myself. */}
+          <Route path="my-profile" element={<EmployeeDetailPage isMyProfile />} />
           <Route path="my-tasks" element={<MyTasksPage />} />
           <Route element={<FeatureRoute feature={FEATURES.TEAMS_MY_TEAM} />}>
             <Route path="my-team" element={<MyTeamPage />} />

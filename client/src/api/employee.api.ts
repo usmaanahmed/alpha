@@ -18,6 +18,7 @@ export interface EmployeeProfileValues {
   dateOfBirth?: string;
   gender?: "male" | "female" | "other" | "";
   address?: string;
+  city?: string;
   exitDate?: string;
   exitReason?: string;
   photo?: File | null;
@@ -190,6 +191,37 @@ export async function updateEmployeeRequest(
   values: UpdateEmployeeValues
 ) {
   const response = await axiosClient.put("/employees/" + id, toFormData(values));
+  return response.data;
+}
+
+// What an employee may change on their own profile.
+export interface MyProfileValues {
+  name: string;
+  phone?: string;
+  qualification?: string;
+  dateOfBirth?: string;
+  gender?: "male" | "female" | "other" | "";
+  address?: string;
+  city?: string;
+  photo?: File | null;
+}
+
+// "My Profile" save. The server only reads these personal fields.
+export async function updateMyProfileRequest(values: MyProfileValues) {
+  const formData = new FormData();
+
+  for (const [key, value] of Object.entries(values)) {
+    if (value === undefined || value === null) {
+      continue;
+    }
+    if (value instanceof File) {
+      formData.append(key, value);
+    } else {
+      formData.append(key, String(value));
+    }
+  }
+
+  const response = await axiosClient.put("/employees/me", formData);
   return response.data;
 }
 

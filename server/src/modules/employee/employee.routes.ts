@@ -18,18 +18,26 @@ import {
 import { bulkDeleteEmployees, bulkChangeStatus } from "./employeeBulk.controller.js";
 import { getEmployeeActivity } from "./employeeActivity.controller.js";
 import {
+  getEmployeeOverview,
+  addEmployeeNote,
+  deleteEmployeeNote,
+  addEmployeeDocument,
+  deleteEmployeeDocument,
+} from "./employeeRecords.controller.js";
+import {
   createEmployeeSchema,
   updateEmployeeSchema,
   changeEmployeePasswordSchema,
   bulkDeleteEmployeesSchema,
   bulkStatusEmployeesSchema,
+  createNoteSchema,
 } from "./employee.validator.js";
 import { validateBody, validateIdParam } from "../../middlewares/validate.middleware.js";
 import { requireLogin, requireOrganizationOrEmployee } from "../../middlewares/auth.middleware.js";
 import { requirePermission, requireModule, requireFeature } from "../../middlewares/permission.middleware.js";
 import { MODULES, FEATURES } from "../../config/modules.js";
 import { PERMISSIONS } from "../../config/permissions.js";
-import { uploadEmployeePhoto, uploadEmployeeSheet } from "../../middlewares/upload.middleware.js";
+import { uploadEmployeePhoto, uploadEmployeeSheet, uploadEmployeeDocument } from "../../middlewares/upload.middleware.js";
 
 const router = express.Router();
 
@@ -66,6 +74,22 @@ router.get("/:id/attendance", requirePermission(PERMISSIONS.EMPLOYEES_VIEW), val
 router.get("/:id/leaves", requirePermission(PERMISSIONS.EMPLOYEES_VIEW), validateIdParam, getEmployeeLeaves);
 
 router.get("/:id/leave-balance", requirePermission(PERMISSIONS.EMPLOYEES_VIEW), validateIdParam, getEmployeeLeaveBalance);
+
+// The numbers and records behind the panels of the detail page: performance,
+// hours, payroll, documents and notes. The payroll part inside is only filled
+// for somebody who also carries "salaries.view".
+router.get("/:id/overview", requirePermission(PERMISSIONS.EMPLOYEES_VIEW), validateIdParam, getEmployeeOverview);
+
+// The internal notes and the documents of one employee.
+router.post("/:id/notes", requirePermission(PERMISSIONS.EMPLOYEES_EDIT), validateIdParam, validateBody(createNoteSchema), addEmployeeNote);
+
+router.delete("/:id/notes/:noteId", requirePermission(PERMISSIONS.EMPLOYEES_EDIT), validateIdParam, deleteEmployeeNote);
+
+// The permission is asked before the file is read, so a request that is not
+// allowed never leaves a file behind on the disk.
+router.post("/:id/documents", requirePermission(PERMISSIONS.EMPLOYEES_EDIT), validateIdParam, uploadEmployeeDocument, addEmployeeDocument);
+
+router.delete("/:id/documents/:documentId", requirePermission(PERMISSIONS.EMPLOYEES_EDIT), validateIdParam, deleteEmployeeDocument);
 
 // What this person is busy with today: their tasks, their meetings, whether
 // they are in, and what they last did. It is read by the accordion of the

@@ -4,6 +4,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Avatar } from "@/components/common/Avatar";
+import { MyLoansPanel } from "@/components/dashboard/MyLoansPanel";
+import { MyMedicalPanel } from "@/components/dashboard/MyMedicalPanel";
+import { LateArrivalsCard, countMinutesLate } from "@/components/hr/LateArrivalsCard";
+import type { LateEntry } from "@/components/hr/LateArrivalsCard";
+import { useMyAttendance } from "@/hooks/useAttendance";
+import { formatDay } from "@/lib/date";
 import { useAuth } from "@/context/AuthContext";
 import { useTasks } from "@/hooks/useTasks";
 import { PERMISSIONS } from "@/lib/permissions";
@@ -26,6 +32,27 @@ export function EmployeeDashboardPage() {
     (task) => task.status === "todo" || task.status === "in_progress"
   );
   const completedTasks = myTasks.filter((task) => task.status === "completed");
+
+  // My own days of this month, to find the late ones.
+  const now = new Date()
+  const myMonthQuery = useMyAttendance({
+    year: now.getUTCFullYear(),
+    month: now.getUTCMonth() + 1,
+  })
+  const lateEntries: LateEntry[] = []
+  const myDays = myMonthQuery.data || []
+  myDays.forEach((day) => {
+    if (day.isLate) {
+      lateEntries.push({
+        key: day._id,
+        title: formatDay(day.date),
+        checkIn: day.checkIn,
+        minutesLate: countMinutesLate(day.checkIn),
+      })
+    }
+  })
+  // Newest day first.
+  lateEntries.reverse()
 
   return (
     <div>
@@ -82,6 +109,23 @@ export function EmployeeDashboardPage() {
             <p className="text-2xl font-semibold">{completedTasks.length}</p>
           </CardContent>
         </Card>
+
+        {/* Loans and medical facility of this employee, from the server. */}
+        <div className="grid gap-4 sm:col-span-2 lg:col-span-3 lg:grid-cols-2">
+          <MyLoansPanel />
+          <MyMedicalPanel />
+        </div>
+
+        {/* My late check ins of this month, with the time of each one. */}
+        <div className="sm:col-span-2 lg:col-span-3">
+          <LateArrivalsCard
+            title="My late arrivals"
+            description="Days this month you checked in at 09:30 or after"
+            summary={lateEntries.length + (lateEntries.length === 1 ? " day" : " days")}
+            emptyText="You were not late this month. Well done!"
+            entries={lateEntries}
+          />
+        </div>
 
         <Card className="sm:col-span-2 lg:col-span-3">
           <CardHeader>

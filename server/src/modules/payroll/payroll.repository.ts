@@ -3,6 +3,7 @@ import { Payslip } from "./payroll.model.js";
 import { PayrollSetting } from "./payrollSetting.model.js";
 import { Salary } from "../salary/salary.model.js";
 import { Attendance } from "../attendance/attendance.model.js";
+import { MedicalClaim } from "../medical/medical.model.js";
 import { LeaveType } from "../leaveType/leaveType.model.js";
 import { LeaveBalance } from "../leave/leaveBalance.model.js";
 import type { LeaveBalanceDocument } from "../leave/leaveBalance.model.js";
@@ -90,6 +91,22 @@ export async function findMonthAttendance(
     date: { $gte: firstDay, $lt: firstDayOfNextMonth },
   })
     .select("employee status isLate")
+    .lean();
+}
+
+// The approved medical claims of the whole organization for one month.
+// A claim saved before the approval flow has no status and counts as approved.
+export async function findApprovedMedicalClaims(
+  organizationId: string,
+  firstDay: Date,
+  firstDayOfNextMonth: Date
+) {
+  return MedicalClaim.find({
+    organization: organizationId,
+    status: { $nin: ["pending", "rejected"] },
+    claimDate: { $gte: firstDay, $lt: firstDayOfNextMonth },
+  })
+    .select("employee amount")
     .lean();
 }
 

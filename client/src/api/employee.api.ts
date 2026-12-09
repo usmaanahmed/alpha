@@ -3,6 +3,7 @@ import type {
   Employee,
   EmployeeLeave,
   EmployeeActivity,
+  EmployeeOverview,
 } from "@/types/employee.types";
 import type { Attendance, LeaveBalance } from "@/types/hr.types";
 
@@ -125,6 +126,58 @@ export async function getEmployeeLeaveBalanceRequest(input: {
 export async function getEmployeeActivityRequest(id: string) {
   const response = await axiosClient.get("/employees/" + id + "/activity");
   return response.data.data as EmployeeActivity;
+}
+
+// The numbers and records behind the panels of the detail page.
+export async function getEmployeeOverviewRequest(id: string) {
+  const response = await axiosClient.get("/employees/" + id + "/overview");
+  return response.data.data as EmployeeOverview;
+}
+
+export async function addEmployeeNoteRequest(input: {
+  id: string;
+  title: string;
+  body: string;
+}) {
+  const response = await axiosClient.post("/employees/" + input.id + "/notes", {
+    title: input.title,
+    body: input.body,
+  });
+  return response.data;
+}
+
+export async function deleteEmployeeNoteRequest(input: {
+  id: string;
+  noteId: string;
+}) {
+  const response = await axiosClient.delete(
+    "/employees/" + input.id + "/notes/" + input.noteId
+  );
+  return response.data;
+}
+
+// The file travels as multipart, in the field called "file".
+export async function uploadEmployeeDocumentRequest(input: {
+  id: string;
+  file: File;
+}) {
+  const formData = new FormData();
+  formData.append("file", input.file);
+  const response = await axiosClient.post(
+    "/employees/" + input.id + "/documents",
+    formData
+  );
+  return response.data;
+}
+
+export async function deleteEmployeeDocumentRequest(input: {
+  id: string;
+  documentId: string;
+}) {
+  const response = await axiosClient.delete(
+    "/employees/" + input.id + "/documents/" + input.documentId
+  );
+  return response.data;
 }
 
 export async function createEmployeeRequest(values: CreateEmployeeValues) {

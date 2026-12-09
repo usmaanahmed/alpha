@@ -110,6 +110,9 @@ export interface Payslip {
   eidBonusPercent: number;
   includeEidBonus: boolean;
   eidBonus: number;
+  // Approved medical claims of the month, paid back with the salary.
+  // Payslips made before this feature do not have it.
+  medicalClaim?: number;
   deductions: {
     loan: PayslipDeduction;
     meal: PayslipDeduction;

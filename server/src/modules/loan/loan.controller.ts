@@ -72,6 +72,18 @@ export async function getAllLoans(request: Request, response: Response) {
   });
 }
 
+// The loans of the employee who is logged in (data is null when there is none).
+export async function getMyLoans(request: Request, response: Response) {
+  const organizationId = String(request.user?.organizationId);
+  const employeeId = String(request.user?.employeeId);
+  const group = await loanService.getEmployeeLoans(organizationId, employeeId);
+
+  return response.status(200).json({
+    success: true,
+    data: group,
+  });
+}
+
 // The loans of one employee (data is null when the employee has no loan).
 export async function getEmployeeLoans(request: Request, response: Response) {
   const organizationId = String(request.user?.organizationId);

@@ -16,7 +16,8 @@
 //         - absent: every day the HR / admin marked absent costs one day of
 //           salary. The admin can edit this amount on a draft payslip.
 //   4. Fines (each with a reason) are taken from the salary too.
-//   5. net = gross + eid bonus - every deduction
+//   5. The medical claims approved for that month are added to the payslip.
+//   6. net = gross + eid bonus + medical claims - every deduction
 import mongoose from "mongoose";
 import * as repository from "./payroll.repository.js";
 import * as leaveRepository from "../leave/leave.repository.js";
@@ -118,8 +119,11 @@ function calculatePayslip(input: PayslipCalculationInput): PayslipNumbers {
     salary.totalDeductions + lateDeduction + halfDayDeduction + absentDeduction + fineTotal
   );
 
+  // The approved medical claims are paid back to the employee on top.
+  const medicalClaim = roundMoney(input.medicalClaim);
+
   let netSalary = roundMoney(
-    salary.grossSalary + salary.eidBonus - totalDeductions
+    salary.grossSalary + salary.eidBonus + medicalClaim - totalDeductions
   );
 
   if (netSalary < 0) {
@@ -139,6 +143,7 @@ function calculatePayslip(input: PayslipCalculationInput): PayslipNumbers {
     eidBonusPercent: input.eidBonusPercent,
     includeEidBonus: input.includeEidBonus,
     eidBonus: salary.eidBonus,
+    medicalClaim: medicalClaim,
     deductions: {
       loan: {
         mode: input.deductions.loan.mode,
@@ -418,6 +423,20 @@ export async function generatePayroll(
   const attendanceRows = await repository.findMonthAttendance(organizationId, firstDay, firstDayOfNextMonth);
   const countsByEmployee = countAttendance(attendanceRows);
 
+  // The approved medical claims of the month, added up for every employee.
+  const medicalRows = await repository.findApprovedMedicalClaims(organizationId, firstDay, firstDayOfNextMonth);
+  const medicalByEmployee: Record<string, number> = {};
+
+  for (const claim of medicalRows) {
+    const claimEmployeeId = String(claim.employee);
+
+    if (!medicalByEmployee[claimEmployeeId]) {
+      medicalByEmployee[claimEmployeeId] = 0;
+    }
+
+    medicalByEmployee[claimEmployeeId] = medicalByEmployee[claimEmployeeId] + claim.amount;
+  }
+
   let createdCount = 0;
   let updatedCount = 0;
   let paidCount = 0;
@@ -492,6 +511,7 @@ export async function generatePayroll(
       medicalPercent: settings.medicalPercent,
       eidBonusPercent: settings.eidBonusPercent,
       includeEidBonus: input.includeEidBonus,
+      medicalClaim: medicalByEmployee[employeeId] || 0,
       deductions: deductions,
       loanDue: loanDue,
       daysInMonth: daysInMonth,
@@ -593,6 +613,8 @@ export async function updatePayslip(
     medicalPercent: payslip.medicalPercent,
     eidBonusPercent: payslip.eidBonusPercent,
     includeEidBonus: input.includeEidBonus,
+    // Editing a draft keeps the medical amount counted at generation.
+    medicalClaim: payslip.medicalClaim || 0,
     deductions: deductions,
     loanDue: loanService.totalLoanDue(loanDues),
     daysInMonth: payslip.daysInMonth,

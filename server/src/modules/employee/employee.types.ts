@@ -1,4 +1,25 @@
 import type mongoose from "mongoose";
+import type { AttachmentData } from "../../types/attachment.schema.js";
+
+// One internal note about an employee.
+export interface EmployeeNote {
+  _id: mongoose.Types.ObjectId;
+  title: string;
+  body: string;
+  createdByName: string;
+  createdAt: Date;
+}
+
+// What the logged in person may see and do on the employee detail page.
+export interface OverviewAccess {
+  canSeePayroll: boolean;
+  canEdit: boolean;
+}
+
+export interface NoteInput {
+  title: string;
+  body?: string;
+}
 
 // What the logged in person may do with salaries.
 export interface SalaryAccess {
@@ -132,6 +153,9 @@ export interface EmployeeDocument extends mongoose.Document {
   // Filled when the employee leaves the organization.
   exitDate: Date | null;
   exitReason: string;
+  // Not loaded unless asked for (see select: false in the model).
+  documents: AttachmentData[];
+  notes: EmployeeNote[];
   createdAt: Date;
   updatedAt: Date;
 }

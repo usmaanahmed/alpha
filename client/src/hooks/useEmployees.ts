@@ -7,6 +7,11 @@ import {
   getEmployeeLeavesRequest,
   getEmployeeLeaveBalanceRequest,
   getEmployeeActivityRequest,
+  getEmployeeOverviewRequest,
+  addEmployeeNoteRequest,
+  deleteEmployeeNoteRequest,
+  uploadEmployeeDocumentRequest,
+  deleteEmployeeDocumentRequest,
   createEmployeeRequest,
   updateEmployeeRequest,
   changeEmployeePasswordRequest,
@@ -87,6 +92,74 @@ export function useEmployeeActivity(id: string, isOpen: boolean) {
     // The panel says what is happening RIGHT NOW, so an answer older than a
     // minute is read again the next time the row is opened.
     staleTime: 60 * 1000,
+  });
+}
+
+// The panels of the detail page: performance, hours, payroll, documents, notes.
+export function useEmployeeOverview(id: string) {
+  return useQuery({
+    queryKey: ["employeeOverview", id],
+    queryFn: () => getEmployeeOverviewRequest(id),
+  });
+}
+
+export function useAddEmployeeNote() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: addEmployeeNoteRequest,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["employeeOverview"] });
+      toast.success("Note added");
+    },
+    onError: (error) => {
+      toast.error(getErrorMessage(error));
+    },
+  });
+}
+
+export function useDeleteEmployeeNote() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: deleteEmployeeNoteRequest,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["employeeOverview"] });
+      toast.success("Note deleted");
+    },
+    onError: (error) => {
+      toast.error(getErrorMessage(error));
+    },
+  });
+}
+
+export function useUploadEmployeeDocument() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: uploadEmployeeDocumentRequest,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["employeeOverview"] });
+      toast.success("Document uploaded");
+    },
+    onError: (error) => {
+      toast.error(getErrorMessage(error));
+    },
+  });
+}
+
+export function useDeleteEmployeeDocument() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: deleteEmployeeDocumentRequest,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["employeeOverview"] });
+      toast.success("Document deleted");
+    },
+    onError: (error) => {
+      toast.error(getErrorMessage(error));
+    },
   });
 }
 

@@ -51,6 +51,12 @@ export async function getAllLoansRequest() {
   return response.data.data as EmployeeLoanGroup[];
 }
 
+// The loans of the employee who is logged in. null when they never took one.
+export async function getMyLoansRequest() {
+  const response = await axiosClient.get("/loans/mine");
+  return response.data.data as EmployeeLoanGroup | null;
+}
+
 // The loans of one employee. null when the employee never took a loan.
 export async function getEmployeeLoansRequest(employeeId: string) {
   const response = await axiosClient.get("/loans/employee/" + employeeId);

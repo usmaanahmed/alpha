@@ -65,6 +65,8 @@ export interface PayslipNumbers {
   eidBonusPercent: number;
   includeEidBonus: boolean;
   eidBonus: number;
+  // The approved medical claims of this month, added to the net salary.
+  medicalClaim: number;
   deductions: PayslipDeductions;
   // The loan installment of this month, counted from the loans. The loan
   // deduction above is this amount, unless the admin typed another one.
@@ -109,6 +111,7 @@ export interface PayslipCalculationInput {
   medicalPercent: number;
   eidBonusPercent: number;
   includeEidBonus: boolean;
+  medicalClaim: number;
   deductions: SalaryDeductions;
   loanDue: number;
   daysInMonth: number;

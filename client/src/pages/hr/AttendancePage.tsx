@@ -6,6 +6,8 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { AttendanceSummaryCards } from "@/components/hr/AttendanceSummaryCards";
 import { AttendanceDayTable } from "@/components/hr/AttendanceDayTable";
 import type { EmployeeDayRow } from "@/components/hr/AttendanceDayTable";
+import { LateArrivalsCard, countMinutesLate } from "@/components/hr/LateArrivalsCard";
+import type { LateEntry } from "@/components/hr/LateArrivalsCard";
 import { MarkAttendanceDialog } from "@/components/hr/MarkAttendanceDialog";
 import { useAttendanceOfDay, useMarkAttendance } from "@/hooks/useAttendance";
 import { useOpenCreateFromUrl } from "@/hooks/useOpenCreateFromUrl";
@@ -90,6 +92,20 @@ export function AttendancePage() {
     }
 
     return true;
+  });
+
+  // Everybody who checked in late on this day, with the time they came.
+  const lateEntries: LateEntry[] = [];
+  employeeRows.forEach((row) => {
+    if (row.attendance && row.attendance.isLate) {
+      lateEntries.push({
+        key: row.employeeId,
+        title: row.name,
+        subtitle: row.departmentName,
+        checkIn: row.attendance.checkIn,
+        minutesLate: countMinutesLate(row.attendance.checkIn),
+      });
+    }
   });
 
   function openCreateForm() {
@@ -242,6 +258,17 @@ export function AttendancePage() {
           extraTile={{ label: "Not marked", value: notMarkedCount }}
           selected={statusFilter}
           onSelect={setStatusFilter}
+        />
+      </div>
+
+      {/* Who came late on this day (09:30 or after). */}
+      <div className="mb-6">
+        <LateArrivalsCard
+          title={date === today ? "Late today" : "Late on this day"}
+          description="Employees who checked in at 09:30 or after"
+          summary={lateEntries.length + (lateEntries.length === 1 ? " person" : " people")}
+          emptyText="Nobody was late on this day."
+          entries={lateEntries}
         />
       </div>
 

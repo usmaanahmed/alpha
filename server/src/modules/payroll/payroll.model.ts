@@ -51,6 +51,8 @@ const payslipSchema = new mongoose.Schema(
     eidBonusPercent: { type: Number, default: 0 },
     includeEidBonus: { type: Boolean, default: false },
     eidBonus: { type: Number, default: 0 },
+    // The approved medical claims of this month, paid back with the salary.
+    medicalClaim: { type: Number, default: 0 },
 
     // --- The deductions set by the organization ---
     deductions: {

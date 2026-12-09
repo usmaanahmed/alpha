@@ -32,6 +32,19 @@ export function getAttachmentUrl(fileName: string) {
   return serverUrl + "/uploads/tasks/" + fileName;
 }
 
+// The same idea for the documents of an employee, which live in their own
+// folder: /uploads/employee-documents/document-...pdf
+export function getEmployeeDocumentUrl(fileName: string) {
+  if (!fileName) {
+    return "";
+  }
+
+  const apiUrl = import.meta.env.VITE_API_URL || "/api";
+  const serverUrl = apiUrl.replace(/\/api\/?$/, "");
+
+  return serverUrl + "/uploads/employee-documents/" + fileName;
+}
+
 // The size in bytes is a huge number like 1536000, and nobody reads that.
 // We turn it into "1.5 MB".
 export function formatFileSize(bytes: number) {

@@ -7,6 +7,7 @@ import {
   getPendingLoansRequest,
   getAllLoansRequest,
   getEmployeeLoansRequest,
+  getMyLoansRequest,
 } from "@/api/loan.api";
 import type { LoanValues } from "@/api/loan.api";
 import { getErrorMessage } from "@/api/axiosClient";
@@ -73,6 +74,14 @@ export function useAllLoans() {
   return useQuery({
     queryKey: ["allLoans"],
     queryFn: getAllLoansRequest,
+  });
+}
+
+// The loans of the employee who is logged in, for their dashboard.
+export function useMyLoans() {
+  return useQuery({
+    queryKey: ["myLoans"],
+    queryFn: getMyLoansRequest,
   });
 }
 

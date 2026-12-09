@@ -197,3 +197,81 @@ export interface EmployeeActivity {
 
   timeline: EmployeeActivityEvent[];
 }
+
+// ---------------------------------------------------------------------------
+// The overview of the employee detail page (performance, hours, payroll,
+// documents and notes). Every number is counted by the server.
+// ---------------------------------------------------------------------------
+
+export interface EmployeeOverviewMonth {
+  // 1 is January.
+  month: number;
+  total: number;
+  completed: number;
+  // Percent of the due tasks that are completed. null when nothing was due.
+  score: number | null;
+}
+
+export interface EmployeeOverviewDocument {
+  _id: string;
+  fileName: string;
+  originalName: string;
+  mimeType: string;
+  size: number;
+  uploadedAt: string;
+}
+
+export interface EmployeeOverviewNote {
+  _id: string;
+  title: string;
+  body: string;
+  createdByName: string;
+  createdAt: string;
+}
+
+export interface EmployeeOverviewPayroll {
+  basicSalary: number;
+  houseRent: number;
+  utilities: number;
+  grossSalary: number;
+  deductions: {
+    loan: number;
+    meal: number;
+    leave: number;
+    tax: number;
+  };
+  totalDeductions: number;
+  netSalary: number;
+}
+
+export interface EmployeeOverview {
+  performance: {
+    year: number;
+    months: EmployeeOverviewMonth[];
+    totalTasks: number;
+    completedTasks: number;
+    overallScore: number | null;
+    lastYearScore: number | null;
+  };
+  hours: {
+    weekStart: string;
+    // Monday to Sunday.
+    days: { date: string; hours: number }[];
+    totalHours: number;
+  };
+  // The days this year the employee checked in after 09:30, newest first.
+  lateness: {
+    year: number;
+    lateThisMonth: number;
+    lateThisYear: number;
+    days: { date: string; checkIn: string | null; minutesLate: number }[];
+  };
+  // false when the person may not see salaries. payroll is null then, and
+  // also when the employee has no salary yet.
+  canSeePayroll: boolean;
+  payroll: EmployeeOverviewPayroll | null;
+  documents: EmployeeOverviewDocument[];
+  notes: EmployeeOverviewNote[];
+  // May this person add and delete notes and documents?
+  canEdit: boolean;
+}

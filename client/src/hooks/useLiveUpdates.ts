@@ -15,7 +15,7 @@ import { connectSocket } from "@/lib/socket";
 // under every one of those five modules: whichever of them changes, the panel
 // somebody has open reads itself again.
 const KEYS_OF_MODULE: Record<string, string[]> = {
-  employees: ["employees", "dashboard-stats", "employeeActivity"],
+  employees: ["employees", "dashboard-stats", "employeeActivity", "employeeOverview"],
   departments: ["departments", "active-departments", "dashboard-stats"],
   teams: ["teams", "my-teams", "dashboard-stats"],
   // A task also changes the two charts of the dashboard, which the server
@@ -26,6 +26,7 @@ const KEYS_OF_MODULE: Record<string, string[]> = {
     "task-progress",
     "department-tasks",
     "employeeActivity",
+    "employeeOverview",
   ],
   meetings: ["meetings", "dashboard-stats", "employeeActivity"],
   holidays: ["holidays", "dashboard-stats"],
@@ -38,12 +39,13 @@ const KEYS_OF_MODULE: Record<string, string[]> = {
     "attendance",
     "dashboard-stats",
     "employeeActivity",
+    "employeeOverview",
   ],
-  attendance: ["attendance", "dashboard-stats", "employeeActivity"],
+  attendance: ["attendance", "dashboard-stats", "employeeActivity", "employeeOverview"],
   cheques: ["cheques", "dashboard-stats"],
   // A salary that changes moves the list and the one salary a view dialog
   // may be showing right now.
-  salaries: ["salaries", "salary"],
+  salaries: ["salaries", "salary", "employeeOverview"],
   // The payroll settings also change the amounts of the salary list, and
   // generating takes half days from the annual leave balance.
   payroll: [
@@ -53,13 +55,23 @@ const KEYS_OF_MODULE: Record<string, string[]> = {
     "salaries",
     "salary",
     "leaveBalance",
+    // A paid payslip collects the loan installment.
+    "myLoans",
+    "allLoans",
   ],
   // A role that changes also changes what the people carrying it may do, so
   // "my-profile" is read again: the menu of somebody who just gained or lost
   // a permission follows without a reload.
   roles: ["roles", "active-roles", "my-profile"],
   // An approved loan request also creates the real loan.
-  loans: ["loanRequests", "myLoanRequests", "pendingLoans", "allLoans", "loanEmployees"],
+  loans: [
+    "loanRequests",
+    "myLoanRequests",
+    "myLoans",
+    "pendingLoans",
+    "allLoans",
+    "loanEmployees",
+  ],
   medical: ["medicalRequests", "myMedical", "medicalClaims", "medicalEmployees"],
 };
 

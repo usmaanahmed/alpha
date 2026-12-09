@@ -133,6 +133,16 @@ export function PayslipTable(props: PayslipTableProps) {
       ),
     },
     {
+      id: "medicalClaim",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Medical" />
+      ),
+      // Approved medical claims of the month, paid back with the salary.
+      accessorFn: (payslip) => payslip.medicalClaim || 0,
+      size: 120,
+      cell: ({ row }) => <Money amount={row.original.medicalClaim || 0} />,
+    },
+    {
       accessorKey: "lateDays",
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Late" />

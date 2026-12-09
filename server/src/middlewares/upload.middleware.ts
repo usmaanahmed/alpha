@@ -608,3 +608,79 @@ export function deleteFileUploads(files: { path: string }[]) {
     }
   }
 }
+
+// ---------------------------------------------------------------------------
+// The documents of an employee (contract, CV, certificates...)
+// ---------------------------------------------------------------------------
+
+const EMPLOYEE_DOCUMENT_FOLDER = path.join(UPLOAD_FOLDER, "employee-documents");
+fs.mkdirSync(EMPLOYEE_DOCUMENT_FOLDER, { recursive: true });
+
+const employeeDocumentStorage = multer.diskStorage({
+  destination: (req, file, callback) => {
+    callback(null, EMPLOYEE_DOCUMENT_FOLDER);
+  },
+  filename: (req, file, callback) => {
+    const extension = path.extname(file.originalname).toLowerCase();
+    const randomPart = Math.round(Math.random() * 1000000000);
+    callback(null, "document-" + Date.now() + "-" + randomPart + extension);
+  },
+});
+
+// It accepts the same kinds of file as a task document.
+const employeeDocumentUpload = multer({
+  storage: employeeDocumentStorage,
+  limits: {
+    fileSize: MAX_TASK_FILE_SIZE,
+  },
+  fileFilter: (req, file, callback) => {
+    const extension = path.extname(file.originalname).toLowerCase();
+
+    const extensionIsAllowed = ALLOWED_TASK_FILE_EXTENSIONS.includes(extension);
+    const typeIsAllowed =
+      ALLOWED_TASK_FILE_TYPES.includes(file.mimetype) ||
+      file.mimetype === "application/octet-stream";
+
+    if (!extensionIsAllowed || !typeIsAllowed) {
+      return callback(
+        new Error("Only images, PDF, Word, Excel and PowerPoint files are allowed")
+      );
+    }
+
+    callback(null, true);
+  },
+});
+
+// "file" is the name of the field the React page sends. One file at a time.
+export function uploadEmployeeDocument(req: Request, res: Response, next: NextFunction) {
+  employeeDocumentUpload.single("file")(req, res, (error: any) => {
+    if (error) {
+      const message =
+        error.code === "LIMIT_FILE_SIZE"
+          ? "The file is too big, please use a file under 10 MB"
+          : error.message;
+
+      return res.status(400).json({
+        success: false,
+        message: message,
+      });
+    }
+
+    next();
+  });
+}
+
+// Delete one employee document from the disk by its file name.
+export function deleteEmployeeDocumentFile(fileName: string) {
+  if (!fileName) {
+    return;
+  }
+
+  const filePath = path.join(EMPLOYEE_DOCUMENT_FOLDER, path.basename(fileName));
+
+  try {
+    fs.unlinkSync(filePath);
+  } catch (error) {
+    // The file was not there. That is not a problem for us.
+  }
+}

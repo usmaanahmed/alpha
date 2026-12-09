@@ -85,3 +85,9 @@ export const bulkStatusEmployeesSchema = z.object({
   ids: employeeIdList,
   status: z.enum(["active", "inactive"]),
 });
+
+// The internal note form of the employee detail page.
+export const createNoteSchema = z.object({
+  title: z.string().trim().min(1, "Note title is required").max(100, "Title is too long"),
+  body: z.string().trim().max(1000, "The note is too long").optional(),
+});

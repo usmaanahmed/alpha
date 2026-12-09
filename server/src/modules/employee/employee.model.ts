@@ -3,6 +3,31 @@ import type { EmploymentType, Gender, EmployeeDocument } from "./employee.types.
 export type { EmploymentType, Gender, EmployeeDocument } from "./employee.types.js";
 
 import mongoose from "mongoose";
+import { attachmentSchema } from "../../types/attachment.schema.js";
+
+// One internal note that HR wrote about the employee. It is its own schema,
+// so mongoose gives every note an _id we can use to delete it.
+const noteSchema = new mongoose.Schema({
+  title: {
+    type: String,
+    required: true,
+    trim: true,
+  },
+  body: {
+    type: String,
+    default: "",
+    trim: true,
+  },
+  // Who wrote it: the name of the employee, or "Organization".
+  createdByName: {
+    type: String,
+    default: "",
+  },
+  createdAt: {
+    type: Date,
+    default: Date.now,
+  },
+});
 
 const employeeSchema = new mongoose.Schema({
   name: {
@@ -87,6 +112,19 @@ const employeeSchema = new mongoose.Schema({
     type: String,
     default: "",
     trim: true,
+  },
+  // The papers of the employee (contract, CV...) and the internal notes.
+  // select: false keeps them out of the employee list, so the table does not
+  // carry them. Only the detail page asks for them by name.
+  documents: {
+    type: [attachmentSchema],
+    default: [],
+    select: false,
+  },
+  notes: {
+    type: [noteSchema],
+    default: [],
+    select: false,
   },
 }, {
   timestamps: true,

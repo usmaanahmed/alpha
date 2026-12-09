@@ -5,17 +5,28 @@ import {
   getPendingLoans,
   getAllLoans,
   getEmployeeLoans,
+  getMyLoans,
   collectInstallment,
 } from "./loan.controller.js";
 import { loanSchema, collectSchema } from "./loan.validator.js";
 import { validateBody, validateIdParam } from "../../middlewares/validate.middleware.js";
-import { requireLogin, requireOrganization } from "../../middlewares/auth.middleware.js";
+import {
+  requireLogin,
+  requireOrganization,
+  requireEmployee,
+} from "../../middlewares/auth.middleware.js";
 
 const router = express.Router();
 
-// For now only the organization account (the admin) uses the loan pages, so
-// there is no loan permission yet. One can be added when employees get access.
-router.use(requireLogin, requireOrganization);
+router.use(requireLogin);
+
+// An employee reads only their own loans (for the employee dashboard). This
+// route is above requireOrganization on purpose, because an employee is not
+// the organization account.
+router.get("/mine", requireEmployee, getMyLoans);
+
+// Every route below is only for the organization account (the admin).
+router.use(requireOrganization);
 
 router.get("/employees", getLoanEmployees);
 

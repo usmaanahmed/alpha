@@ -7,9 +7,8 @@ import {
   MapPin,
   Cake,
   User,
-  Globe,
-  AtSign,
-  Link as LinkIcon,
+  Briefcase,
+  GraduationCap,
   LogOut,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -17,6 +16,7 @@ import { Card } from "@/components/ui/card";
 import { FullPageLoader } from "@/components/common/FullPageLoader";
 import { EmployeeLeaveDonuts } from "@/components/employees/EmployeeLeaveDonuts";
 import { EmployeeAttendanceCalendar } from "@/components/employees/EmployeeAttendanceCalendar";
+import { LateArrivalsCard } from "@/components/hr/LateArrivalsCard";
 import { EmployeeLoansSection } from "@/components/employees/EmployeeLoansSection";
 import {
   EmployeePerformanceCard,
@@ -24,10 +24,11 @@ import {
   EmployeeDocumentsCard,
   EmployeeNotesCard,
   EmployeePayrollCard,
-} from "@/components/employees/EmployeeDemoPanels";
+} from "@/components/employees/EmployeeOverviewPanels";
 import {
   useEmployee,
   useEmployeeAttendance,
+  useEmployeeOverview,
   useEmployeeLeaveBalance,
 } from "@/hooks/useEmployees";
 import { useAuth } from "@/context/AuthContext";
@@ -47,8 +48,9 @@ const EMPLOYMENT_TYPE_LABEL: Record<string, string> = {
 // profile rail on the left, the rich cards in the middle, and the calendar
 // and payroll on the right.
 //
-// Some cards (performance, hours, documents, payroll, notes) show demo data,
-// because the database does not keep those yet — see EmployeeDemoPanels.
+// Every card shows real data from the server: the profile, leave balance and
+// attendance have their own requests, and the performance, hours, payroll,
+// documents and notes come from one overview request.
 export function EmployeeDetailPage() {
   // The id sits in the url, for example /organization/employees/6650f1...
   const params = useParams();
@@ -66,6 +68,8 @@ export function EmployeeDetailPage() {
   const [attendanceYear, setAttendanceYear] = useState(now.getFullYear());
 
   const employeeQuery = useEmployee(employeeId);
+  const overviewQuery = useEmployeeOverview(employeeId);
+  const overview = overviewQuery.data;
   const balanceQuery = useEmployeeLeaveBalance({ id: employeeId, year: year });
   const attendanceQuery = useEmployeeAttendance({
     id: employeeId,
@@ -162,24 +166,11 @@ export function EmployeeDetailPage() {
                 label="Employment Type"
                 value={EMPLOYMENT_TYPE_LABEL[employee.employmentType]}
               />
-              {/* Work model is not kept in the database yet, so it is a fixed
-                  demo value for now. */}
-              <FactRow label="Work Model" value="Hybrid" />
+              <FactRow label="Department" value={employee.department?.name} />
               <FactRow
                 label="Join Date"
                 value={formatDay(employee.joiningDate)}
               />
-            </div>
-
-            {/* The social links. They are not stored yet either, so they are
-                shown as plain, non-clicking icons to match the snapshot. */}
-            <div className="mt-5 flex w-full items-center gap-3">
-              <span className="text-xs text-muted-foreground">Social Media:</span>
-              <div className="flex gap-2">
-                <SocialIcon icon={Globe} />
-                <SocialIcon icon={AtSign} />
-                <SocialIcon icon={LinkIcon} />
-              </div>
             </div>
 
             {/* An employee who has left keeps a small red note. */}
@@ -221,6 +212,16 @@ export function EmployeeDetailPage() {
               />
               <IconRow icon={Mail} label="Email Address" value={employee.email} />
               <IconRow icon={Phone} label="Phone" value={employee.phone} />
+              <IconRow
+                icon={Briefcase}
+                label="Role"
+                value={employee.role?.name}
+              />
+              <IconRow
+                icon={GraduationCap}
+                label="Qualification"
+                value={employee.qualification}
+              />
               <IconRow icon={MapPin} label="Address" value={employee.address} />
             </div>
           </Card>
@@ -233,14 +234,47 @@ export function EmployeeDetailPage() {
             isLoading={balanceQuery.isLoading}
           />
 
-          <EmployeePerformanceCard />
+          {overview ? (
+            <>
+              <EmployeePerformanceCard performance={overview.performance} />
 
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-            <EmployeeHoursCard />
-            <EmployeeDocumentsCard />
-          </div>
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                <EmployeeHoursCard hours={overview.hours} />
+                <EmployeeDocumentsCard
+                  employeeId={employeeId}
+                  documents={overview.documents}
+                  canEdit={overview.canEdit}
+                />
+              </div>
 
-          <EmployeeNotesCard />
+              {/* How many days this employee came late, and at what time. */}
+              <LateArrivalsCard
+                title="Late arrivals"
+                description={'Check in at 09:30 or after, in ' + overview.lateness.year}
+                summary={
+                  overview.lateness.lateThisMonth +
+                  ' this month · ' +
+                  overview.lateness.lateThisYear +
+                  ' this year'
+                }
+                emptyText="No late check in this year."
+                entries={overview.lateness.days.map((day) => ({
+                  key: day.date,
+                  title: formatDay(day.date),
+                  checkIn: day.checkIn,
+                  minutesLate: day.minutesLate,
+                }))}
+              />
+
+              <EmployeeNotesCard
+                employeeId={employeeId}
+                notes={overview.notes}
+                canEdit={overview.canEdit}
+              />
+            </>
+          ) : (
+            <OverviewPlaceholder isLoading={overviewQuery.isLoading} />
+          )}
         </div>
 
         {/* --- RIGHT RAIL: the calendar and the payroll. --- */}
@@ -255,7 +289,12 @@ export function EmployeeDetailPage() {
             canGoNext={!isThisMonth}
           />
 
-          <EmployeePayrollCard />
+          {overview ? (
+            <EmployeePayrollCard
+              canSeePayroll={overview.canSeePayroll}
+              payroll={overview.payroll}
+            />
+          ) : null}
         </div>
 
         {/* --- LOANS: a full-width section, for the org admin only. --- */}
@@ -266,6 +305,16 @@ export function EmployeeDetailPage() {
         ) : null}
       </div>
     </div>
+  );
+}
+
+// Shown in the middle column while the overview request is loading, or when
+// it failed.
+function OverviewPlaceholder(props: { isLoading: boolean }) {
+  return (
+    <Card className="items-center border-dashed py-16 text-center text-sm text-muted-foreground">
+      {props.isLoading ? "Loading..." : "Could not load the employee details."}
+    </Card>
   );
 }
 
@@ -359,19 +408,5 @@ function IconRow(props: {
         </p>
       </div>
     </div>
-  );
-}
-
-// One social media icon, drawn as a soft square. It does not link anywhere
-// yet, because the profile does not store social links.
-function SocialIcon(props: {
-  icon: React.ComponentType<{ className?: string }>;
-}) {
-  const Icon = props.icon;
-
-  return (
-    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-      <Icon className="h-4 w-4" />
-    </span>
   );
 }

@@ -130,6 +130,14 @@ export function PayslipDetailDialog(props: {
                 sign="+"
               />
             ) : null}
+            {payslip.medicalClaim ? (
+              <MoneyLine
+                label="Medical claims"
+                note="Approved medical claims of this month"
+                amount={payslip.medicalClaim}
+                sign="+"
+              />
+            ) : null}
           </div>
 
           {/* --- Deductions --- */}
@@ -195,7 +203,7 @@ export function PayslipDetailDialog(props: {
           <div className="rounded-md border bg-muted/30 p-3">
             <MoneyLine
               label="Net salary"
-              note="Gross + eid bonus - total deductions"
+              note="Gross + eid bonus + medical claims - total deductions"
               amount={payslip.netSalary}
               strong
             />

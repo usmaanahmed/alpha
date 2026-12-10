@@ -40,7 +40,7 @@ export function MedicalDocumentPicker(props: {
 
   return (
     <div className="flex flex-col gap-2">
-      <Label>Documents (optional)</Label>
+      <Label>Documents (required)</Label>
 
       <div className="flex flex-wrap items-center gap-2">
         <Button

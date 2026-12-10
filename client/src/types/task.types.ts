@@ -19,7 +19,8 @@ export interface TaskPerson {
   name: string;
   email: string;
   photo: string;
-  // Only the assignee carries it (used for the WhatsApp button).
+  // The assignee and the person who gave the task carry it (used for the
+  // WhatsApp button).
   phone?: string;
 }
 

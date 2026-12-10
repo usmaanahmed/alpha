@@ -91,6 +91,15 @@ export async function createClaim(
   // applies for themselves (pending until somebody answers).
   requestedBy: "admin" | "employee"
 ): Promise<MedicalResult> {
+  // A claim needs proof (a bill or report) and a note.
+  if (files.length === 0) {
+    return { status: "invalid", message: "Please attach at least one document" };
+  }
+
+  if ((input.note || "").trim() === "") {
+    return { status: "invalid", message: "Please write a note" };
+  }
+
   // The employee must be an active employee of MY organization.
   if (!mongoose.isValidObjectId(input.employeeId)) {
     return { status: "invalid", message: "Please choose an employee" };

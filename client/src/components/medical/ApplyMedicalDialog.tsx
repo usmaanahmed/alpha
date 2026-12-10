@@ -64,7 +64,13 @@ export function ApplyMedicalDialog(props: {
     }
   }
 
-  const canSubmit = amountText !== '' && errorMessage === '' && !createClaim.isPending
+  // A claim needs at least one document and a note.
+  const canSubmit =
+    amountText !== '' &&
+    errorMessage === '' &&
+    note.trim() !== '' &&
+    files.length > 0 &&
+    !createClaim.isPending
 
   function submitClaim() {
     if (!employee || !canSubmit) {
@@ -129,7 +135,7 @@ export function ApplyMedicalDialog(props: {
           </div>
 
           <div className="flex flex-col gap-2">
-            <Label htmlFor="medical-note">Note (optional)</Label>
+            <Label htmlFor="medical-note">Note (required)</Label>
             <Input
               id="medical-note"
               maxLength={200}

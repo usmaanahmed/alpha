@@ -281,6 +281,106 @@ export function daysUntil(meeting: Meeting) {
 }
 
 // ---------------------------------------------------------------------------
+// How far away a meeting is (the badges of the "Upcoming meetings" panel)
+// ---------------------------------------------------------------------------
+
+export type MeetingTimeframe =
+  | "today"
+  | "tomorrow"
+  | "this_week"
+  | "this_month"
+  | "later";
+
+export const MEETING_TIMEFRAME_OPTIONS: {
+  value: MeetingTimeframe;
+  label: string;
+}[] = [
+  { value: "today", label: "Today" },
+  { value: "tomorrow", label: "Tomorrow" },
+  { value: "this_week", label: "This Week" },
+  { value: "this_month", label: "This Month" },
+  { value: "later", label: "Later" },
+];
+
+// Which badge a meeting gets. We count whole days from today's date (not
+// hours), so a meeting at 09:00 tomorrow is "Tomorrow" even late tonight.
+// - day 0            -> Today
+// - day 1            -> Tomorrow
+// - day 2 to day 7   -> This Week  (after tomorrow, but within 7 days)
+// - day 8 to day 30  -> This Month (more than a week away)
+// - day 31 and later -> Later      (so a meeting two months away is never
+//                                   called "This Month")
+export function getMeetingTimeframe(meeting: Meeting): MeetingTimeframe {
+  const days = daysUntil(meeting);
+
+  if (days <= 0) {
+    return "today";
+  }
+  if (days === 1) {
+    return "tomorrow";
+  }
+  if (days <= 7) {
+    return "this_week";
+  }
+  if (days <= 30) {
+    return "this_month";
+  }
+  return "later";
+}
+
+export function getMeetingTimeframeLabel(timeframe: MeetingTimeframe) {
+  const option = MEETING_TIMEFRAME_OPTIONS.find(
+    (item) => item.value === timeframe
+  );
+  return option ? option.label : timeframe;
+}
+
+// The open meetings that have not ENDED yet, soonest first.
+//
+// This is not the same as buildUpcomingMeetings further down: that one drops
+// a meeting the moment it starts. Here a meeting that already started and is
+// still running stays in the list, so the dashboard can say "Happening now".
+// now is passed in (instead of read here) so the panel decides when the
+// clock moves.
+export function buildMeetingsAhead(meetings: Meeting[], now: number) {
+  return meetings
+    .filter(
+      (meeting) =>
+        isOpenMeeting(meeting) && new Date(meeting.endAt).getTime() > now
+    )
+    .sort(
+      (a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime()
+    );
+}
+
+// The link to open an online meeting, or "" when there is none. We only
+// trust a location that really is a web address, so a typed room name never
+// becomes a broken link.
+export function getMeetingJoinLink(meeting: Meeting) {
+  const location = meeting.location.trim();
+
+  if (meeting.meetingType !== "online") {
+    return "";
+  }
+  if (location.startsWith("https://") || location.startsWith("http://")) {
+    return location;
+  }
+  return "";
+}
+
+// The short "where" text of a meeting. A long web address is not worth
+// showing in a small row (the Join button carries it), so it reads "Online".
+export function getMeetingPlaceText(meeting: Meeting) {
+  if (getMeetingJoinLink(meeting) !== "") {
+    return "Online";
+  }
+  if (meeting.location.trim() !== "") {
+    return meeting.location;
+  }
+  return getMeetingTypeLabel(meeting.meetingType);
+}
+
+// ---------------------------------------------------------------------------
 // The dashboard numbers
 // ---------------------------------------------------------------------------
 

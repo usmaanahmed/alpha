@@ -31,11 +31,11 @@ export async function findTasks(filter: Record<string, unknown>) {
     // that writes a name also draws the small round picture next to it.
     .populate("assignedTo", "name email photo phone")
     .populate("department", "name")
-    .populate("assignedByEmployee", "name email photo")
+    .populate("assignedByEmployee", "name email photo phone")
     // The timeline keeps only ids, so we ask for the two names of every
     // line as well. Without this the dialog would show empty rows.
     .populate("assignmentHistory.employee", "name email photo")
-    .populate("assignmentHistory.byEmployee", "name email photo")
+    .populate("assignmentHistory.byEmployee", "name email photo phone")
     // The documents keep only the id of the person who sent them, and the
     // list shows that name under every file.
     .populate("attachments.uploadedBy", "name email photo")
@@ -54,9 +54,9 @@ export async function findTask(task: TaskDocument) {
   return Task.findById(task._id)
     .populate("assignedTo", "name email photo phone")
     .populate("department", "name")
-    .populate("assignedByEmployee", "name email photo")
+    .populate("assignedByEmployee", "name email photo phone")
     .populate("assignmentHistory.employee", "name email photo")
-    .populate("assignmentHistory.byEmployee", "name email photo")
+    .populate("assignmentHistory.byEmployee", "name email photo phone")
     .populate("attachments.uploadedBy", "name email photo")
     .lean();
 }

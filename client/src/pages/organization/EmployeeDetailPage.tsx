@@ -20,6 +20,7 @@ import { EmployeeLeaveDonuts } from "@/components/employees/EmployeeLeaveDonuts"
 import { EmployeeAttendanceCalendar } from "@/components/employees/EmployeeAttendanceCalendar";
 import { LateArrivalsCard } from "@/components/hr/LateArrivalsCard";
 import { EmployeeLoansSection } from "@/components/employees/EmployeeLoansSection";
+import { EmployeeMedicalSection } from "@/components/employees/EmployeeMedicalSection";
 import {
   EmployeePerformanceCard,
   EmployeeHoursCard,
@@ -341,6 +342,11 @@ export function EmployeeDetailPage(props: { isMyProfile?: boolean }) {
         {/* --- LOANS: a full-width section, for the org admin only. --- */}
         {isOrganizationAdmin ? (
           <EmployeeLoansSection employeeId={employeeId} />
+        ) : null}
+
+        {/* --- MEDICAL: right below the loans, for the org admin only. --- */}
+        {isOrganizationAdmin ? (
+          <EmployeeMedicalSection employeeId={employeeId} />
         ) : null}
       </div>
     </div>

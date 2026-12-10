@@ -15,6 +15,8 @@ export interface LoanRequest {
   loanType: LoanRequestType
   // A normal loan: the money asked for. A car loan: the price of the car.
   amount: number
+  // Why the employee needs the loan.
+  reason: string
   months: number
   downPayment: number
   employeeDownPayment: number

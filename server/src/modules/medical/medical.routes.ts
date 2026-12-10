@@ -5,6 +5,7 @@ import {
   createMyClaim,
   getClaims,
   getMyMedical,
+  getEmployeeMedical,
   approveClaim,
   rejectClaim,
 } from "./medical.controller.js";
@@ -60,6 +61,9 @@ router.get(
 router.get("/employees", requireOrganization, getMedicalEmployees);
 
 router.get("/claims", requireOrganization, getClaims);
+
+// The medical limit and claims of one employee (for the employee profile).
+router.get("/employee/:id", requireOrganization, validateIdParam, getEmployeeMedical);
 
 router.post(
   "/",

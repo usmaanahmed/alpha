@@ -13,6 +13,8 @@ export interface LoanRequestDocument extends mongoose.Document {
   loanType: LoanRequestType;
   // A normal loan: the money asked for. A car loan: the price of the car.
   amount: number;
+  // Why the employee needs the loan.
+  reason: string;
   // In how many monthly installments the employee pays the loan back.
   months: number;
 
@@ -47,6 +49,7 @@ export interface LoanRequestDocument extends mongoose.Document {
 export interface LoanRequestInput {
   loanType: LoanRequestType;
   amount: number;
+  reason: string;
 }
 
 // What the approve and reject buttons send.
@@ -66,6 +69,7 @@ export interface LoanRequestRow {
   } | null;
   loanType: LoanRequestType;
   amount: number;
+  reason: string;
   months: number;
   downPayment: number;
   employeeDownPayment: number;

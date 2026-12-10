@@ -10,6 +10,7 @@ import {
   ChartColumnBig,
   ChartNetwork,
   ChartPie,
+  ClipboardCheck,
   ClipboardList,
   FileClock,
   HandCoins,
@@ -283,6 +284,15 @@ export function buildMenuGroups(user: AuthUser | null): MenuGroup[] {
     });
   }
 
+  // The organization account answers the task requests of every employee.
+  if (isOrganizationAccount && hasModule(MODULES.TASKS)) {
+    organizationItems.push({
+      label: "Task Requests",
+      to: base + "/task-requests",
+      icon: <ClipboardCheck className="h-4 w-4" />,
+    });
+  }
+
   if (can(PERMISSIONS.ROLES_VIEW)) {
     organizationItems.push({
       label: "Roles",
@@ -330,6 +340,13 @@ export function buildMenuGroups(user: AuthUser | null): MenuGroup[] {
       label: "Team Tasks",
       to: "/employee/team-tasks",
       icon: <ClipboardList className="h-4 w-4" />,
+    });
+
+    // The tasks my people asked for, answered by the same people who give tasks.
+    teamItems.push({
+      label: "Task Requests",
+      to: "/employee/task-requests",
+      icon: <ClipboardCheck className="h-4 w-4" />,
     });
   }
 

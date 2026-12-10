@@ -19,6 +19,8 @@ const loanRequestSchema = new mongoose.Schema(
       default: "normal",
     },
     amount: { type: Number, required: true, min: 0 },
+    // Why the employee needs the loan.
+    reason: { type: String, default: "", trim: true },
     months: { type: Number, required: true, min: 1 },
 
     // The car loan split. A normal loan leaves them at 0.

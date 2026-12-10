@@ -17,6 +17,7 @@ import payrollRoutes from "./payroll/payroll.routes.js";
 import loanRoutes from "./loan/loan.routes.js";
 import medicalRoutes from "./medical/medical.routes.js";
 import loanRequestRoutes from "./loanRequest/loanRequest.routes.js";
+import taskRequestRoutes from "./taskRequest/taskRequest.routes.js";
 import dashboardRoutes from "./dashboard/dashboard.routes.js";
 import notificationRoutes from "./notification/notification.routes.js";
 
@@ -30,6 +31,7 @@ router.use("/departments", departmentRoutes);
 router.use("/employees", employeeRoutes);
 router.use("/teams", teamRoutes);
 router.use("/tasks", taskRoutes);
+router.use("/task-requests", taskRequestRoutes);
 router.use("/meetings", meetingRoutes);
 
 // The HR module.

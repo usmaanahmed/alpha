@@ -100,7 +100,8 @@ router.get("/:id/leave-balance", requirePermission(PERMISSIONS.EMPLOYEES_VIEW), 
 
 // The numbers and records behind the panels of the detail page: performance,
 // hours, payroll, documents and notes. The payroll part inside is only filled
-// for somebody who also carries "salaries.view".
+// for somebody who also carries "salaries.view". (On "/me/overview" the
+// employee always gets their own payroll.)
 router.get("/:id/overview", requirePermission(PERMISSIONS.EMPLOYEES_VIEW), validateIdParam, getEmployeeOverview);
 
 // The internal notes and the documents of one employee.

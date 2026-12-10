@@ -6,6 +6,7 @@ import {
   getMedicalClaimsRequest,
   createMyMedicalClaimRequest,
   getMyMedicalRequest,
+  getEmployeeMedicalRequest,
   getMedicalRequestsRequest,
   answerMedicalRequestRequest,
 } from '@/api/medical.api'
@@ -51,6 +52,15 @@ export function useMyMedical() {
   return useQuery({
     queryKey: ['myMedical'],
     queryFn: getMyMedicalRequest,
+  })
+}
+
+// The medical limit and claims of one employee, for the employee profile.
+export function useEmployeeMedical(employeeId: string) {
+  return useQuery({
+    queryKey: ['medicalEmployee', employeeId],
+    queryFn: () => getEmployeeMedicalRequest(employeeId),
+    enabled: employeeId !== '',
   })
 }
 

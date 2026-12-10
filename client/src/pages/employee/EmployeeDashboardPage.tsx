@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { Avatar } from "@/components/common/Avatar";
 import { MyLoansPanel } from "@/components/dashboard/MyLoansPanel";
 import { MyMedicalPanel } from "@/components/dashboard/MyMedicalPanel";
+import { MyUpcomingMeetingsPanel } from "@/components/dashboard/MyUpcomingMeetingsPanel";
 import { LateArrivalsCard, countMinutesLate } from "@/components/hr/LateArrivalsCard";
 import type { LateEntry } from "@/components/hr/LateArrivalsCard";
 import { useMyAttendance } from "@/hooks/useAttendance";
@@ -13,10 +14,11 @@ import { formatDay } from "@/lib/date";
 import { useAuth } from "@/context/AuthContext";
 import { useTasks } from "@/hooks/useTasks";
 import { PERMISSIONS } from "@/lib/permissions";
+import { MODULES } from "@/lib/features";
 
 // The first page an employee (or a manager) sees after the login.
 export function EmployeeDashboardPage() {
-  const { user, can } = useAuth();
+  const { user, can, hasModule } = useAuth();
   const myTasksQuery = useTasks("assigned");
 
   // Somebody who may give tasks reads a different welcome line. That is the
@@ -109,6 +111,15 @@ export function EmployeeDashboardPage() {
             <p className="text-2xl font-semibold">{completedTasks.length}</p>
           </CardContent>
         </Card>
+
+        {/* My meetings that have not ended yet. Only when the organization
+            has the meeting module, so the panel never asks for a list the
+            server would refuse. */}
+        {hasModule(MODULES.MEETINGS) ? (
+          <div className="sm:col-span-2 lg:col-span-3">
+            <MyUpcomingMeetingsPanel />
+          </div>
+        ) : null}
 
         {/* Loans and medical facility of this employee, from the server. */}
         <div className="grid gap-4 sm:col-span-2 lg:col-span-3 lg:grid-cols-2">

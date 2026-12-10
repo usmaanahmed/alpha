@@ -22,6 +22,8 @@ const KEYS_OF_MODULE: Record<string, string[]> = {
   // counts on its own side.
   tasks: [
     "tasks",
+    "taskRequests",
+    "myTaskRequests",
     "dashboard-stats",
     "task-progress",
     "department-tasks",

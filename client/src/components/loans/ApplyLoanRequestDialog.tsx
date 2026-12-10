@@ -5,6 +5,7 @@ import { useCreateLoanRequest } from '@/hooks/useLoanRequests'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
 import {
   Dialog,
   DialogContent,
@@ -36,6 +37,7 @@ export function ApplyLoanRequestDialog(props: {
 }) {
   const [loanType, setLoanType] = useState<LoanRequestType>('normal')
   const [amountText, setAmountText] = useState('')
+  const [reason, setReason] = useState('')
 
   const createRequest = useCreateLoanRequest()
 
@@ -55,7 +57,9 @@ export function ApplyLoanRequestDialog(props: {
   }
 
   const isFilled = amountText !== ''
-  const canSubmit = isFilled && errorMessage === '' && !createRequest.isPending
+  // The reason is required: spaces alone do not count.
+  const hasReason = reason.trim() !== ''
+  const canSubmit = isFilled && hasReason && errorMessage === '' && !createRequest.isPending
 
   // The shares are shown while the manager types the car price.
   let split = null
@@ -70,7 +74,7 @@ export function ApplyLoanRequestDialog(props: {
     }
 
     createRequest.mutate(
-      { loanType: loanType, amount: amount },
+      { loanType: loanType, amount: amount, reason: reason.trim() },
       { onSuccess: () => props.onClose() }
     )
   }
@@ -135,6 +139,18 @@ export function ApplyLoanRequestDialog(props: {
                 {CAR_LOAN_MONTHS} months (5 years).
               </p>
             )}
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="loan-reason">Reason *</Label>
+            <Textarea
+              id="loan-reason"
+              rows={3}
+              maxLength={300}
+              placeholder="Why do you need this loan?"
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+            />
           </div>
 
           {errorMessage ? <p className="text-sm text-destructive">{errorMessage}</p> : null}

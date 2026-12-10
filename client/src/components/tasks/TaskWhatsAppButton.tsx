@@ -1,4 +1,5 @@
-import type { Task } from '@/types/task.types'
+import { useAuth } from '@/context/AuthContext'
+import type { Task, TaskPerson } from '@/types/task.types'
 import { formatDate, getStatusLabel } from '@/types/task.types'
 
 // The official WhatsApp logo (lucide has no brand icons, so it is an svg).
@@ -46,18 +47,45 @@ interface TaskWhatsAppButtonProps {
   className?: string
 }
 
+// Who gave this task to the current assignee: the last line of the timeline
+// says it, and a task that never moved was given by its creator.
+function findGiver(task: Task): TaskPerson | null {
+  const lastLine = task.assignmentHistory[task.assignmentHistory.length - 1]
+
+  if (lastLine) {
+    return lastLine.byEmployee
+  }
+
+  return task.assignedByEmployee
+}
+
 // A small WhatsApp icon. A wa.me link opens WhatsApp Web on a computer and
-// the WhatsApp app on a phone, straight in the chat of the assigned employee.
+// the WhatsApp app on a phone.
+//
+// The chat that opens is always the OTHER person's:
+// - the assignee presses it, so the message goes to the person who gave the task
+// - anybody else presses it, so the message goes to the assignee
 export function TaskWhatsAppButton(props: TaskWhatsAppButtonProps) {
   const task = props.task
-  const number = cleanPhoneNumber(task.assignedTo?.phone || '')
+  const { user } = useAuth()
+
+  const iAmTheAssignee =
+    !!user?.employeeId && task.assignedTo?._id === user.employeeId
+
+  // Who will receive the message.
+  let receiver: TaskPerson | null = task.assignedTo
+  if (iAmTheAssignee) {
+    receiver = findGiver(task)
+  }
+
+  const number = cleanPhoneNumber(receiver?.phone || '')
 
   function handleClick(event: React.MouseEvent) {
     // Do not open the task detail or start a drag.
     event.stopPropagation()
 
     if (number === '') {
-      window.alert('This employee has no phone number. Add it in the employee details.')
+      window.alert('This person has no phone number. Add it in the employee details.')
       return
     }
 

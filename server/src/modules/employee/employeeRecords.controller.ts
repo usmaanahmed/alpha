@@ -32,14 +32,21 @@ export async function getEmployeeOverview(request: Request, response: Response) 
   const actor = { user: request.user, employee: me };
   const ids = { id: String(request.params.id) };
 
-  // Salary is private: the salaries module must be on AND the person must
-  // carry "salaries.view". The organization account (me === null) passes.
-  const switches = await getRequestSwitches(request);
-  const canSeePayroll =
-    isModuleOn(switches, MODULES.SALARIES) && can(me, PERMISSIONS.SALARIES_VIEW);
   // On "My Profile" (/me/overview) the papers and notes are read only, even
   // for an employee who may edit other people: they belong to the organization.
   const isMyOwnProfile = request.path.startsWith("/me");
+
+  // Salary is private: the salaries module must be on AND the person must
+  // carry "salaries.view". The organization account (me === null) passes.
+  // The one exception is the employee's own profile: everybody may see
+  // their own salary there, without needing "salaries.view".
+  const switches = await getRequestSwitches(request);
+  let canSeePayroll = false;
+  if (isModuleOn(switches, MODULES.SALARIES)) {
+    if (isMyOwnProfile || can(me, PERMISSIONS.SALARIES_VIEW)) {
+      canSeePayroll = true;
+    }
+  }
   const access = {
     canSeePayroll: canSeePayroll,
     canEdit: !isMyOwnProfile && can(me, PERMISSIONS.EMPLOYEES_EDIT),

@@ -16,6 +16,7 @@ export async function getLoanRequestsRequest() {
 export interface LoanRequestValues {
   loanType: LoanRequestType
   amount: number
+  reason: string
 }
 
 export async function createLoanRequestRequest(values: LoanRequestValues) {

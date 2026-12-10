@@ -53,6 +53,7 @@ function toRow(request: any): LoanRequestRow {
     employee: employee,
     loanType: request.loanType || "normal",
     amount: request.amount,
+    reason: request.reason || "",
     months: request.months,
     downPayment: request.downPayment || 0,
     employeeDownPayment: request.employeeDownPayment || 0,
@@ -107,6 +108,13 @@ export async function createRequest(
 
   const roleName = employee.role ? employee.role.name : "";
 
+  // The reason is required (the validator checks it too).
+  const reason = input.reason ? input.reason.trim() : "";
+
+  if (reason === "") {
+    return { status: "invalid" as const, message: "Please write the reason for the loan" };
+  }
+
   let data: Record<string, unknown> = {};
 
   if (input.loanType === "car") {
@@ -143,6 +151,7 @@ export async function createRequest(
 
   const request = await loanRequestRepository.insertRequest({
     ...data,
+    reason: reason,
     organization: organizationId,
     employee: employeeId,
   });

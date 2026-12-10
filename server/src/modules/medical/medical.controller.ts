@@ -95,6 +95,17 @@ export async function getMyMedical(request: Request, response: Response) {
   return response.status(200).json({ success: true, data: data });
 }
 
+// The limit and the claims of one employee, for the admin who opens the
+// employee profile (the employee id is the :id).
+export async function getEmployeeMedical(request: Request, response: Response) {
+  const data = await medicalService.getMyMedical(
+    String(request.user?.organizationId),
+    String(request.params.id)
+  );
+
+  return response.status(200).json({ success: true, data: data });
+}
+
 // One handler for approve and reject, the route says which one it is.
 function makeAnswerHandler(decision: "approved" | "rejected") {
   return async function (request: Request, response: Response) {

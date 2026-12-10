@@ -52,6 +52,12 @@ export async function getMyMedicalRequest() {
   return response.data.data as MyMedicalResponse
 }
 
+// The limit and the claims of one employee, for the employee profile.
+export async function getEmployeeMedicalRequest(employeeId: string) {
+  const response = await axiosClient.get('/medical/employee/' + employeeId)
+  return response.data.data as MyMedicalResponse
+}
+
 // Every claim, for the people who answer them.
 export async function getMedicalRequestsRequest() {
   const response = await axiosClient.get('/medical/requests')

@@ -6,6 +6,12 @@ import { z } from "zod";
 export const loanRequestSchema = z.object({
   loanType: z.enum(["normal", "car"]),
   amount: z.coerce.number().gt(0, "The amount must be greater than 0"),
+  // The employee must always say why the loan is needed.
+  reason: z
+    .string()
+    .trim()
+    .min(1, "Please write the reason for the loan")
+    .max(300, "The reason can have at most 300 characters"),
 });
 
 // Approving may carry a note, rejecting must carry one (the service checks it).

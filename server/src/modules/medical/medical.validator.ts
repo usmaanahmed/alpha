@@ -7,7 +7,12 @@ export const medicalSchema = z.object({
   amount: z.coerce.number().gt(0, "The medical amount must be greater than 0"),
   // An empty text means "today"; the service checks the day itself.
   claimDate: z.string().optional(),
-  note: z.string().max(200, "The note can have at most 200 characters").optional(),
+  // The note is required, so the person who answers knows what the claim is for.
+  note: z
+    .string({ error: "Please write a note" })
+    .trim()
+    .min(1, "Please write a note")
+    .max(200, "The note can have at most 200 characters"),
 });
 
 // Approving may carry a note, rejecting must carry one (the service checks it).

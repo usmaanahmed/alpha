@@ -90,7 +90,7 @@ function isTaskGiver(employee: {
 //   inter-department task, and the receiver is always that other
 //   department's manager, who then owns the task for their team.
 // - nobody can give a task to themselves.
-async function findEmployeeToAssign(
+export async function findEmployeeToAssign(
   organizationId: string,
   assignedToId: string,
   me: LoggedInEmployee | null,

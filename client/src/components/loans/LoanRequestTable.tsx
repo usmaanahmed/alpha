@@ -92,6 +92,16 @@ export function LoanRequestTable(props: {
       ),
     },
     {
+      id: 'reason',
+      header: 'Reason',
+      enableSorting: false,
+      cell: ({ row }) => (
+        <span className="line-clamp-2 max-w-60 text-xs" title={row.original.reason}>
+          {row.original.reason || '-'}
+        </span>
+      ),
+    },
+    {
       id: 'plan',
       header: 'Payment plan',
       enableSorting: false,

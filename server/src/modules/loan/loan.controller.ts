@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import * as loanService from "./loan.service.js";
+import { notifyLoanGiven, notifyInstallmentCollected } from "../../utils/notification.util.js";
 
 export async function getLoanEmployees(request: Request, response: Response) {
   const organizationId = String(request.user?.organizationId);
@@ -19,6 +20,22 @@ export async function createLoan(request: Request, response: Response) {
 
   if (result.status === "invalid") {
     statusCode = 400;
+  }
+
+  // Tell the employee about their new loan. A loan from before this software
+  // (the admin typed an old loan date) is only a record, so it stays quiet.
+  if (result.status === "success" && result.data && !request.body.loanDate) {
+    try {
+      await notifyLoanGiven({
+        organizationId: organizationId,
+        employeeId: String(result.data.employee),
+        amount: result.data.amount,
+        months: result.data.installmentMonths,
+        actorUserId: String(request.user?.userId),
+      });
+    } catch (error) {
+      console.log("Could not write the notification:", error);
+    }
   }
 
   return response.status(statusCode).json({
@@ -54,6 +71,20 @@ export async function collectInstallment(request: Request, response: Response) {
 
   if (result.status === "not_found") {
     statusCode = 404;
+  }
+
+  if (result.status === "success" && result.employeeId) {
+    try {
+      await notifyInstallmentCollected({
+        organizationId: organizationId,
+        employeeId: result.employeeId,
+        month: Number(request.body.month),
+        year: Number(request.body.year),
+        actorUserId: String(request.user?.userId),
+      });
+    } catch (error) {
+      console.log("Could not write the notification:", error);
+    }
   }
 
   return response.status(statusCode).json({

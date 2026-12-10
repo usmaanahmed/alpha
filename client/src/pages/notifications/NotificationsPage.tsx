@@ -4,9 +4,9 @@ import { Bell, CheckCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/common/PageHeader";
-import { TimeAgo } from "@/components/common/TimeAgo";
-import { NotificationIcon } from "@/components/notifications/NotificationIcon";
-import { NotificationBy } from "@/components/notifications/NotificationBy";
+import { NotificationRow } from "@/components/notifications/NotificationRow";
+import { groupNotificationsByDay } from "@/lib/notificationGroups";
+import { getNotificationTheme } from "@/lib/notificationTheme";
 import {
   useAllNotifications,
   useMarkNotificationRead,
@@ -32,6 +32,9 @@ export function NotificationsPage() {
   // "all" is everything, "unread" is only what has not been opened yet.
   const [filter, setFilter] = useState<"all" | "unread">("all");
 
+  // "all" or the name of one module ("tasks", "meetings"...).
+  const [moduleFilter, setModuleFilter] = useState("all");
+
   const notificationsQuery = useAllNotifications();
   const markRead = useMarkNotificationRead();
   const markAllRead = useMarkAllNotificationsRead();
@@ -39,10 +42,32 @@ export function NotificationsPage() {
   const notifications = notificationsQuery.data?.notifications || [];
   const unreadCount = notificationsQuery.data?.unreadCount || 0;
 
-  const visibleNotifications =
-    filter === "unread"
-      ? notifications.filter((notification) => !notification.isRead)
-      : notifications;
+  // The modules that really have a notification, with how many each has, so
+  // the filter buttons only offer what exists.
+  const moduleCounts: Record<string, number> = {};
+
+  for (const notification of notifications) {
+    moduleCounts[notification.module] = (moduleCounts[notification.module] || 0) + 1;
+  }
+
+  const moduleNames = Object.keys(moduleCounts);
+
+  // Unread first, then the module. Both filters can be on together.
+  let visibleNotifications = notifications;
+
+  if (filter === "unread") {
+    visibleNotifications = visibleNotifications.filter(
+      (notification) => !notification.isRead
+    );
+  }
+
+  if (moduleFilter !== "all") {
+    visibleNotifications = visibleNotifications.filter(
+      (notification) => notification.module === moduleFilter
+    );
+  }
+
+  const groups = groupNotificationsByDay(visibleNotifications);
 
   // Exactly what the menu does: the line is read now, and we go to the page
   // where the thing itself is waiting.
@@ -95,6 +120,30 @@ export function NotificationsPage() {
         </Button>
       </div>
 
+      {/* One button per module that has news, each with the colour of its
+          module, so the page can be cut down to "only tasks" in one click. */}
+      {moduleNames.length > 1 ? (
+        <div className="mb-4 flex flex-wrap gap-2">
+          <ModuleChip
+            label="Every module"
+            dotClass=""
+            count={notifications.length}
+            isActive={moduleFilter === "all"}
+            onClick={() => setModuleFilter("all")}
+          />
+          {moduleNames.map((moduleName) => (
+            <ModuleChip
+              key={moduleName}
+              label={getNotificationTheme(moduleName).label}
+              dotClass={getNotificationTheme(moduleName).dot}
+              count={moduleCounts[moduleName]}
+              isActive={moduleFilter === moduleName}
+              onClick={() => setModuleFilter(moduleName)}
+            />
+          ))}
+        </div>
+      ) : null}
+
       <Card className="overflow-hidden p-0">
         {/* The same three answers as the menu: still asking, nothing there,
             or the list. */}
@@ -115,51 +164,58 @@ export function NotificationsPage() {
             </p>
           </div>
         ) : (
-          <div className="divide-y">
-            {visibleNotifications.map((notification) => (
-              <button
-                key={notification._id}
-                type="button"
-                onClick={() => openNotification(notification)}
-                className={cn(
-                  "flex w-full gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/60",
-                  // An unread line is a little brighter than the rest.
-                  !notification.isRead && "bg-primary/5"
-                )}
-              >
-                <NotificationIcon module={notification.module} />
+          <div>
+            {groups.map((group) => (
+              <div key={group.label}>
+                <p className="border-y bg-muted/50 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground first:border-t-0">
+                  {group.label}
+                  <span className="ml-2 font-normal normal-case tracking-normal">
+                    {group.notifications.length}
+                  </span>
+                </p>
 
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium">{notification.title}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {notification.message}
-                  </p>
-                  {/* Who did it, on its own line, exactly as in the bell
-                      menu and in the toast. */}
-                  <NotificationBy
-                    type={notification.type}
-                    actorName={notification.actorName}
-                    actorPhoto={notification.actorPhoto}
-                    className="mt-0.5"
-                  />
-                  {/* Rewrites itself every half minute, so an open page never
-                      shows a stale "just now". */}
-                  <TimeAgo
-                    value={notification.createdAt}
-                    className="mt-1 block text-[11px] text-muted-foreground/70"
-                  />
+                <div className="divide-y">
+                  {group.notifications.map((notification) => (
+                    <NotificationRow
+                      key={notification._id}
+                      notification={notification}
+                      onOpen={openNotification}
+                    />
+                  ))}
                 </div>
-
-                {/* The dot that says "not opened yet". A read line leaves the
-                    space empty, so every row stays the same width. */}
-                {!notification.isRead ? (
-                  <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-primary" />
-                ) : null}
-              </button>
+              </div>
             ))}
           </div>
         )}
       </Card>
     </div>
+  );
+}
+
+// One filter button of the module row.
+function ModuleChip(props: {
+  label: string;
+  dotClass: string;
+  count: number;
+  isActive: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={props.onClick}
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+        props.isActive
+          ? "border-foreground bg-foreground text-background"
+          : "bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
+      )}
+    >
+      {props.dotClass ? (
+        <span className={cn("h-2 w-2 rounded-full", props.dotClass)} />
+      ) : null}
+      {props.label}
+      <span className="opacity-70">{props.count}</span>
+    </button>
   );
 }

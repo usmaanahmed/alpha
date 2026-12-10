@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { useNavigate } from "react-router-dom";
 import {
   getMyNotificationsRequest,
   getAllMyNotificationsRequest,
@@ -8,10 +9,8 @@ import {
   markAllNotificationsReadRequest,
 } from "@/api/notification.api";
 import { getErrorMessage } from "@/api/axiosClient";
-import { ListChecks } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { connectSocket } from "@/lib/socket";
-import { NotificationBy } from "@/components/notifications/NotificationBy";
+import { NotificationToast } from "@/components/notifications/NotificationToast";
 import type { AppNotification } from "@/types/notification.types";
 
 // The five newest notifications plus the unread count.
@@ -69,20 +68,6 @@ export function useMarkAllNotificationsRead() {
 // How long a notification toast stays on the screen. Twenty seconds.
 const TOAST_MILLISECONDS = 20000;
 
-// A task notification is the one that gets the green toast.
-function isTask(notification: AppNotification) {
-  return notification.module === "tasks";
-}
-
-// The green of a task toast. Two greens from left to right, white writing on
-// top, and no border: a coloured toast that still has a grey line around it
-// looks like a mistake.
-const TASK_TOAST_STYLE = {
-  background: "linear-gradient(90deg, #059669 0%, #22c55e 100%)",
-  color: "#ffffff",
-  border: "none",
-};
-
 // This is the part that makes the bell live.
 //
 // The socket line is already open (see lib/socket.ts). Here we simply say:
@@ -95,6 +80,7 @@ const TASK_TOAST_STYLE = {
 // first, and React only redrew the parts that changed.
 export function useNotificationSocket() {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
 
   useEffect(() => {
     const socket = connectSocket();
@@ -107,60 +93,34 @@ export function useNotificationSocket() {
       // which the dashboard frame runs for every page. Two systems, one job
       // each: this one is the bell, that one is the screen.
       //
-      // The description is not a piece of text but two lines: what happened,
-      // and who did it. That second line is the same <NotificationBy /> the
-      // bell menu and the notifications page draw, so a task looks the same
-      // wherever a person meets it.
-      const description = (
-        <span className="block">
-          <span className="block">{notification.message}</span>
-          <NotificationBy
-            type={notification.type}
-            actorName={notification.actorName}
-            actorPhoto={notification.actorPhoto}
-            className={cn(
-              "mt-1",
-              // The grey this line uses in the bell menu is meant for a pale
-              // card. A toast is coloured, so here the line simply takes the
-              // colour of the toast it sits on and goes a little quieter
-              // than the message above it.
-              isTask(notification) ? "text-white/85" : "text-current opacity-80"
-            )}
+      // The toast is a small card in the colour of its module (green task,
+      // violet meeting...), see NotificationToast. It stays twenty seconds
+      // instead of the four a normal toast gets: it reports what SOMEBODY ELSE
+      // did, so it has to survive being noticed late. Clicking it opens the
+      // page of the news, and the x puts it away.
+      toast.custom(
+        (toastId) => (
+          <NotificationToast
+            notification={notification}
+            onClose={() => toast.dismiss(toastId)}
+            onOpen={() => {
+              toast.dismiss(toastId);
+
+              // Opening it counts as reading it.
+              markNotificationReadRequest(notification._id)
+                .then(() => {
+                  queryClient.invalidateQueries({ queryKey: ["notifications"] });
+                })
+                .catch(() => {});
+
+              if (notification.link) {
+                navigate(notification.link);
+              }
+            }}
           />
-        </span>
+        ),
+        { duration: TOAST_MILLISECONDS }
       );
-
-      // A task is the one notification that is really WORK: somebody is now
-      // waiting for this person. So it arrives in the green of the app
-      // instead of the usual blue, and it is the only one that does.
-      if (isTask(notification)) {
-        toast(notification.title, {
-          description: description,
-          duration: TOAST_MILLISECONDS,
-          closeButton: true,
-          icon: <ListChecks className="h-4 w-4" />,
-          // Written as a real style and not as classes on purpose: sonner
-          // paints its own background and text colour on the toast, and an
-          // inline style is the one thing that is always stronger than a
-          // stylesheet. The gradient is drawn as a picture on top of that
-          // background, so the two never fight.
-          style: TASK_TOAST_STYLE,
-        });
-
-        return;
-      }
-
-      toast.info(notification.title, {
-        description: description,
-        // Twenty seconds instead of the four a normal toast gets. A "saved"
-        // message is about something the person just did and can disappear
-        // quickly; this one is about something SOMEBODY ELSE did, so it has
-        // to survive being looked at late.
-        duration: TOAST_MILLISECONDS,
-        // The little x in the corner. Twenty seconds is long enough to be in
-        // the way, so there must always be a way to push it aside.
-        closeButton: true,
-      });
     }
 
     socket.on("notification", onNotification);
@@ -171,5 +131,5 @@ export function useNotificationSocket() {
     return () => {
       socket.off("notification", onNotification);
     };
-  }, [queryClient]);
+  }, [queryClient, navigate]);
 }

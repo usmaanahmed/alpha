@@ -523,7 +523,11 @@ export async function collectInstallment(
     throw error;
   }
 
-  return { status: "success", message: "Installment collected successfully" };
+  return {
+    status: "success",
+    message: "Installment collected successfully",
+    employeeId: String(loan.employee),
+  };
 }
 
 // GET /api/loans/all

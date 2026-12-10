@@ -2,6 +2,7 @@
 import type { Request, Response } from "express";
 import * as payrollService from "./payroll.service.js";
 import type { ServiceResult } from "./payroll.types.js";
+import { notifyPayslipPaid } from "../../utils/notification.util.js";
 
 // Turn the answer of the service into the right HTTP status.
 function sendResult(response: Response, result: ServiceResult) {
@@ -90,6 +91,29 @@ export async function updatePayslip(request: Request, response: Response) {
 export async function markPaid(request: Request, response: Response) {
   const organizationId = String(request.user?.organizationId);
   const result = await payrollService.markPaid(organizationId, String(request.params.id));
+
+  // The employee is waiting for their salary, so they hear when it is paid.
+  if (result.status === "success" && result.data) {
+    const payslip = result.data as {
+      employee: { _id?: unknown };
+      year: number;
+      month: number;
+      netSalary: number;
+    };
+
+    try {
+      await notifyPayslipPaid({
+        organizationId: organizationId,
+        employeeId: String(payslip.employee._id || payslip.employee),
+        year: payslip.year,
+        month: payslip.month,
+        netSalary: payslip.netSalary,
+        actorUserId: String(request.user?.userId),
+      });
+    } catch (error) {
+      console.log("Could not write the notification:", error);
+    }
+  }
 
   return sendResult(response, result);
 }

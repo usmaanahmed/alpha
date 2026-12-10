@@ -123,6 +123,8 @@ export interface CollectInput {
 export interface CollectResult {
   status: "success" | "invalid" | "not_found";
   message: string;
+  // The employee whose installment was collected, so the controller can tell them.
+  employeeId?: string;
 }
 
 // A month shown as text on the loans page. month is 1 for January.

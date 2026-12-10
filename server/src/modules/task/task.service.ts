@@ -23,7 +23,7 @@ import type { LoggedInEmployee } from "../../utils/taskAccess.util.js";
 import { can, readRolePermissions } from "../../utils/currentUser.util.js";
 import { PERMISSIONS } from "../../config/permissions.js";
 import { isInMyTeam, getMyTeamMemberIds } from "../../utils/team.util.js";
-import { notifyTaskAssigned, notifyTaskProgress, notifyTaskChanged } from "../../utils/notification.util.js";
+import { notifyTaskAssigned, notifyTaskProgress, notifyTaskProgressToAssignee, notifyTaskChanged } from "../../utils/notification.util.js";
 import { deleteTaskFile } from "../../middlewares/upload.middleware.js";
 import { readTaskTime } from "../../utils/taskTime.util.js";
 import { todayStart } from "../../utils/date.util.js";
@@ -685,6 +685,16 @@ export async function updateTask(actor: ServiceActor, input: TaskInput, ids: Tas
       byName: me ? me.employee.name : "",
       actorUserId: String(actor.user?.userId),
     });
+    // The person doing the work hears it too, when somebody else moved it.
+    await notifyTaskProgressToAssignee({
+      organizationId: organizationId,
+      taskTitle: task.title,
+      newStatus: task.status,
+      assigneeEmployeeId: String(task.assignedTo),
+      assignerEmployeeId: whoGaveTheTask(task),
+      byName: me ? me.employee.name : "",
+      actorUserId: String(actor.user?.userId),
+    });
   }
   return {
     status: "success",
@@ -747,6 +757,16 @@ export async function updateTaskStatus(actor: ServiceActor, input: TaskStatusInp
       organizationId: organizationId,
       taskTitle: task.title,
       newStatus: task.status,
+      assignerEmployeeId: whoGaveTheTask(task),
+      byName: me ? me.employee.name : "",
+      actorUserId: String(actor.user?.userId),
+    });
+    // The person doing the work hears it too, when somebody else moved it.
+    await notifyTaskProgressToAssignee({
+      organizationId: organizationId,
+      taskTitle: task.title,
+      newStatus: task.status,
+      assigneeEmployeeId: String(task.assignedTo),
       assignerEmployeeId: whoGaveTheTask(task),
       byName: me ? me.employee.name : "",
       actorUserId: String(actor.user?.userId),

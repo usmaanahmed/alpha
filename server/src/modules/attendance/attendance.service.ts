@@ -3,6 +3,7 @@ import type { ServiceActor } from "../../types/service.types.js";
 import type { AttendanceOptions, MarkAttendanceInput } from "./attendance.types.js";
 import { toDayStart, todayStart, isFutureDay } from "../../utils/date.util.js";
 import { syncLeaveAttendance, findApprovedLeaveOfDay } from "../../utils/leaveAttendance.util.js";
+import { notifyAttendanceMarked } from "../../utils/notification.util.js";
 
 // ---------------------------------------------------------------------------
 // Small helpers used by the routes below
@@ -349,6 +350,20 @@ export async function markAttendance(actor: ServiceActor, input: MarkAttendanceI
   // upsert means "change the row if it is there, otherwise make it".
   // new: true asks mongoose to give us back the row after the change.
   const attendance = await repository.updateAttendance(organizationId, employee, day, values);
+  // The employee hears that the HR wrote their day. It must never make the
+  // save fail, so a problem here is only logged.
+  try {
+    await notifyAttendanceMarked({
+      organizationId: organizationId,
+      employeeId: String(employee._id),
+      dateText: String(input.date).slice(0, 10),
+      statusText: status,
+      byName: actor.employee ? actor.employee.employee.name : "",
+      actorUserId: String(actor.user?.userId),
+    });
+  } catch (error) {
+    console.log("Could not write the notification:", error);
+  }
   return {
     status: "success",
     message: "Attendance saved successfully",

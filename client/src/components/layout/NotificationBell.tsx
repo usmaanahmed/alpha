@@ -7,9 +7,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { TimeAgo } from "@/components/common/TimeAgo";
-import { NotificationIcon } from "@/components/notifications/NotificationIcon";
-import { NotificationBy } from "@/components/notifications/NotificationBy";
+import { NotificationRow } from "@/components/notifications/NotificationRow";
+import { groupNotificationsByDay } from "@/lib/notificationGroups";
 import {
   useNotifications,
   useMarkNotificationRead,
@@ -18,7 +17,6 @@ import {
 } from "@/hooks/useNotifications";
 import { useAuth } from "@/context/AuthContext";
 import { getHomePath } from "@/types/auth.types";
-import { cn } from "@/lib/utils";
 import type { AppNotification } from "@/types/notification.types";
 
 // The bell of the topbar.
@@ -53,6 +51,9 @@ export function NotificationBell() {
 
   const notifications = notificationsQuery.data?.notifications || [];
   const unreadCount = notificationsQuery.data?.unreadCount || 0;
+
+  // Today / Yesterday / Earlier this week / Older, newest first.
+  const groups = groupNotificationsByDay(notifications);
 
   // A person clicked one line: it is read now, the menu closes and we go to
   // the page where the task is waiting.
@@ -95,10 +96,17 @@ export function NotificationBell() {
         // p-0 because the rows go edge to edge, and every row draws its own
         // padding. On a phone the menu takes the width of the screen minus
         // the padding around the page.
-        className="w-[calc(100vw-2rem)] p-0 sm:w-88"
+        className="w-[calc(100vw-2rem)] p-0 sm:w-[26rem]"
       >
         <div className="flex items-center justify-between border-b px-4 py-3">
-          <p className="text-sm font-semibold">Notifications</p>
+          <div className="flex items-center gap-2">
+            <p className="text-sm font-semibold">Notifications</p>
+            {unreadCount > 0 ? (
+              <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
+                {unreadCount} new
+              </span>
+            ) : null}
+          </div>
 
           {unreadCount > 0 ? (
             <Button
@@ -132,53 +140,26 @@ export function NotificationBell() {
             </p>
           </div>
         ) : (
-          <div className="divide-y">
-            {notifications.map((notification) => (
-              <button
-                key={notification._id}
-                type="button"
-                onClick={() => openNotification(notification)}
-                className={cn(
-                  "flex w-full gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/60",
-                  // An unread line is a little brighter than the rest.
-                  !notification.isRead && "bg-primary/5"
-                )}
-              >
-                {/* The icon of the module it came from. The bell now hears
-                    from every part of the app, so the picture is what lets a
-                    person see "task, meeting, cheque" without reading. */}
-                <NotificationIcon module={notification.module} />
+          <div className="max-h-[28rem] overflow-y-auto">
+            {groups.map((group) => (
+              <div key={group.label}>
+                {/* The heading of the day. It stays at the top while the
+                    rows of its day scroll under it. */}
+                <p className="sticky top-0 z-10 border-y bg-muted/80 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground backdrop-blur first:border-t-0">
+                  {group.label}
+                </p>
 
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">
-                    {notification.title}
-                  </p>
-                  {/* line-clamp-2 keeps a long task title to two lines
-                      instead of letting one notification fill the menu. */}
-                  <p className="line-clamp-2 text-xs text-muted-foreground">
-                    {notification.message}
-                  </p>
-                  {/* Who did it, on its own line, so the name is always in
-                      the same place on every row. */}
-                  <NotificationBy
-                    type={notification.type}
-                    actorName={notification.actorName}
-                    actorPhoto={notification.actorPhoto}
-                    className="mt-0.5 max-w-full"
-                  />
-                  <TimeAgo
-                    value={notification.createdAt}
-                    className="mt-1 block text-[11px] text-muted-foreground/70"
-                  />
+                <div className="divide-y">
+                  {group.notifications.map((notification) => (
+                    <NotificationRow
+                      key={notification._id}
+                      notification={notification}
+                      onOpen={openNotification}
+                      shortMessage
+                    />
+                  ))}
                 </div>
-
-                {/* The small dot that says "you have not opened this one
-                    yet". A read line keeps the space empty, so every row
-                    stays exactly as wide as the others. */}
-                {!notification.isRead ? (
-                  <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-primary" />
-                ) : null}
-              </button>
+              </div>
             ))}
           </div>
         )}

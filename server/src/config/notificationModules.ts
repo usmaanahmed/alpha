@@ -117,6 +117,21 @@ export const NOTIFICATION_MODULES: Record<string, NotificationModule> = {
     myPage: "my-loans",
     nameFields: [],
   },
+  attendance: {
+    label: "attendance",
+    permissions: [PERMISSIONS.ATTENDANCE_VIEW_ALL],
+    page: "attendance",
+    myPage: "my-attendance",
+    nameFields: [],
+  },
+  payroll: {
+    label: "payslip",
+    permissions: [PERMISSIONS.PAYROLL_VIEW],
+    // Employees have no payslip page, so a line about their own salary opens
+    // their home page. The empty text gives "/employee/".
+    page: "",
+    nameFields: [],
+  },
   medical: {
     label: "medical request",
     permissions: [PERMISSIONS.MEDICAL_APPROVE],
@@ -131,4 +146,4 @@ export const NOTIFICATION_MODULES: Record<string, NotificationModule> = {
 // can: a task knows who received it, a meeting knows who is invited.
 //
 // The middleware skips these two, so nobody is told the same thing twice.
-export const WRITTEN_BY_HAND = ["tasks", "meetings", "loans", "medical"];
+export const WRITTEN_BY_HAND = ["tasks", "meetings", "loans", "medical", "payroll", "attendance"];

@@ -1214,3 +1214,166 @@ export async function notifyRequestDecided(input: {
     actorPhoto: actor.photo,
   });
 }
+
+// ---------------------------------------------------------------------------
+// A task moved: the person DOING the work hears about it too
+// ---------------------------------------------------------------------------
+
+// notifyTaskProgress above tells the person who GAVE the task. This is the
+// other side: when somebody else moves the card of my task (the manager
+// sends it back to "In progress" after a review, or marks it "Done"), I am
+// the one who has to know.
+//
+// Nobody is told twice, and nobody is told about their own click:
+// - the one who moved the card is skipped,
+// - the one who gave the task is skipped when they are also the assignee,
+//   because notifyTaskProgress already wrote them a line.
+export async function notifyTaskProgressToAssignee(input: {
+  organizationId: string;
+  taskTitle: string;
+  newStatus: string;
+  assigneeEmployeeId: string;
+  assignerEmployeeId: string | null;
+  byName: string;
+  actorUserId: string;
+}) {
+  const assigneeUser = await findUserOfEmployee(input.assigneeEmployeeId);
+
+  if (!assigneeUser) {
+    return;
+  }
+
+  if (String(assigneeUser._id) === String(input.actorUserId)) {
+    return;
+  }
+
+  const assignerUser = await findUserOfEmployeeOrOrganization(
+    input.organizationId,
+    input.assignerEmployeeId
+  );
+
+  if (assignerUser && String(assignerUser._id) === String(assigneeUser._id)) {
+    return;
+  }
+
+  const actor = await describeActor(input.actorUserId);
+  const label = statusLabel(input.newStatus);
+
+  await createNotification({
+    organizationId: input.organizationId,
+    recipientUserId: String(assigneeUser._id),
+    type: "progress",
+    module: "tasks",
+    title: "Your task moved to " + label,
+    message: 'Your task "' + input.taskTitle + '" was moved to ' + label,
+    actorName: input.byName || "Your organization",
+    actorPhoto: actor.photo,
+    // It is my own task, so it opens "My tasks".
+    link: myLink(assigneeUser.role, "tasks"),
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Lines that are only about ONE employee: attendance, payslip, loan
+// ---------------------------------------------------------------------------
+
+// The HR marked (or fixed) one day of attendance by hand.
+export async function notifyAttendanceMarked(input: {
+  organizationId: string;
+  employeeId: string;
+  // "2026-12-09" as it comes from the form
+  dateText: string;
+  // "absent", "present", "half_day"...
+  statusText: string;
+  byName: string;
+  actorUserId: string;
+}) {
+  const actor = await describeActor(input.actorUserId);
+  const statusWords = input.statusText.replace("_", " ");
+
+  await notifyPerson({
+    organizationId: input.organizationId,
+    employeeId: input.employeeId,
+    type: "updated",
+    module: "attendance",
+    title: "Attendance updated",
+    message: "Your attendance of " + input.dateText + " was saved as " + statusWords,
+    actorName: input.byName || "Your organization",
+    actorPhoto: actor.photo,
+    actorUserId: input.actorUserId,
+  });
+}
+
+// A payslip was marked as paid: the salary is on its way to the employee.
+export async function notifyPayslipPaid(input: {
+  organizationId: string;
+  employeeId: string;
+  year: number;
+  month: number;
+  netSalary: number;
+  actorUserId: string;
+}) {
+  const actor = await describeActor(input.actorUserId);
+
+  await notifyPerson({
+    organizationId: input.organizationId,
+    employeeId: input.employeeId,
+    type: "updated",
+    module: "payroll",
+    title: "Salary paid",
+    message:
+      "Your salary of " + input.month + "/" + input.year +
+      " was paid: PKR " + Math.round(input.netSalary),
+    actorName: actor.name,
+    actorPhoto: actor.photo,
+    actorUserId: input.actorUserId,
+  });
+}
+
+// The admin gave a loan to an employee.
+export async function notifyLoanGiven(input: {
+  organizationId: string;
+  employeeId: string;
+  amount: number;
+  months: number;
+  actorUserId: string;
+}) {
+  const actor = await describeActor(input.actorUserId);
+
+  await notifyPerson({
+    organizationId: input.organizationId,
+    employeeId: input.employeeId,
+    type: "created",
+    module: "loans",
+    title: "Loan given",
+    message:
+      "A loan of PKR " + Math.round(input.amount) + " was given to you, to pay back in " +
+      input.months + " months",
+    actorName: actor.name,
+    actorPhoto: actor.photo,
+    actorUserId: input.actorUserId,
+  });
+}
+
+// One installment of a loan was collected.
+export async function notifyInstallmentCollected(input: {
+  organizationId: string;
+  employeeId: string;
+  month: number;
+  year: number;
+  actorUserId: string;
+}) {
+  const actor = await describeActor(input.actorUserId);
+
+  await notifyPerson({
+    organizationId: input.organizationId,
+    employeeId: input.employeeId,
+    type: "updated",
+    module: "loans",
+    title: "Installment collected",
+    message: "Your loan installment of " + input.month + "/" + input.year + " was collected",
+    actorName: actor.name,
+    actorPhoto: actor.photo,
+    actorUserId: input.actorUserId,
+  });
+}

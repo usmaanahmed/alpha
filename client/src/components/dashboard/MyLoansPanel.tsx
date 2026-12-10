@@ -40,14 +40,8 @@ export function MyLoansPanel() {
     paidPercent = Math.round((loanPaid / totalLoan) * 100);
   }
 
-  // The newest request that still waits for an answer.
-  let waitingRequest = null;
-  for (const request of requests) {
-    if (request.status === "pending") {
-      waitingRequest = request;
-      break;
-    }
-  }
+  // The three newest requests (the server sends the newest first).
+  const latestRequests = requests.slice(0, 3);
 
   const isLoading = loansQuery.isLoading || requestsQuery.isLoading;
 
@@ -130,16 +124,27 @@ export function MyLoansPanel() {
             <p className="text-xs font-medium text-muted-foreground">My loan requests</p>
             <RequestStatusChips statuses={requests.map((request) => request.status)} />
 
-            {waitingRequest ? (
-              <p className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                <span>
-                  PKR {formatMoney(waitingRequest.amount)} sent on{" "}
-                  {formatRequestDateTime(waitingRequest.createdAt)}
-                </span>
-                <StatusBadge status="pending" />
-              </p>
-            ) : null}
           </div>
+
+          {latestRequests.length > 0 ? (
+            <div className="flex flex-col gap-2">
+              <p className="text-xs font-medium text-muted-foreground">Latest requests</p>
+              {latestRequests.map((request) => (
+                <div
+                  key={request._id}
+                  className="flex items-center justify-between gap-2 rounded-xl bg-muted/50 px-3 py-2 text-sm"
+                >
+                  <div className="min-w-0">
+                    <p className="font-medium tabular-nums">PKR {formatMoney(request.amount)}</p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {formatRequestDateTime(request.createdAt)}
+                    </p>
+                  </div>
+                  <StatusBadge status={request.status} />
+                </div>
+              ))}
+            </div>
+          ) : null}
         </div>
       )}
     </div>

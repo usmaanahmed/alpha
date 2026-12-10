@@ -436,3 +436,24 @@ export function getAssigneeOptions(tasks: Task[]) {
 
   return options.sort((a, b) => a.label.localeCompare(b.label));
 }
+
+// One "left incomplete" record: this employee had the task, and it was given
+// to somebody else before they finished it.
+export interface HandedOverRecord {
+  _id: string
+  taskId: string
+  title: string
+  priority: TaskPriority
+  // Where the task stands now, with whoever holds it.
+  currentStatus: TaskStatus
+  taskType: TaskTypeInfo | null
+  // The employee who did not finish it.
+  employee: { _id: string; name: string; photo: string }
+  // The employee who received it next.
+  handedTo: { _id: string; name: string; photo: string } | null
+  // Who has the task right now.
+  currentHolder: { _id: string; name: string; photo: string } | null
+  reason: string
+  // When the task was taken away from this employee.
+  at: string
+}

@@ -2,6 +2,7 @@ import express from "express";
 import {
   getAssignableEmployees,
   getAllTasks,
+  getHandedOverTasks,
   getOneTask,
   createTask,
   updateTask,
@@ -45,6 +46,10 @@ router.get("/assignable-employees", getAssignableEmployees);
 // My own tasks, or every task of the organization for somebody who carries
 // "tasks.view_all". The controller builds the right filter.
 router.get("/", getAllTasks);
+
+// Tasks that were taken away from an employee before they finished them.
+// It must stay above "/:id", or "handed-over" would be read as a task id.
+router.get("/handed-over", getHandedOverTasks);
 
 // One single task, for the screens that know an id but do not hold the list.
 // The leave approval screen is the one that needs it: it lists the tasks that

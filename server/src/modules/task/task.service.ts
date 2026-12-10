@@ -401,6 +401,85 @@ export async function getAllTasks(actor: ServiceActor, options: TaskOptions) {
   };
 }
 
+// After populate, a person is a small object with a name and a photo. The
+// lean() types do not know that, so we read it with this helper. It answers
+// null when the person was deleted.
+function readPerson(value: unknown) {
+  if (!value || typeof value !== "object") {
+    return null;
+  }
+  const person = value as { _id?: unknown; name?: string; photo?: string };
+  if (!person.name) {
+    return null;
+  }
+  return {
+    _id: String(person._id),
+    name: person.name,
+    photo: person.photo || "",
+  };
+}
+
+// GET /api/tasks/handed-over
+// The tasks that were taken away from an employee before they finished them.
+//
+// Nothing extra is saved for this. The timeline of a task already says who
+// held it and in which order, so every line EXCEPT the last one is somebody
+// who passed the task on while it was still open (a finished or cancelled
+// task cannot be reassigned, so those lines are always "left incomplete").
+//
+// Who sees what:
+// - the organization, and a role with "tasks.view_all", see every employee,
+// - everybody else sees only their own records.
+export async function getHandedOverTasks(actor: ServiceActor) {
+  const organizationId = String(actor.user?.organizationId);
+  const me = actor.employee;
+  const seesEveryone = !me || can(me, PERMISSIONS.TASKS_VIEW_ALL);
+  const extraFilter: Record<string, unknown> = {};
+  if (!seesEveryone && me) {
+    extraFilter["assignmentHistory.employee"] = me.employee._id;
+  }
+  const tasks = await repository.findHandedOverTasks(organizationId, extraFilter);
+  const records = [];
+  for (const task of tasks) {
+    const history = task.assignmentHistory;
+    // The last line is the person who has the task now, so we stop before it.
+    for (let index = 0; index < history.length - 1; index++) {
+      const person = readPerson(history[index].employee);
+      if (!person) {
+        continue;
+      }
+      // An employee only sees their own records.
+      if (!seesEveryone && me && person._id !== String(me.employee._id)) {
+        continue;
+      }
+      // The next line of the timeline is the person who received the task.
+      const nextLine = history[index + 1];
+      records.push({
+        _id: String(task._id) + "-" + index,
+        taskId: String(task._id),
+        title: task.title,
+        priority: task.priority,
+        currentStatus: task.status,
+        taskType: task.taskType,
+        employee: person,
+        handedTo: readPerson(nextLine.employee),
+        // Who has the task right now, so the screen can count how many
+        // different people the task passed through.
+        currentHolder: readPerson(task.assignedTo),
+        reason: nextLine.reason || "",
+        // The moment the next person received it is the moment this one lost it.
+        at: nextLine.at,
+      });
+    }
+  }
+  // Newest first.
+  records.sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
+  return {
+    status: "success",
+    data: records,
+  };
+}
+
 // GET /api/tasks/:id
 // One single task, with the very same shape and the very same true/false
 // flags as one row of the list above, so the detail dialog cannot tell where

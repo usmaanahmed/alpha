@@ -34,6 +34,27 @@ export interface TaskOptions {
   view?: unknown;
 }
 
+// One "left incomplete" record: this employee had the task, and it was given
+// to somebody else before they finished it.
+export interface HandedOverRecord {
+  // Task id + the number of the timeline line, so every record has its own key.
+  _id: string;
+  taskId: string;
+  title: string;
+  priority: TaskPriority;
+  // The status the task has right now, with whoever holds it.
+  currentStatus: TaskStatus;
+  taskType: { _id: string; name: string; icon: string; color: string } | null;
+  // The employee who did not finish it.
+  employee: { _id: string; name: string; photo: string };
+  // The employee who received it next.
+  handedTo: { _id: string; name: string; photo: string } | null;
+  currentHolder: { _id: string; name: string; photo: string } | null;
+  reason: string;
+  // When the task was taken away from this employee.
+  at: Date;
+}
+
 export interface TaskIds {
   id: string;
   attachmentId: string;

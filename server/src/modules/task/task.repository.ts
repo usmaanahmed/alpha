@@ -45,6 +45,22 @@ export async function findTasks(filter: Record<string, unknown>) {
     .lean();
 }
 
+// Only the tasks that were handed over at least once: their timeline has two
+// or more lines. "extraFilter" lets an employee narrow this down to the tasks
+// they once held.
+export async function findHandedOverTasks(organizationId: string, extraFilter: Record<string, unknown>) {
+  return Task.find({
+    organization: organizationId,
+    "assignmentHistory.1": { $exists: true },
+    ...extraFilter,
+  })
+    .populate("taskType", "name icon color")
+    .populate("assignedTo", "name photo")
+    .populate("assignmentHistory.employee", "name photo")
+    .sort({ updatedAt: -1 })
+    .lean();
+}
+
 export async function readCommentCounts(organizationId: string) {
   return TaskComment.aggregate([
     { $match: { organization: new mongoose.Types.ObjectId(organizationId) } },

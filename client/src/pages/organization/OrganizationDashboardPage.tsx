@@ -7,6 +7,7 @@ import { DepartmentDistribution } from "@/components/dashboard/DepartmentDistrib
 import { TaskAnalytics } from "@/components/dashboard/TaskAnalytics";
 import { TaskProgressChart } from "@/components/dashboard/TaskProgressChart";
 import { DepartmentTasksChart } from "@/components/dashboard/DepartmentTasksChart";
+import { HandedOverTasksPanel } from '@/components/dashboard/HandedOverTasksPanel'
 import { TopEmployees } from "@/components/dashboard/TopEmployees";
 import { PlannedAbsences } from "@/components/dashboard/PlannedAbsences";
 import { UpcomingEvents } from "@/components/dashboard/UpcomingEvents";
@@ -196,6 +197,7 @@ export function OrganizationDashboardPage() {
           <TaskAnalytics tasks={tasks} isLoading={tasksQuery.isLoading} />
           <TaskProgressChart />
           <DepartmentTasksChart />
+          <HandedOverTasksPanel mode="organization" />
         </>
       ) : null}
 

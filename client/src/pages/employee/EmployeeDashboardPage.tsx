@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Avatar } from "@/components/common/Avatar";
+import { HandedOverTasksPanel } from '@/components/dashboard/HandedOverTasksPanel'
 import { MyLoansPanel } from "@/components/dashboard/MyLoansPanel";
 import { MyMedicalPanel } from "@/components/dashboard/MyMedicalPanel";
 import { MyUpcomingTasksPanel } from "@/components/dashboard/MyUpcomingTasksPanel";
@@ -126,6 +127,11 @@ export function EmployeeDashboardPage() {
         {/* My tasks with a calendar, a type donut and a status donut. */}
         <div className="sm:col-span-2 lg:col-span-3">
           <MyUpcomingTasksPanel tasks={myTasks} isLoading={myTasksQuery.isLoading} />
+        </div>
+
+        {/* Tasks that were taken away from me before I finished them. */}
+        <div className="sm:col-span-2 lg:col-span-3">
+          <HandedOverTasksPanel mode="employee" />
         </div>
 
         {/* My meetings that have not ended yet. Only when the organization

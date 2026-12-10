@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import {
   getTasksRequest,
   getTaskRequest,
+  getHandedOverTasksRequest,
   getAssignableEmployeesRequest,
   createTaskRequest,
   updateTaskRequest,
@@ -33,6 +34,15 @@ export function useTasks(view: TaskView, enabled = true) {
     queryKey: ["tasks", view],
     queryFn: () => getTasksRequest(view),
     enabled: enabled,
+  });
+}
+
+// The "left incomplete" records. The key starts with "tasks", so every task
+// change (and the live updates) reloads it too.
+export function useHandedOverTasks() {
+  return useQuery({
+    queryKey: ["tasks", "handed-over"],
+    queryFn: getHandedOverTasksRequest,
   });
 }
 

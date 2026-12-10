@@ -1,5 +1,5 @@
 import { axiosClient } from "./axiosClient";
-import type { Task, AssignableEmployee } from "@/types/task.types";
+import type { Task, AssignableEmployee, HandedOverRecord } from "@/types/task.types";
 
 // What the big task form sends to the server.
 export interface TaskValues {
@@ -48,6 +48,12 @@ export async function getTasksRequest(view: TaskView) {
     params: { view: view },
   });
   return response.data.data as Task[];
+}
+
+// The tasks that were taken away from an employee before they finished them.
+export async function getHandedOverTasksRequest() {
+  const response = await axiosClient.get("/tasks/handed-over");
+  return response.data.data as HandedOverRecord[];
 }
 
 // The employees I am allowed to give a task to.

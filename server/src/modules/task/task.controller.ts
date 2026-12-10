@@ -36,6 +36,18 @@ export async function getAllTasks(request: Request, response: Response) {
   });
 }
 
+export async function getHandedOverTasks(request: Request, response: Response) {
+  const actor = {
+    user: request.user,
+    employee: await getLoggedInEmployee(request),
+  };
+  const result = await service.getHandedOverTasks(actor);
+  return response.status(200).json({
+    success: true,
+    data: result.data,
+  });
+}
+
 export async function getOneTask(request: Request, response: Response) {
   const actor = {
     user: request.user,

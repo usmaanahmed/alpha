@@ -212,8 +212,8 @@ export function MeetingFormDialog(props: {
                 <Input
                   id="meeting-duration"
                   type="number"
-                  min="1"
-                  step="5"
+                  min="5"
+                  step="1"
                   placeholder="30"
                   {...form.register("durationMinutes", { valueAsNumber: true })}
                 />

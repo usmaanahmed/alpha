@@ -119,8 +119,8 @@ export function MeetingRescheduleDialog(props: {
               <Input
                 id="reschedule-duration"
                 type="number"
-                min="1"
-                step="5"
+                min="5"
+                step="1"
                 {...form.register("durationMinutes", { valueAsNumber: true })}
               />
               {form.formState.errors.durationMinutes ? (

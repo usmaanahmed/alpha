@@ -17,7 +17,7 @@ export const meetingSchema = z.object({
   durationMinutes: z.coerce
     .number()
     .int("The duration must be a whole number of minutes")
-    .positive("The duration must be more than zero")
+    .min(5, "The duration must be at least 5 minutes")
     .max(1440, "A meeting cannot be longer than one day"),
   location: z.string().trim().max(200, "The location is too long").optional(),
   meetingType: z.enum(["in_person", "online"]),
@@ -37,7 +37,7 @@ export const meetingRescheduleSchema = z.object({
   durationMinutes: z.coerce
     .number()
     .int("The duration must be a whole number of minutes")
-    .positive("The duration must be more than zero")
+    .min(5, "The duration must be at least 5 minutes")
     .max(1440, "A meeting cannot be longer than one day"),
   note: z.string().trim().max(300, "The note is too long").optional(),
   ignoreConflicts: z.boolean().optional(),

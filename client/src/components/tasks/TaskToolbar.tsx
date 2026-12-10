@@ -33,6 +33,7 @@ import {
   EMPTY_TASK_FILTERS,
   getDepartmentOptions,
   getAssigneeOptions,
+  isRequest,
 } from "@/types/task.types";
 
 // Which of the three views is on the screen.
@@ -72,8 +73,8 @@ const VIEW_TABS: {
 // box, the "Filter" button (everything hides inside it now) and the
 // "Create Task" button on the right.
 //
-// onCreate is missing on the "My tasks" page, because an employee cannot
-// create a task, and then the button simply is not drawn.
+// onCreate is missing on the "My tasks" page, which has its own "Create
+// Task" button in the page header, and then this one simply is not drawn.
 export function TaskToolbar(props: {
   tasks: Task[];
   filters: TaskFilters;
@@ -99,6 +100,10 @@ export function TaskToolbar(props: {
   const showDepartments = departments.length > 1;
   const showAssignees = assignees.length > 1;
 
+  // The "Tasks / Requests" choice only means something when the list holds
+  // at least one request.
+  const showKinds = props.tasks.some((task) => isRequest(task));
+
   // How many real filters are on right now (the search box is separate and
   // is not counted). The number rides on the "Filter" button as a little
   // badge so the user knows a filter is hiding inside even when it is shut.
@@ -107,6 +112,7 @@ export function TaskToolbar(props: {
     (props.filters.priority !== "all" ? 1 : 0) +
     (props.filters.departmentId !== "all" ? 1 : 0) +
     (props.filters.assigneeId !== "all" ? 1 : 0) +
+    (props.filters.kind !== "all" ? 1 : 0) +
     (props.filters.overdueOnly ? 1 : 0);
 
   // Change one filter and keep the rest as they are.
@@ -234,6 +240,27 @@ export function TaskToolbar(props: {
                 </SelectContent>
               </Select>
             </div>
+
+            {showKinds ? (
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-muted-foreground">
+                  Type
+                </label>
+                <Select
+                  value={props.filters.kind}
+                  onValueChange={(value) => setOneFilter("kind", value)}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Tasks and requests</SelectItem>
+                    <SelectItem value="task">Tasks only</SelectItem>
+                    <SelectItem value="request">Requests only</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            ) : null}
 
             {showDepartments ? (
               <div className="space-y-1.5">

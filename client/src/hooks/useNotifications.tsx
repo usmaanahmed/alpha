@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
@@ -13,11 +13,19 @@ import { connectSocket } from "@/lib/socket";
 import { NotificationToast } from "@/components/notifications/NotificationToast";
 import type { AppNotification } from "@/types/notification.types";
 
+// How often the bell asks the server again even when the socket is silent.
+const SAFETY_NET_MILLISECONDS = 30000;
+
 // The five newest notifications plus the unread count.
 export function useNotifications() {
   return useQuery({
     queryKey: ["notifications"],
     queryFn: getMyNotificationsRequest,
+    // The socket is the fast way, this is the safety net: if the line is
+    // down for any reason the bell still catches up within half a minute,
+    // and right away when the person comes back to the tab.
+    refetchInterval: SAFETY_NET_MILLISECONDS,
+    refetchOnWindowFocus: true,
   });
 }
 
@@ -32,6 +40,8 @@ export function useAllNotifications() {
   return useQuery({
     queryKey: ["notifications", "all"],
     queryFn: getAllMyNotificationsRequest,
+    refetchInterval: SAFETY_NET_MILLISECONDS,
+    refetchOnWindowFocus: true,
   });
 }
 
@@ -82,6 +92,15 @@ export function useNotificationSocket() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
+  // navigate gets a new identity on every page change. Keeping it in a ref
+  // lets the socket listener below stay the same one for as long as the
+  // person is logged in, instead of being taken off and put back each time.
+  const navigateRef = useRef(navigate);
+
+  useEffect(() => {
+    navigateRef.current = navigate;
+  }, [navigate]);
+
   useEffect(() => {
     const socket = connectSocket();
 
@@ -114,7 +133,7 @@ export function useNotificationSocket() {
                 .catch(() => {});
 
               if (notification.link) {
-                navigate(notification.link);
+                navigateRef.current(notification.link);
               }
             }}
           />
@@ -131,5 +150,5 @@ export function useNotificationSocket() {
     return () => {
       socket.off("notification", onNotification);
     };
-  }, [queryClient, navigate]);
+  }, [queryClient]);
 }

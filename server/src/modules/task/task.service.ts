@@ -4,6 +4,8 @@ import type {
   TaskOptions,
   TaskIds,
   TaskInput,
+  TaskKind,
+  TaskReceiver,
   TaskStatusInput,
   TaskReassignInput,
 } from "./task.types.js";
@@ -11,10 +13,10 @@ import * as repository from "./task.repository.js";
 import type { ServiceActor, UploadedFile } from "../../types/service.types.js";
 import mongoose from "mongoose";
 import {
-  canGiveTasks,
   canManageTask,
   canDeleteTask,
   whoGaveTheTask,
+  whoHoldsTheTask,
   canSeeTask,
   findTaskICanSee,
   findTaskICanRead,
@@ -22,7 +24,7 @@ import {
 import type { LoggedInEmployee } from "../../utils/taskAccess.util.js";
 import { can, readRolePermissions } from "../../utils/currentUser.util.js";
 import { PERMISSIONS } from "../../config/permissions.js";
-import { isInMyTeam, getMyTeamMemberIds } from "../../utils/team.util.js";
+import { getMyTeamMemberIds } from "../../utils/team.util.js";
 import { notifyTaskAssigned, notifyTaskProgress, notifyTaskProgressToAssignee, notifyTaskChanged } from "../../utils/notification.util.js";
 import { deleteTaskFile } from "../../middlewares/upload.middleware.js";
 import { readTaskTime } from "../../utils/taskTime.util.js";
@@ -76,17 +78,21 @@ async function checkTaskType(taskTypeId: string | undefined, organizationId: str
 
 // getLoggedInEmployee lives in utils/taskAccess.util.ts, because the
 // comments of a task need exactly the same answer.
-// Does the role of THAT employee let them give work to other people?
+
+// The word the "assign to" field sends when an employee chooses the
+// organization itself instead of a person.
+const ORGANIZATION_TARGET = "organization";
+
+// Is THAT employee a manager?
 //
-// It is the question we ask about the person who is going to receive the
-// task, not about the person who gives it. The head of a department is
-// simply somebody whose role carries "tasks.assign": only the organization
-// hands work to such a person inside its own department, and an inter-
-// department task always goes to one of them.
+// In this app a manager is simply somebody whose role carries
+// "tasks.assign". It is the question we ask about the person who is going
+// to receive the work, because work an employee sends to a manager is a
+// request, not a task (see decideKind below).
 //
 // The employee must be read with .populate("role", "name permissions status"),
 // so the permissions of the role are really there.
-function isTaskGiver(employee: {
+function isManager(employee: {
   role: unknown;
 }) {
   const permissions = readRolePermissions(employee.role);
@@ -94,19 +100,14 @@ function isTaskGiver(employee: {
 }
 
 // Find the employee who will receive the task and check that the
-// logged in user is really allowed to give a task to that person.
+// logged in user is allowed to give a task to that person.
 //
-// The rules are:
-// - an organization can give a task to any of its active employees,
-//   a manager included,
-// - a team lead can give a task to the members of the teams they lead,
-//   and to nobody else,
-// - a manager can give a task to an active employee of its own
-//   department (but not to another manager of its own department),
-// - a manager can also give a task to ANOTHER department. That is an
-//   inter-department task, and the receiver is always that other
-//   department's manager, who then owns the task for their team.
+// The rules are the same for everybody, the organization and every
+// employee alike:
+// - the person must be an active employee of the same organization,
 // - nobody can give a task to themselves.
+// Whether the work is then called a task or a request is decided apart,
+// by decideKind below.
 export async function findEmployeeToAssign(
   organizationId: string,
   assignedToId: string,
@@ -119,53 +120,125 @@ export async function findEmployeeToAssign(
   if (employee.status === "inactive") {
     return { employee: null, message: "This employee is inactive" };
   }
-  // The organization can choose anybody, so there is nothing more to check.
-  if (!me) {
-    return { employee: employee, message: "" };
-  }
-  if (String(employee._id) === String(me.employee._id)) {
+  if (me && String(employee._id) === String(me.employee._id)) {
     return { employee: null, message: "You cannot give a task to yourself" };
   }
-  // A team lead can always give the work to their own people. This is
-  // checked first, so a person who is BOTH a manager and a team lead keeps
-  // the two rights at the same time.
-  if (me.isTeamLead) {
-    const isMyMember = await isInMyTeam(organizationId, String(me.employee._id), String(employee._id));
-    if (isMyMember) {
-      return { employee: employee, message: "" };
-    }
-  }
-  // A team lead stops here, even when their role also carries
-  // "tasks.assign": their team is all they can give work to. The same stop
-  // applies to somebody who has no such permission.
-  if (me.isTeamLead || !can(me, PERMISSIONS.TASKS_ASSIGN)) {
-    return {
-      employee: null,
-      message: "You can give a task only to a member of your team",
-    };
-  }
-  const targetIsTaskGiver = isTaskGiver(employee);
-  const sameDepartment = String(employee.department) === String(me.employee.department);
-  if (sameDepartment) {
-    // Inside my own department I can give a task to a normal employee, but
-    // not to somebody who gives tasks too (only the organization can do that).
-    if (targetIsTaskGiver) {
+  return { employee: employee, message: "" };
+}
+
+// Read the "assign to" field: one employee, or the organization itself.
+//
+// Only an employee may send work to the organization. The organization
+// cannot send work to itself, with one exception: the edit form of a request
+// that is ALREADY with the organization sends "organization" back simply
+// because the field kept its value, and that must not be refused.
+//
+// currentTask is the task being edited or reassigned, or null for a new one.
+async function findReceiver(
+  organizationId: string,
+  assignedTo: string,
+  me: LoggedInEmployee | null,
+  currentTask: TaskDocument | null,
+): Promise<TaskReceiver> {
+  if (assignedTo === ORGANIZATION_TARGET) {
+    const isAlreadyWithOrganization = currentTask !== null && currentTask.assignedToOrganization === true;
+    if (!me && !isAlreadyWithOrganization) {
       return {
+        ok: false,
+        message: "The organization cannot give a task to itself",
         employee: null,
-        message: "Only the organization can give a task to a manager of your department",
+        toOrganization: false,
       };
     }
-    return { employee: employee, message: "" };
+    return { ok: true, message: "", employee: null, toOrganization: true };
   }
-  // A different department: this is an inter-department task. I may hand
-  // it only to that department's manager, who then owns it for their team.
-  if (!targetIsTaskGiver) {
-    return {
-      employee: null,
-      message: "To assign to another department, choose that department's manager",
-    };
+  const result = await findEmployeeToAssign(organizationId, assignedTo, me);
+  if (!result.employee) {
+    return { ok: false, message: result.message, employee: null, toOrganization: false };
   }
-  return { employee: employee, message: "" };
+  return { ok: true, message: "", employee: result.employee, toOrganization: false };
+}
+
+// Is this work a task or a request?
+//
+// Work given DOWN or SIDEWAYS is a task. Work an employee sends UP is a
+// request: to a manager, or to the organization itself. The organization
+// always gives tasks, because nobody stands above it.
+function decideKind(me: LoggedInEmployee | null, receiver: TaskReceiver): TaskKind {
+  if (!me) {
+    return "task";
+  }
+  if (receiver.toOrganization) {
+    return "request";
+  }
+  if (receiver.employee && isManager(receiver.employee)) {
+    return "request";
+  }
+  return "task";
+}
+
+// Is this receiver the one who holds the task right now?
+function isCurrentHolder(task: TaskDocument, receiver: TaskReceiver) {
+  if (receiver.toOrganization) {
+    return task.assignedToOrganization === true;
+  }
+  if (!receiver.employee || task.assignedToOrganization) {
+    return false;
+  }
+  return String(task.assignedTo) === String(receiver.employee._id);
+}
+
+// Put the task in the hands of its receiver.
+//
+// The department follows the receiver, exactly like when the task was
+// created. A request for the organization has no receiving employee, so it
+// is counted in the department of the employee who sends it.
+function putTaskWith(task: TaskDocument, receiver: TaskReceiver, me: LoggedInEmployee | null) {
+  if (receiver.employee) {
+    task.assignedTo = receiver.employee._id;
+    task.assignedToOrganization = false;
+    task.department = receiver.employee.department;
+    return;
+  }
+  task.assignedTo = null;
+  task.assignedToOrganization = true;
+  if (me) {
+    task.department = me.employee.department;
+  }
+}
+
+// Write one more line in the timeline: the task went to this receiver now.
+function writeAssignmentLine(
+  task: TaskDocument,
+  receiver: TaskReceiver,
+  me: LoggedInEmployee | null,
+  reason: string,
+) {
+  task.assignmentHistory.push({
+    employee: receiver.employee ? receiver.employee._id : null,
+    toOrganization: receiver.toOrganization,
+    byEmployee: me ? me.employee._id : null,
+    byType: me ? "manager" : "organization",
+    reason: reason,
+    at: new Date(),
+  });
+}
+
+// The name the notifications write for the receiver.
+function receiverName(receiver: TaskReceiver) {
+  return receiver.employee ? receiver.employee.name : "the organization";
+}
+
+// After populate a person is an object with an _id; before it, only the id.
+// This reads the id both ways, and answers "" for nobody.
+function readPersonId(value: unknown) {
+  if (!value) {
+    return "";
+  }
+  if (typeof value === "object" && "_id" in value) {
+    return String((value as { _id: unknown })._id);
+  }
+  return String(value);
 }
 
 // The first line of a timeline says who received the task at the very
@@ -188,6 +261,7 @@ function addFirstAssignmentLine(task: TaskDetails) {
         // because it was never saved.
         _id: String(task._id) + "-first",
         employee: task.assignedTo,
+        toOrganization: task.assignedToOrganization === true,
         byEmployee: task.assignedByEmployee,
         byType: task.assignedByType,
         reason: "",
@@ -208,6 +282,7 @@ function keepFirstAssignmentLine(task: TaskDocument) {
   }
   task.assignmentHistory.push({
     employee: task.assignedTo,
+    toOrganization: task.assignedToOrganization === true,
     byEmployee: task.assignedByEmployee,
     byType: task.assignedByType,
     reason: "",
@@ -239,8 +314,11 @@ function addPermissionFlags(task: TaskDetails, me: LoggedInEmployee | null, myEm
   // and the edit route asks the very same one before it saves anything.
   const canEdit = canManageTask(task, me);
   // The person who received the task can move it to another status.
-  const isMyTask = myEmployeeId !== null &&
-    String(task.assignedTo?._id || task.assignedTo) === myEmployeeId;
+  const isMyTask = myEmployeeId !== null && readPersonId(task.assignedTo) === myEmployeeId;
+  // The person who gave the task can move it too, even when their role
+  // cannot edit tasks: after "In review" they are the one who decides what
+  // happens next. The status route asks the very same question.
+  const iGaveIt = myEmployeeId !== null && readPersonId(task.assignedByEmployee) === myEmployeeId;
   // Giving the task to somebody else needs the same right as editing it,
   // but a task that is already finished or cancelled has nothing left to
   // hand over, so the button disappears there.
@@ -250,7 +328,7 @@ function addPermissionFlags(task: TaskDetails, me: LoggedInEmployee | null, myEm
     canEdit: canEdit,
     // While the task is in review the assignee cannot change the status,
     // so the status control is hidden for them (the server checks it too).
-    canUpdateStatus: canEdit || (isMyTask && task.status !== "in_review"),
+    canUpdateStatus: canEdit || iGaveIt || (isMyTask && task.status !== "in_review"),
     canReassign: canEdit && !isClosed,
     // May this person add to the task: write a comment, hang a file on it?
     //
@@ -269,25 +347,20 @@ function addPermissionFlags(task: TaskDetails, me: LoggedInEmployee | null, myEm
 // Routes
 // ---------------------------------------------------------------------------
 // GET /api/tasks/assignable-employees
-// The "assign to" dropdown of the task form is filled from here, so the
-// list already follows the rules above and the user cannot even see
-// somebody they are not allowed to choose.
+// The "assign to" dropdown of the task form is filled from here.
+//
+// The organization and every employee can give work to every active
+// employee of the organization (never to themselves). An employee can also
+// choose the organization itself, but the organization is not an employee,
+// so that choice is added by the form and not by this list.
 export async function getAssignableEmployees(actor: ServiceActor) {
   const organizationId = String(actor.user?.organizationId);
   const me = actor.employee;
-  // An employee who is neither a manager nor a team lead cannot give
-  // tasks to anybody.
-  if (!canGiveTasks(me)) {
-    return {
-      status: "forbidden",
-      message: "Only the organization, a manager and a team lead can assign tasks",
-    };
-  }
-  // lean() gives plain objects, so we can add the extra "isOtherDepartment"
-  // flag to the manager list further down.
+  // lean() gives plain objects, so we can add the extra flags below.
   const employees = await repository.findEmployees(organizationId);
   if (!me) {
-    // The organization sees every active employee.
+    // The organization sees every active employee, and everything it gives
+    // is a task, so no extra flag is needed.
     return {
       status: "success",
       data: employees,
@@ -299,48 +372,24 @@ export async function getAssignableEmployees(actor: ServiceActor) {
   const myTeamMemberIds = me.isTeamLead
     ? await getMyTeamMemberIds(organizationId, String(me.employee._id))
     : [];
-  // A manager can give a task to two kinds of people:
-  // - the other members of its OWN department (but not another manager), and
-  // - the manager of ANOTHER department, for an inter-department task.
-  // A team lead adds a third kind: the members of its own teams.
-  // We tag each person with "isMyTeamMember" and "isOtherDepartment" so the
-  // form can show the groups clearly.
+  // Every person gets three flags, so the form can show the list clearly:
+  // - isMyTeamMember: in a team I lead, shown first,
+  // - isOtherDepartment: not in my own department,
+  // - becomesRequest: a manager, so what I send them is a request.
   const assignable = [];
   for (const employee of employees) {
     // Never yourself.
     if (String(employee._id) === String(me.employee._id)) {
       continue;
     }
-    // My own team members come first, and they are always allowed.
-    if (myTeamMemberIds.includes(String(employee._id))) {
-      assignable.push({
-        ...employee,
-        isMyTeamMember: true,
-        isOtherDepartment: false,
-      });
-      continue;
-    }
-    // A team lead has nobody else to choose from, even a manager who is a
-    // team lead: they see only their own team, not the whole department.
-    if (me.isTeamLead || !can(me, PERMISSIONS.TASKS_ASSIGN)) {
-      continue;
-    }
     // After populate the department field is the full department document.
     const departmentId = String(employee.department?._id);
-    const targetIsTaskGiver = isTaskGiver(employee);
-    const sameDepartment = departmentId === myDepartmentId;
-    if (sameDepartment) {
-      // My own department, but not another person who gives tasks in it.
-      if (!targetIsTaskGiver) {
-        assignable.push({ ...employee, isOtherDepartment: false });
-      }
-    }
-    else {
-      // Another department: only its manager can receive the task.
-      if (targetIsTaskGiver) {
-        assignable.push({ ...employee, isOtherDepartment: true });
-      }
-    }
+    assignable.push({
+      ...employee,
+      isMyTeamMember: myTeamMemberIds.includes(String(employee._id)),
+      isOtherDepartment: departmentId !== myDepartmentId,
+      becomesRequest: isManager(employee),
+    });
   }
   return {
     status: "success",
@@ -352,9 +401,9 @@ export async function getAssignableEmployees(actor: ServiceActor) {
 // Who sees what:
 // - the organization, and an employee whose role carries "tasks.view_all",
 //   see every task of the organization,
-// - somebody who gives tasks sees the tasks they created (view=created) or
-//   the tasks they received themselves (view=assigned),
-// - a normal employee always sees only the tasks it received.
+// - every other employee sees the tasks they created (view=created) or the
+//   tasks they received themselves (view=assigned). Every employee can give
+//   tasks and requests now, so everybody has both lists.
 export async function getAllTasks(actor: ServiceActor, options: TaskOptions) {
   const organizationId = String(actor.user?.organizationId);
   const me = actor.employee;
@@ -367,9 +416,8 @@ export async function getAllTasks(actor: ServiceActor, options: TaskOptions) {
     }
   }
   else if (me) {
-    // A manager and a team lead both have two lists: the tasks they gave
-    // (view=created) and the tasks they received themselves.
-    if (canGiveTasks(me) && options.view === "created") {
+    // Two lists: the tasks I gave (view=created) and the tasks I received.
+    if (options.view === "created") {
       filter.assignedByEmployee = me.employee._id;
     }
     else {
@@ -528,21 +576,18 @@ export async function getOneTask(actor: ServiceActor, ids: TaskIds) {
 }
 
 // POST /api/tasks
-// The organization or a manager creates a task.
+// The organization or any employee creates a task.
+//
+// When an employee sends it to a manager or to the organization, the very
+// same thing is saved as a request (decideKind).
 export async function createTask(actor: ServiceActor, input: TaskInput) {
   const organizationId = String(actor.user?.organizationId);
   const me = actor.employee;
-  if (!canGiveTasks(me)) {
-    return {
-      status: "forbidden",
-      message: "Only the organization, a manager and a team lead can create a task",
-    };
-  }
-  const result = await findEmployeeToAssign(organizationId, input.assignedTo, me);
-  if (!result.employee) {
+  const receiver = await findReceiver(organizationId, input.assignedTo, me, null);
+  if (!receiver.ok) {
     return {
       status: "invalid",
-      message: result.message,
+      message: receiver.message,
     };
   }
   const typeCheck = await checkTaskType(input.taskType, organizationId);
@@ -552,22 +597,25 @@ export async function createTask(actor: ServiceActor, input: TaskInput) {
       message: typeCheck.message,
     };
   }
+  const kind = decideKind(me, receiver);
   const status = input.status;
-  const task = await repository.insertTask(input, organizationId, result.employee, me, status, toDate(input.startDate), toDate(input.dueDate), toTags(input.tags), typeCheck.taskTypeId);
+  const task = await repository.insertTask(input, organizationId, receiver, kind, me, status, toDate(input.startDate), toDate(input.dueDate), toTags(input.tags), typeCheck.taskTypeId);
   // The task is safely saved, so now we can ring the bell of the person who
   // received it. This is the moment the notification is born.
   await notifyTaskAssigned({
     organizationId: organizationId,
     taskTitle: task.title,
-    employeeId: String(result.employee._id),
-    employeeName: result.employee.name,
+    // null rings the bell of the organization account.
+    employeeId: receiver.employee ? String(receiver.employee._id) : null,
+    employeeName: receiverName(receiver),
     byName: me ? me.employee.name : "",
     actorUserId: String(actor.user?.userId),
     isReassignment: false,
+    isRequest: kind === "request",
   });
   return {
     status: "success",
-    message: "Task created successfully",
+    message: kind === "request" ? "Request sent successfully" : "Task created successfully",
     data: task,
   };
 }
@@ -591,11 +639,11 @@ export async function updateTask(actor: ServiceActor, input: TaskInput, ids: Tas
       message: "You can edit only the tasks you created",
     };
   }
-  const result = await findEmployeeToAssign(organizationId, input.assignedTo, me);
-  if (!result.employee) {
+  const receiver = await findReceiver(organizationId, input.assignedTo, me, task);
+  if (!receiver.ok) {
     return {
       status: "invalid",
-      message: result.message,
+      message: receiver.message,
     };
   }
   const typeCheck = await checkTaskType(input.taskType, organizationId);
@@ -606,26 +654,21 @@ export async function updateTask(actor: ServiceActor, input: TaskInput, ids: Tas
     };
   }
   const status = input.status;
-  // The edit form can also change the employee. When that happens we write
+  // The edit form can also change the receiver. When that happens we write
   // a line in the timeline too, otherwise the timeline would say the task
   // never moved while it really did.
-  const employeeChanged = String(task.assignedTo) !== String(result.employee._id);
+  const employeeChanged = !isCurrentHolder(task, receiver);
   if (employeeChanged) {
-    // First put back the line of the employee who has the task right now,
+    // First put back the line of the person who has the task right now,
     // then write the line of the new one.
     keepFirstAssignmentLine(task);
-    task.assignmentHistory.push({
-      employee: result.employee._id,
-      byEmployee: me ? me.employee._id : null,
-      byType: me ? "manager" : "organization",
-      reason: "Changed from the edit form",
-      at: new Date(),
-    });
+    writeAssignmentLine(task, receiver, me, "Changed from the edit form");
+    // A new receiver can turn a task into a request or back.
+    task.kind = decideKind(me, receiver);
   }
   task.title = input.title;
   task.description = input.description || "";
-  task.department = result.employee.department;
-  task.assignedTo = result.employee._id;
+  putTaskWith(task, receiver, me);
   task.priority = input.priority;
   task.taskType = typeCheck.taskTypeId ? new mongoose.Types.ObjectId(typeCheck.taskTypeId) : null;
   task.startDate = toDate(input.startDate);
@@ -653,11 +696,12 @@ export async function updateTask(actor: ServiceActor, input: TaskInput, ids: Tas
     await notifyTaskAssigned({
       organizationId: organizationId,
       taskTitle: task.title,
-      employeeId: String(result.employee._id),
-      employeeName: result.employee.name,
+      employeeId: whoHoldsTheTask(task),
+      employeeName: receiverName(receiver),
       byName: me ? me.employee.name : "",
       actorUserId: String(actor.user?.userId),
       isReassignment: true,
+      isRequest: task.kind === "request",
     });
   }
   // The person doing the work hears that it changed under their hands. Not
@@ -667,7 +711,7 @@ export async function updateTask(actor: ServiceActor, input: TaskInput, ids: Tas
     await notifyTaskChanged({
       organizationId: organizationId,
       taskTitle: task.title,
-      assigneeEmployeeId: String(task.assignedTo),
+      assigneeEmployeeId: whoHoldsTheTask(task),
       wasDeleted: false,
       byName: me ? me.employee.name : "",
       actorUserId: String(actor.user?.userId),
@@ -684,16 +728,18 @@ export async function updateTask(actor: ServiceActor, input: TaskInput, ids: Tas
       assignerEmployeeId: whoGaveTheTask(task),
       byName: me ? me.employee.name : "",
       actorUserId: String(actor.user?.userId),
+      isRequest: task.kind === "request",
     });
     // The person doing the work hears it too, when somebody else moved it.
     await notifyTaskProgressToAssignee({
       organizationId: organizationId,
       taskTitle: task.title,
       newStatus: task.status,
-      assigneeEmployeeId: String(task.assignedTo),
+      assigneeEmployeeId: whoHoldsTheTask(task),
       assignerEmployeeId: whoGaveTheTask(task),
       byName: me ? me.employee.name : "",
       actorUserId: String(actor.user?.userId),
+      isRequest: task.kind === "request",
     });
   }
   return {
@@ -760,16 +806,18 @@ export async function updateTaskStatus(actor: ServiceActor, input: TaskStatusInp
       assignerEmployeeId: whoGaveTheTask(task),
       byName: me ? me.employee.name : "",
       actorUserId: String(actor.user?.userId),
+      isRequest: task.kind === "request",
     });
     // The person doing the work hears it too, when somebody else moved it.
     await notifyTaskProgressToAssignee({
       organizationId: organizationId,
       taskTitle: task.title,
       newStatus: task.status,
-      assigneeEmployeeId: String(task.assignedTo),
+      assigneeEmployeeId: whoHoldsTheTask(task),
       assignerEmployeeId: whoGaveTheTask(task),
       byName: me ? me.employee.name : "",
       actorUserId: String(actor.user?.userId),
+      isRequest: task.kind === "request",
     });
   }
   return {
@@ -807,32 +855,26 @@ export async function reassignTask(actor: ServiceActor, input: TaskReassignInput
       message: "A finished or cancelled task cannot be reassigned",
     };
   }
-  const result = await findEmployeeToAssign(organizationId, input.assignedTo, me);
-  if (!result.employee) {
+  const receiver = await findReceiver(organizationId, input.assignedTo, me, task);
+  if (!receiver.ok) {
     return {
       status: "invalid",
-      message: result.message,
+      message: receiver.message,
     };
   }
-  if (String(task.assignedTo) === String(result.employee._id)) {
+  if (isCurrentHolder(task, receiver)) {
     return {
       status: "invalid",
-      message: "This task is already assigned to that employee",
+      message: "This task is already assigned to " + receiverName(receiver),
     };
   }
   // This has to happen while assignedTo is still the OLD employee, so the
   // first line of the timeline keeps the right person.
   keepFirstAssignmentLine(task);
-  task.assignedTo = result.employee._id;
-  // The department of a task always follows the employee who has it.
-  task.department = result.employee.department;
-  task.assignmentHistory.push({
-    employee: result.employee._id,
-    byEmployee: me ? me.employee._id : null,
-    byType: me ? "manager" : "organization",
-    reason: input.reason,
-    at: new Date(),
-  });
+  putTaskWith(task, receiver, me);
+  writeAssignmentLine(task, receiver, me, input.reason);
+  // The new receiver decides again whether this is a task or a request.
+  task.kind = decideKind(me, receiver);
   // The remarks are the note of the person who had the task before, so
   // when the new person starts from zero we clear them together with the
   // status. Without the reset the work simply continues where it was.
@@ -845,11 +887,12 @@ export async function reassignTask(actor: ServiceActor, input: TaskReassignInput
   await notifyTaskAssigned({
     organizationId: organizationId,
     taskTitle: task.title,
-    employeeId: String(result.employee._id),
-    employeeName: result.employee.name,
+    employeeId: whoHoldsTheTask(task),
+    employeeName: receiverName(receiver),
     byName: me ? me.employee.name : "",
     actorUserId: String(actor.user?.userId),
     isReassignment: true,
+    isRequest: task.kind === "request",
   });
   return {
     status: "success",
@@ -997,7 +1040,7 @@ export async function deleteTask(actor: ServiceActor, ids: TaskIds) {
   });
   // Read before the task is gone: afterwards there is nobody left to name.
   const taskTitle = task.title;
-  const assigneeId = String(task.assignedTo);
+  const assigneeId = whoHoldsTheTask(task);
   await repository.removeTaskComment(task);
   await repository.removeTask(task);
   await notifyTaskChanged({

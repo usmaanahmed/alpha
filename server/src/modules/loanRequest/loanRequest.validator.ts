@@ -12,6 +12,12 @@ export const loanRequestSchema = z.object({
     .trim()
     .min(1, "Please write the reason for the loan")
     .max(300, "The reason can have at most 300 characters"),
+  // The car fields. They are required for a car loan: the service checks that.
+  carName: z.string().trim().max(60, "The car name is too long").optional(),
+  carCompany: z.string().trim().max(40, "The company name is too long").optional(),
+  carCondition: z.enum(["new", "used"]).optional(),
+  carModelYear: z.coerce.number().int().optional(),
+  carCc: z.coerce.number().int().optional(),
 });
 
 // Approving may carry a note, rejecting must carry one (the service checks it).

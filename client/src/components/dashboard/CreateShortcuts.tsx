@@ -45,7 +45,8 @@ function buildCreateItems(base: string): CreateItem[] {
       path: base + "/tasks?new=1",
       icon: ClipboardList,
       tone: "indigo",
-      needs: [PERMISSIONS.TASKS_VIEW_ALL, PERMISSIONS.TASKS_ASSIGN],
+      // Everybody may create a task; the page itself needs "view all".
+      needs: [PERMISSIONS.TASKS_VIEW_ALL],
     },
     {
       label: "New Employee",

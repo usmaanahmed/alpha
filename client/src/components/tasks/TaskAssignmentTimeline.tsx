@@ -37,6 +37,13 @@ export function TaskAssignmentTimeline(props: { task: Task }) {
         const doneByPhoto =
           entry.byType === "organization" ? "" : entry.byEmployee?.photo || "";
 
+        // "who received it": a person, or the organization itself when an
+        // employee sent it a request.
+        let receivedByName = entry.employee?.name || "Employee removed";
+        if (entry.toOrganization) {
+          receivedByName = "Organization";
+        }
+
         return (
           <li key={entry._id} className="flex gap-3">
             {/* The dot of this line, and the line going down to the next
@@ -64,12 +71,12 @@ export function TaskAssignmentTimeline(props: { task: Task }) {
               {/* The person who received the task on this line. */}
               <div className="flex items-center gap-2">
                 <Avatar
-                  name={entry.employee?.name || "Employee removed"}
+                  name={receivedByName}
                   photo={entry.employee?.photo || ""}
                   size="sm"
                 />
                 <span className="text-sm font-medium">
-                  {entry.employee?.name || "Employee removed"}
+                  {receivedByName}
                 </span>
                 {isLast ? (
                   <span className="text-xs font-normal text-muted-foreground">

@@ -7,19 +7,19 @@ import { TaskStatusDialog } from "@/components/tasks/TaskStatusDialog";
 import { TaskReassignDialog } from "@/components/tasks/TaskReassignDialog";
 import { useTasks, useDeleteTask } from "@/hooks/useTasks";
 import { useOpenCreateFromUrl } from "@/hooks/useOpenCreateFromUrl";
-import { useAuth } from "@/context/AuthContext";
-import { PERMISSIONS } from "@/lib/permissions";
 import type { Task } from "@/types/task.types";
 
 // The page of every task of the organization. Whoever opens it carries
 // "tasks.view_all", so the server answers with the full list and the "view"
 // we ask for changes nothing here.
 //
+// The requests employees sent to the organization itself are in this list
+// too, with "Organization" as the assignee and the blue "Request" badge.
+//
 // The buttons on each single task are not decided here: every task the server
 // sends carries its own canEdit and canUpdateStatus, because the answer is
 // different for every row.
 export function TasksPage() {
-  const { can } = useAuth();
   const tasksQuery = useTasks("assigned");
   const deleteTask = useDeleteTask();
 
@@ -34,8 +34,9 @@ export function TasksPage() {
     setIsFormOpen(true);
   }
 
-  // Opened from the "New Task" tile on the dashboard ("?new=1").
-  useOpenCreateFromUrl(openCreateForm, can(PERMISSIONS.TASKS_ASSIGN));
+  // Opened from the "New Task" tile on the dashboard ("?new=1"). Everybody
+  // may create a task now, so nothing else has to be asked.
+  useOpenCreateFromUrl(openCreateForm, true);
 
   function openEditForm(task: Task) {
     setTaskToEdit(task);
@@ -66,9 +67,7 @@ export function TasksPage() {
         // The organization has the tasks of everybody, so the list with
         // its columns answers more questions than the board.
         defaultView="list"
-        // Without "tasks.assign" there is no "New task" button at all: the
-        // workspace only draws it when it is given an onCreate.
-        onCreate={can(PERMISSIONS.TASKS_ASSIGN) ? openCreateForm : undefined}
+        onCreate={openCreateForm}
         onEdit={openEditForm}
         onDelete={setTaskToDelete}
         onUpdateStatus={setTaskToUpdateStatus}

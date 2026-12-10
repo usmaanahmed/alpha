@@ -12,7 +12,7 @@ import type {
   ColumnFiltersState,
   VisibilityState,
 } from '@tanstack/react-table'
-import { HandCoins } from 'lucide-react'
+import { Car, HandCoins } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { DataTableShell } from '@/components/table/DataTableShell'
 import { DataTableToolbar } from '@/components/table/DataTableToolbar'
@@ -77,6 +77,29 @@ export function LoanRequestTable(props: {
       header: ({ column }) => <DataTableColumnHeader column={column} title="Type" />,
       accessorFn: (request) => (request.loanType === 'car' ? 'Car Loan' : 'Loan'),
       size: 100,
+      cell: ({ row }) => {
+        const request = row.original
+
+        if (request.loanType !== 'car') {
+          return <span>Loan</span>
+        }
+
+        // A car loan: say which car it is.
+        return (
+          <div className="flex flex-col text-xs">
+            <span className="flex items-center gap-1 text-sm font-medium">
+              <Car className="h-3.5 w-3.5" /> Car Loan
+            </span>
+            <span>
+              {request.carCompany} {request.carName}
+            </span>
+            <span className="text-muted-foreground">
+              {request.carCondition === 'new' ? 'Brand new' : 'Used'} · {request.carModelYear} ·{' '}
+              {request.carCc} cc
+            </span>
+          </div>
+        )
+      },
     },
     {
       accessorKey: 'amount',

@@ -15,10 +15,15 @@ import { attachmentSchema } from "../../types/attachment.schema.js";
 // One line of the timeline. It is its own schema so mongoose gives every
 // line an _id, which React then uses as the key of the list.
 const assignmentEntrySchema = new mongoose.Schema({
+  // null when the task was sent to the organization at that moment.
   employee: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "Employee",
-    required: true,
+    default: null,
+  },
+  toOrganization: {
+    type: Boolean,
+    default: false,
   },
   byEmployee: {
     type: mongoose.Schema.Types.ObjectId,
@@ -76,10 +81,25 @@ const taskSchema = new mongoose.Schema({
     ref: "Department",
     required: true,
   },
+  // The employee who has to do the task. It stays null when an employee sent
+  // the task to the organization itself: then assignedToOrganization is true.
+  // The service always fills one of the two.
   assignedTo: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "Employee",
-    required: true,
+    default: null,
+  },
+  assignedToOrganization: {
+    type: Boolean,
+    default: false,
+  },
+  // "task" or "request". An employee who sends work to a manager or to the
+  // organization makes a request; everything else is a task. The service
+  // decides it, the form never sends it.
+  kind: {
+    type: String,
+    enum: ["task", "request"],
+    default: "task",
   },
   assignedByType: {
     type: String,

@@ -39,9 +39,42 @@ export function connectSocket() {
   if (!socket) {
     const serverUrl = getServerUrl();
 
-    socket = serverUrl
-      ? io(serverUrl, { withCredentials: true })
-      : io({ withCredentials: true });
+    // "websocket" first: it is one open line and needs no repeated asking.
+    // If the network (or a proxy) refuses it, socket.io falls back to
+    // "polling" by itself, so nothing is lost by trying it first.
+    const options = {
+      withCredentials: true,
+      transports: ["websocket", "polling"],
+      reconnectionDelay: 1000,
+      reconnectionDelayMax: 5000,
+    };
+
+    const newSocket = serverUrl ? io(serverUrl, options) : io(options);
+    socket = newSocket;
+
+    newSocket.on("connect", () => {
+      if (import.meta.env.DEV) {
+        console.log("[socket] connected");
+      }
+    });
+
+    // socket.io reconnects by itself when the line DROPS (the server
+    // restarted, the wifi blinked). But when the server REFUSES the
+    // connection (the login check said no) it gives up for good, and the
+    // bell would stay silent until the page is refreshed. So we try again
+    // ourselves, as long as this is still the socket of the app (logout
+    // sets it to null, and then nobody should keep knocking).
+    newSocket.on("connect_error", (error) => {
+      console.warn("[socket] could not connect:", error.message);
+
+      if (!newSocket.active) {
+        setTimeout(() => {
+          if (socket === newSocket) {
+            newSocket.connect();
+          }
+        }, 5000);
+      }
+    });
   }
 
   return socket;

@@ -1,10 +1,12 @@
-// The business rules of the task requests an employee sends.
+// The business rules of the OLD task requests ("please give me this task").
 //
-// An employee cannot create a task. If they want one, they send a request,
-// and somebody who is allowed to give them work answers it:
-// - the organization account,
-// - an employee whose role carries "tasks.assign",
-// - the lead of the team the employee belongs to.
+// Today an employee simply creates the task themselves (to a manager or to
+// the organization it is then called a request, see task.service.ts), so
+// the screens no longer send these. The routes stay so the requests that
+// were already sent can still be answered:
+// - by the organization account,
+// - by an employee whose role carries "tasks.assign",
+// - by a team lead.
 // Approving makes the real task, for the employee who asked.
 import mongoose from "mongoose";
 import * as taskRequestRepository from "./taskRequest.repository.js";
@@ -229,7 +231,9 @@ export async function answerRequest(
     const task = await taskRepository.insertTask(
       taskInput,
       organizationId,
-      result.employee,
+      { ok: true, message: "", employee: result.employee, toOrganization: false },
+      // The employee asked to do this work themselves, so it is a task.
+      "task",
       me,
       "todo",
       null,

@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { TaskTypeBadge } from "@/components/tasks/TaskTypeBadge";
 import { TaskReassignedBadge } from "@/components/tasks/TaskReassignedBadge";
+import { TaskKindBadge } from "@/components/tasks/TaskKindBadge";
 import { TaskTimeSpent } from "@/components/tasks/TaskTimeSpent";
 import { TaskWhatsAppButton } from "@/components/tasks/TaskWhatsAppButton";
 import { PersonInline } from "@/components/common/PersonInline";
@@ -21,6 +22,7 @@ import {
   isTaskLate,
   getPreviousAssignee,
   getTaskAttachments,
+  getAssigneeName,
 } from "@/types/task.types";
 
 interface TaskCardProps {
@@ -190,6 +192,8 @@ export function TaskCard(props: TaskCardProps) {
           {getPriorityLabel(task.priority)}
         </Badge>
 
+        <TaskKindBadge task={task} />
+
         <TaskTypeBadge taskType={task.taskType} />
 
         <TaskReassignedBadge task={task} />
@@ -253,11 +257,16 @@ export function TaskCard(props: TaskCardProps) {
       {props.showAssignee ? (
         <div className="flex flex-col gap-1">
           {/* The picture and the name of the person who has the task, and
-              the department written after it in grey. */}
+              the department written after it in grey. A request sent to the
+              organization has no person, so it simply reads "Organization". */}
           <PersonInline
-            name={task.assignedTo?.name || "Nobody"}
+            name={getAssigneeName(task)}
             photo={task.assignedTo?.photo || ""}
-            note={task.department ? "· " + task.department.name : undefined}
+            note={
+              task.department && !task.assignedToOrganization
+                ? "· " + task.department.name
+                : undefined
+            }
             textClassName="text-xs"
           />
 

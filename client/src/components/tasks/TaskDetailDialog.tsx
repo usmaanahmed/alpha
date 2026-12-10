@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Loader2, Paperclip } from "lucide-react";
 import { TaskTypeBadge } from "@/components/tasks/TaskTypeBadge";
+import { TaskKindBadge } from "@/components/tasks/TaskKindBadge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -32,6 +33,8 @@ import {
   getStatusLabel,
   getPriorityLabel,
   formatDate,
+  getAssigneeName,
+  isRequest,
 } from "@/types/task.types";
 
 // Everything about ONE task on one screen: what it is, its documents, and
@@ -126,15 +129,24 @@ export function TaskDetailDialog(props: { task: Task | null; onClose: () => void
       <Dialog open={true} onOpenChange={props.onClose}>
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle>{task.title}</DialogTitle>
+            <DialogTitle className="flex flex-wrap items-center gap-2">
+              {task.title}
+              <TaskKindBadge task={task} />
+            </DialogTitle>
             {/* The dialog description is a paragraph, and a picture cannot
                 live inside one, so the person is drawn under it instead. */}
-            <DialogDescription>Who has to do this task</DialogDescription>
+            <DialogDescription>
+              {isRequest(task)
+                ? "Who received this request"
+                : "Who has to do this task"}
+            </DialogDescription>
             <div className="mt-1 text-sm">
               <EmployeeAvatar
-                name={task.assignedTo?.name || "Nobody"}
+                name={getAssigneeName(task)}
                 photo={task.assignedTo?.photo || ""}
-                subtitle={task.department?.name}
+                // A request to the organization is counted in the department
+                // of the sender, which is not "where the receiver works".
+                subtitle={task.assignedToOrganization ? undefined : task.department?.name}
               />
             </div>
           </DialogHeader>

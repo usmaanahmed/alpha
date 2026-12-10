@@ -22,6 +22,7 @@ import {
 import { Avatar } from "@/components/common/Avatar";
 import { TaskReassignedBadge } from "@/components/tasks/TaskReassignedBadge";
 import { TaskTypeBadge } from "@/components/tasks/TaskTypeBadge";
+import { TaskKindBadge } from "@/components/tasks/TaskKindBadge";
 import { TaskPriorityFlag } from "@/components/tasks/TaskPriorityFlag";
 import { TaskTimeSpent } from "@/components/tasks/TaskTimeSpent";
 import { TaskWhatsAppButton } from "@/components/tasks/TaskWhatsAppButton";
@@ -35,6 +36,8 @@ import {
   formatDate,
   isTaskLate,
   getTaskAttachments,
+  getAssigneeName,
+  isRequest,
 } from "@/types/task.types";
 
 interface TaskListViewProps {
@@ -149,8 +152,9 @@ function TaskRow(props: {
           {task.title}
         </button>
 
-        {task.taskType || task.tags.length > 0 || getReassignmentCount(task) > 0 ? (
+        {isRequest(task) || task.taskType || task.tags.length > 0 || getReassignmentCount(task) > 0 ? (
           <div className="mt-1 flex flex-wrap items-center gap-1">
+            <TaskKindBadge task={task} />
             <TaskTypeBadge taskType={task.taskType} />
             <TaskReassignedBadge task={task} />
             {task.tags.map((tag) => (
@@ -168,10 +172,12 @@ function TaskRow(props: {
 
       {props.showAssignee ? (
         <span className="w-20 shrink-0">
-          {task.assignedTo ? (
+          {/* A request sent to the organization has no person: its circle
+              shows the "O" of "Organization". */}
+          {task.assignedTo || task.assignedToOrganization ? (
             <Avatar
-              name={task.assignedTo.name}
-              photo={task.assignedTo.photo}
+              name={getAssigneeName(task)}
+              photo={task.assignedTo?.photo || ""}
               size="sm"
             />
           ) : (

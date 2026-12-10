@@ -1,8 +1,11 @@
 import type mongoose from "mongoose";
 import type { AttachmentData } from "../../types/attachment.schema.js";
+import type { EmployeeDocument } from "../employee/employee.types.js";
 
 export interface TaskInput {
   title: string;
+  // The id of the employee who gets the task, or the word "organization"
+  // when an employee sends it to the organization itself.
   assignedTo: string;
   taskType?: string;
   priority: "low" | "medium" | "high" | "urgent";
@@ -78,14 +81,36 @@ export type TaskStatus = "todo" | "in_progress" | "in_review" | "completed" | "c
 //   never needed a third value here.
 export type TaskAssignerType = "organization" | "manager";
 
+// What the work is called on the screen.
+// - "task": work given down or sideways: by the organization, or by an
+//   employee to a normal colleague.
+// - "request": work an employee sends UP: to a manager (somebody whose role
+//   carries "tasks.assign") or to the organization itself.
+// Both behave exactly the same way (board, status, comments, files). Only
+// the name is different, so the receiver knows it was asked, not ordered.
+export type TaskKind = "task" | "request";
+
+// Who is going to receive a task: one employee, or the organization itself.
+// ok is false when the choice is not allowed, and message then says why.
+export interface TaskReceiver {
+  ok: boolean;
+  message: string;
+  // The employee who gets the task. It is null when it goes to the
+  // organization.
+  employee: EmployeeDocument | null;
+  toOrganization: boolean;
+}
+
 // One line of the assignment timeline.
 //
 // The first line is written when the task is created, and one more line
 // is written every time the task is given to somebody else. So the list
 // always answers "who had this task, from when, and why did it move".
 export interface AssignmentEntry {
-  // The employee who received the task at that moment.
-  employee: mongoose.Types.ObjectId;
+  // The employee who received the task at that moment. It is null when the
+  // task was sent to the organization, and toOrganization is then true.
+  employee: mongoose.Types.ObjectId | null;
+  toOrganization: boolean;
   // Who made this assignment. It stays null when the organization did it,
   // because an organization account is not an employee.
   byEmployee: mongoose.Types.ObjectId | null;
@@ -119,10 +144,18 @@ export interface TaskDocument extends mongoose.Document {
   organization: mongoose.Types.ObjectId;
   // Copied from the employee who receives the task, so we can group
   // and filter tasks by department without a second query.
+  // For a request sent to the organization there is no receiving employee,
+  // so it is the department of the employee who sent it.
   department: mongoose.Types.ObjectId;
-  assignedTo: mongoose.Types.ObjectId;
+  // The employee who has to do the task. It is null when an employee sent
+  // the task to the organization itself, and assignedToOrganization is then
+  // true.
+  assignedTo: mongoose.Types.ObjectId | null;
+  assignedToOrganization: boolean;
+  // "task" or "request", see TaskKind above.
+  kind: TaskKind;
   assignedByType: TaskAssignerType;
-  // Filled only when a manager created the task.
+  // Filled only when an employee created the task.
   assignedByEmployee: mongoose.Types.ObjectId | null;
   // The kind of work, or null when the task has no type.
   taskType: mongoose.Types.ObjectId | null;
@@ -182,6 +215,9 @@ export interface TaskDetails {
   assignedTo: mongoose.Types.ObjectId | {
     _id: mongoose.Types.ObjectId;
   } | null;
+  // Tasks saved before requests existed do not have these two fields.
+  assignedToOrganization?: boolean;
+  kind?: TaskKind;
   assignedByType: TaskAssignerType;
   assignedByEmployee: mongoose.Types.ObjectId | null;
   priority: TaskPriority;
@@ -204,6 +240,7 @@ export interface TaskAssignmentDetails {
   employee: mongoose.Types.ObjectId | {
     _id: mongoose.Types.ObjectId;
   } | null;
+  toOrganization?: boolean;
   byEmployee: mongoose.Types.ObjectId | null;
   byType: TaskAssignerType;
   reason: string;

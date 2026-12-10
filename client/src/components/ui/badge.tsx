@@ -21,6 +21,10 @@ const badgeVariants = cva(
         // hands needs its own colour that clashes with none of them.
         reassigned:
           "border-violet-500/30 bg-violet-500/10 text-violet-700 dark:text-violet-400 [a&]:hover:bg-violet-500/20",
+        // Sky blue for a request (work an employee sent up to a manager or
+        // to the organization): a colour no other task badge uses.
+        request:
+          "border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-400 [a&]:hover:bg-sky-500/20",
         ghost: "[a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
         link: "text-primary underline-offset-4 [a&]:hover:underline",
       },

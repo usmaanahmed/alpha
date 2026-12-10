@@ -2,6 +2,18 @@ import type { RequestStatus } from '@/types/request.types'
 
 export type LoanRequestType = 'normal' | 'car'
 
+// A car is brand new or used.
+export type CarCondition = 'new' | 'used'
+
+// A used car can be at most this many years older than the current year.
+export const MAX_USED_CAR_AGE = 5
+
+// One car company of the organization's list.
+export interface CarCompany {
+  _id: string
+  name: string
+}
+
 // One loan request, as the server sends it.
 export interface LoanRequest {
   _id: string
@@ -18,6 +30,12 @@ export interface LoanRequest {
   // Why the employee needs the loan.
   reason: string
   months: number
+  // Only for a car loan.
+  carName: string
+  carCompany: string
+  carCondition: CarCondition | ''
+  carModelYear: number
+  carCc: number
   downPayment: number
   employeeDownPayment: number
   companyDownPayment: number

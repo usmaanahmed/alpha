@@ -1,6 +1,10 @@
 // How urgent the task is.
 export type TaskPriority = "low" | "medium" | "high" | "urgent";
 
+// What the work is called. Both behave the same way; a "request" is work an
+// employee sent UP, to a manager or to the organization itself.
+export type TaskKind = "task" | "request";
+
 // Where the task is right now.
 export type TaskStatus =
   | "todo"
@@ -31,7 +35,11 @@ export interface TaskPerson {
 // it, because an organization account is not an employee.
 export interface AssignmentEntry {
   _id: string;
+  // null when the task went to the organization at that moment
+  // (toOrganization is then true) or when the employee was removed.
   employee: TaskPerson | null;
+  // Lines saved before requests existed do not have it.
+  toOrganization?: boolean;
   byEmployee: TaskPerson | null;
   byType: "organization" | "manager";
   reason: string;
@@ -83,7 +91,14 @@ export interface Task {
     _id: string;
     name: string;
   } | null;
+  // The person who has to do it. It is null when an employee sent the work
+  // to the organization itself (assignedToOrganization is then true).
   assignedTo: TaskPerson | null;
+  assignedToOrganization?: boolean;
+  // "request" when an employee sent the work up, to a manager or to the
+  // organization. Everything else is a "task". Tasks saved before requests
+  // existed do not have it, so read it with isRequest().
+  kind?: TaskKind;
   assignedByType: "organization" | "manager";
   assignedByEmployee: TaskPerson | null;
   // The kind of work, or null when the task has no type.
@@ -150,6 +165,26 @@ export interface AssignableEmployee {
   };
   isOtherDepartment?: boolean;
   isMyTeamMember?: boolean;
+  // True when this person is a manager and I am an employee: what I send
+  // them is a request, not a task. The organization never gets it.
+  becomesRequest?: boolean;
+}
+
+// The value the "assign to" field holds when an employee chooses the
+// organization itself instead of a person. The server reads the same word.
+export const ORGANIZATION_ASSIGNEE = "organization";
+
+// Is this work a request? Old tasks have no kind, and they are tasks.
+export function isRequest(task: Task) {
+  return task.kind === "request";
+}
+
+// The name of whoever holds the task: a person, or the organization.
+export function getAssigneeName(task: Task) {
+  if (task.assignedToOrganization) {
+    return "Organization";
+  }
+  return task.assignedTo?.name || "Nobody";
 }
 
 // The dropdowns and the table read the nice text from these two lists,
@@ -280,6 +315,19 @@ export function getPreviousAssignee(task: Task) {
   }
 
   const previousEntry = history[history.length - 2];
+
+  // The organization is not a person, so we write it like one: a name and
+  // no picture (the avatar then shows the first letter).
+  if (previousEntry.toOrganization) {
+    const organization: TaskPerson = {
+      _id: ORGANIZATION_ASSIGNEE,
+      name: "Organization",
+      email: "",
+      photo: "",
+    };
+    return organization;
+  }
+
   return previousEntry.employee;
 }
 
@@ -310,6 +358,8 @@ export interface TaskFilters {
   assigneeId: string;
   priority: string;
   status: string;
+  // "all", "task" or "request".
+  kind: string;
   overdueOnly: boolean;
 }
 
@@ -320,6 +370,7 @@ export const EMPTY_TASK_FILTERS: TaskFilters = {
   assigneeId: "all",
   priority: "all",
   status: "all",
+  kind: "all",
   overdueOnly: false,
 };
 
@@ -352,7 +403,23 @@ export function filterTasks(tasks: Task[], filters: TaskFilters) {
       return false;
     }
 
-    if (filters.assigneeId !== "all" && task.assignedTo?._id !== filters.assigneeId) {
+    if (filters.assigneeId !== "all") {
+      // A request sent to the organization has no person, so it answers to
+      // the "Organization" choice of the dropdown.
+      const assigneeId = task.assignedToOrganization
+        ? ORGANIZATION_ASSIGNEE
+        : task.assignedTo?._id;
+
+      if (assigneeId !== filters.assigneeId) {
+        return false;
+      }
+    }
+
+    if (filters.kind === "request" && !isRequest(task)) {
+      return false;
+    }
+
+    if (filters.kind === "task" && isRequest(task)) {
       return false;
     }
 
@@ -361,12 +428,14 @@ export function filterTasks(tasks: Task[], filters: TaskFilters) {
     }
 
     if (search !== "") {
+      // "request" is part of the text too, so typing it finds every request.
       const text =
         task.title +
         " " +
         task.description +
         " " +
-        (task.assignedTo?.name || "") +
+        (isRequest(task) ? "request " : "") +
+        getAssigneeName(task) +
         " " +
         (task.department?.name || "") +
         " " +
@@ -417,6 +486,20 @@ export function getAssigneeOptions(tasks: Task[]) {
   const options: FilterOption[] = [];
 
   tasks.forEach((task) => {
+    // The requests sent to the organization get one "Organization" choice.
+    // It has no picture, so photo is an empty text (a person without one).
+    if (task.assignedToOrganization) {
+      const organizationIsThere = options.some(
+        (option) => option.value === ORGANIZATION_ASSIGNEE
+      );
+
+      if (!organizationIsThere) {
+        options.push({ value: ORGANIZATION_ASSIGNEE, label: "Organization", photo: "" });
+      }
+
+      return;
+    }
+
     if (!task.assignedTo) {
       return;
     }

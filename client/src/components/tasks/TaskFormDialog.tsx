@@ -34,11 +34,14 @@ import {
   useAssignableEmployees,
   useUploadTaskAttachments,
 } from "@/hooks/useTasks";
+import { useAuth } from "@/context/AuthContext";
 import type { Task } from "@/types/task.types";
 import {
   TASK_STATUS_OPTIONS,
   TASK_PRIORITY_OPTIONS,
+  ORGANIZATION_ASSIGNEE,
   toDateInputValue,
+  isRequest,
 } from "@/types/task.types";
 
 // The empty form we start from when we create a new task.
@@ -60,9 +63,14 @@ const emptyForm: TaskFormValues = {
 // - task is null  -> we are creating a new task
 // - task is given -> we are editing that task
 //
-// The "assign to" list comes from the server, so an organization sees
-// every employee, a manager sees its own department, and a team lead sees
-// the members of its teams.
+// The organization and every employee use this same dialog. The "assign
+// to" list comes from the server and holds every active employee of the
+// organization; an employee also gets the "Organization" row on top.
+//
+// When an employee sends the work to a manager or to the organization, it
+// is saved as a request instead of a task. The server decides that, and
+// this dialog only says it in advance, so the words on the screen match
+// what will be saved.
 //
 // defaultAssignedTo is used by the "My Team" page: the lead presses "Give
 // task" on one member, and that person is already chosen in the form. It
@@ -73,9 +81,17 @@ export function TaskFormDialog(props: {
   defaultAssignedTo?: string;
   onClose: () => void;
 }) {
+  const { user } = useAuth();
   const createTask = useCreateTask();
   const updateTask = useUpdateTask();
   const uploadAttachments = useUploadTaskAttachments();
+
+  // Only an employee can send work to the organization. The organization
+  // itself sees that row only while editing a request that is already
+  // with it, so the field can still show who has it.
+  const isEmployee = user?.role === "employee";
+  const showOrganization =
+    isEmployee || props.task?.assignedToOrganization === true;
 
   // The documents the user chose in this form. They are sent in their own
   // request, right after the task is saved, because a task cannot receive
@@ -123,16 +139,22 @@ export function TaskFormDialog(props: {
 
     // Editing. The old employee may be inactive or may have moved to
     // another department, so we keep it only while it is still in the list.
+    // A request that is with the organization keeps the "organization" row.
     const oldEmployeeIsStillThere = employees.some(
       (employee) => employee._id === props.task?.assignedTo?._id
     );
 
+    let oldAssignee = "";
+    if (props.task.assignedToOrganization) {
+      oldAssignee = ORGANIZATION_ASSIGNEE;
+    } else if (oldEmployeeIsStillThere) {
+      oldAssignee = String(props.task.assignedTo?._id);
+    }
+
     form.reset({
       title: props.task.title,
       description: props.task.description,
-      assignedTo: oldEmployeeIsStillThere
-        ? String(props.task.assignedTo?._id)
-        : "",
+      assignedTo: oldAssignee,
       taskType: props.task.taskType ? props.task.taskType._id : "",
       priority: props.task.priority,
       status: props.task.status,
@@ -187,15 +209,37 @@ export function TaskFormDialog(props: {
   const isSaving =
     createTask.isPending || updateTask.isPending || uploadAttachments.isPending;
 
+  // Will the chosen receiver turn this into a request? The server answers
+  // the same way: an employee sending the work to a manager (the server
+  // marks them with becomesRequest) or to the organization.
+  const chosenAssignee = form.watch("assignedTo");
+  const chosenEmployee = employees.find(
+    (employee) => employee._id === chosenAssignee
+  );
+  let sendsRequest = false;
+  if (isEmployee && chosenAssignee === ORGANIZATION_ASSIGNEE) {
+    sendsRequest = true;
+  }
+  if (chosenEmployee && chosenEmployee.becomesRequest === true) {
+    sendsRequest = true;
+  }
+
+  // The words of the dialog follow that answer.
+  let dialogTitle = sendsRequest ? "New request" : "New task";
+  let submitLabel = sendsRequest ? "Send request" : "Create task";
+  if (props.task) {
+    dialogTitle = isRequest(props.task) ? "Edit request" : "Edit task";
+    submitLabel = "Save changes";
+  }
+
   return (
     <>
     <Dialog open={props.isOpen} onOpenChange={props.onClose}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{props.task ? "Edit task" : "New task"}</DialogTitle>
+          <DialogTitle>{dialogTitle}</DialogTitle>
           <DialogDescription>
-            Choose the employee who has to do this task and when it must be
-            finished.
+            Choose who has to do this work and when it must be finished.
           </DialogDescription>
         </DialogHeader>
 
@@ -228,15 +272,24 @@ export function TaskFormDialog(props: {
             <Label>Assign to</Label>
             <AssigneePicker
               employees={employees}
-              value={form.watch("assignedTo")}
+              value={chosenAssignee}
               onChange={(employeeId) =>
                 form.setValue("assignedTo", employeeId, { shouldValidate: true })
               }
               isLoading={employeesQuery.isLoading}
+              showOrganization={showOrganization}
             />
-            {employees.length === 0 && !employeesQuery.isLoading ? (
+            {employees.length === 0 && !employeesQuery.isLoading && !showOrganization ? (
               <p className="text-xs text-muted-foreground">
                 There is nobody you can give a task to right now.
+              </p>
+            ) : null}
+            {/* Said before saving, so nobody is surprised by the name. */}
+            {sendsRequest ? (
+              <p className="text-xs text-sky-700 dark:text-sky-400">
+                {chosenAssignee === ORGANIZATION_ASSIGNEE
+                  ? "This goes to the organization, so it is sent as a request."
+                  : "This person is a manager, so it is sent as a request."}
               </p>
             ) : null}
             {form.formState.errors.assignedTo ? (
@@ -394,7 +447,7 @@ export function TaskFormDialog(props: {
             </Button>
             <Button type="submit" disabled={isSaving}>
               {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-              {props.task ? "Save changes" : "Create task"}
+              {submitLabel}
             </Button>
           </DialogFooter>
         </form>

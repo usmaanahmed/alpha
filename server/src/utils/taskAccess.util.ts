@@ -40,6 +40,20 @@ export function whoGaveTheTask(task: any) {
   return task.assignedByEmployee ? String(task.assignedByEmployee) : null;
 }
 
+// Who holds this task right now, the other end of the same question.
+//
+// It answers with the employee id, or null when an employee sent the task
+// (a request) to the organization itself: the same "null = the organization
+// account" rule as whoGaveTheTask above, so the notifications can ring the
+// right bell for both.
+export function whoHoldsTheTask(task: any) {
+  if (task.assignedToOrganization || !task.assignedTo) {
+    return null;
+  }
+
+  return String(task.assignedTo);
+}
+
 export function canGiveTasks(me: LoggedInEmployee | null) {
   if (!me) {
     return true;

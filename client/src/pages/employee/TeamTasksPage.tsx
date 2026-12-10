@@ -6,12 +6,19 @@ import { TaskFormDialog } from "@/components/tasks/TaskFormDialog";
 import { TaskStatusDialog } from "@/components/tasks/TaskStatusDialog";
 import { TaskReassignDialog } from "@/components/tasks/TaskReassignDialog";
 import { useTasks, useDeleteTask } from "@/hooks/useTasks";
+import { useAuth } from "@/context/AuthContext";
+import { PERMISSIONS } from "@/lib/permissions";
 import type { Task } from "@/types/task.types";
 
-// A manager and a team lead open this page. It shows the tasks they gave:
-// a manager to the employees of its own department, a team lead to the
-// members of its team.
+// The tasks and requests I gave to other people.
+//
+// Every employee can give work now, so every employee has this page. A
+// manager and a team lead know it as "Team Tasks"; everybody else as
+// "Given Tasks", because they have no team of their own.
 export function TeamTasksPage() {
+  const { can, user } = useAuth();
+  const leadsPeople = can(PERMISSIONS.TASKS_ASSIGN) || user?.isTeamLead === true;
+
   const tasksQuery = useTasks("created");
   const deleteTask = useDeleteTask();
 
@@ -44,8 +51,8 @@ export function TeamTasksPage() {
   return (
     <div>
       <PageHeader
-        title="Team Tasks"
-        description="The tasks you gave to your people. Drag a card to move the task to another status."
+        title={leadsPeople ? "Team Tasks" : "Given Tasks"}
+        description="The tasks and requests you gave to other people. Drag a card to move it to another status."
       />
 
       <TaskWorkspace

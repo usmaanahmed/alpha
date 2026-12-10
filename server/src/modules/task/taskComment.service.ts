@@ -8,6 +8,7 @@ import {
   findTaskICanSee,
   findTaskICanRead,
   whoGaveTheTask,
+  whoHoldsTheTask,
 } from "../../utils/taskAccess.util.js";
 import { notifyTaskComment } from "../../utils/notification.util.js";
 import { deleteTaskFile } from "../../middlewares/upload.middleware.js";
@@ -118,7 +119,7 @@ export async function createTaskComment(
   await notifyTaskComment({
     organizationId: organizationId,
     taskTitle: found.task.title,
-    assigneeEmployeeId: String(found.task.assignedTo),
+    assigneeEmployeeId: whoHoldsTheTask(found.task),
     assignerEmployeeId: whoGaveTheTask(found.task),
     byName: me ? me.employee.name : "",
     actorUserId: String(actor.user?.userId),

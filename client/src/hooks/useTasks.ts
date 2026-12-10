@@ -76,10 +76,12 @@ export function useCreateTask() {
 
   return useMutation({
     mutationFn: (values: TaskValues) => createTaskRequest(values),
-    onSuccess: () => {
+    onSuccess: (data) => {
       // Both lists may change, so we reload every task query.
       queryClient.invalidateQueries({ queryKey: ["tasks"] });
-      toast.success("Task created");
+      // The server says "Task created" or "Request sent", because only the
+      // server knows which of the two was saved.
+      toast.success(data.message || "Task created");
     },
     onError: (error) => {
       toast.error(getErrorMessage(error));

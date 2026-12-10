@@ -2,6 +2,7 @@
 import mongoose from "mongoose";
 import * as loanRequestRepository from "./loanRequest.repository.js";
 import * as loanRepository from "../loan/loan.repository.js";
+import * as carCompanyService from "../carCompany/carCompany.service.js";
 import {
   LOAN_INSTALLMENT_MONTHS,
   loanLimitOfRole,
@@ -21,6 +22,9 @@ import {
   roundMoney,
   splitCarPrice,
 } from "../../utils/carLoan.util.js";
+
+// A used car can be at most this many years older than the current year.
+const MAX_USED_CAR_AGE = 5;
 
 function rulesOf(roleName: string): LoanRequestRules {
   return {
@@ -55,6 +59,11 @@ function toRow(request: any): LoanRequestRow {
     amount: request.amount,
     reason: request.reason || "",
     months: request.months,
+    carName: request.carName || "",
+    carCompany: request.carCompany || "",
+    carCondition: request.carCondition || "",
+    carModelYear: request.carModelYear || 0,
+    carCc: request.carCc || 0,
     downPayment: request.downPayment || 0,
     employeeDownPayment: request.employeeDownPayment || 0,
     companyDownPayment: request.companyDownPayment || 0,
@@ -123,6 +132,46 @@ export async function createRequest(
       return { status: "invalid" as const, message: "Only a Manager can apply for a car loan" };
     }
 
+    // The car details are all required.
+    const carName = input.carName ? input.carName.trim() : "";
+    const carCompany = input.carCompany ? input.carCompany.trim() : "";
+    const carCc = input.carCc || 0;
+
+    if (carName === "") {
+      return { status: "invalid" as const, message: "Please write the car name" };
+    }
+
+    if (carCompany === "") {
+      return { status: "invalid" as const, message: "Please choose the car company" };
+    }
+
+    if (input.carCondition !== "new" && input.carCondition !== "used") {
+      return { status: "invalid" as const, message: "Please choose brand new or used" };
+    }
+
+    if (carCc <= 0 || carCc > 10000) {
+      return { status: "invalid" as const, message: "Please write a valid CC (for example 1300)" };
+    }
+
+    // Brand new: the model is this year. Used: this year or up to 5 years back.
+    const thisYear = new Date().getFullYear();
+    let carModelYear = thisYear;
+
+    if (input.carCondition === "used") {
+      carModelYear = input.carModelYear || 0;
+
+      if (carModelYear < thisYear - MAX_USED_CAR_AGE || carModelYear > thisYear) {
+        return {
+          status: "invalid" as const,
+          message:
+            "A used car model must be between " + (thisYear - MAX_USED_CAR_AGE) + " and " + thisYear,
+        };
+      }
+    }
+
+    // Save the company in the list, so the next manager can pick it.
+    await carCompanyService.addCompany(organizationId, carCompany);
+
     // Always 60 months, and the down payment is counted from the price.
     const months = MAX_CAR_LOAN_MONTHS;
     const split = splitCarPrice(input.amount);
@@ -131,6 +180,11 @@ export async function createRequest(
       loanType: "car",
       amount: roundMoney(input.amount),
       months: months,
+      carName: carName,
+      carCompany: carCompany,
+      carCondition: input.carCondition,
+      carModelYear: carModelYear,
+      carCc: carCc,
       ...split,
     };
   } else {

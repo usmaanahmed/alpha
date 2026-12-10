@@ -4,33 +4,38 @@ import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/common/PageHeader";
 import { TaskWorkspace } from "@/components/tasks/TaskWorkspace";
 import { TaskStatusDialog } from "@/components/tasks/TaskStatusDialog";
-import { TaskRequestDialog } from "@/components/tasks/TaskRequestDialog";
+import { TaskFormDialog } from "@/components/tasks/TaskFormDialog";
 import { TaskRequestTable } from "@/components/tasks/TaskRequestTable";
 import { useTasks } from "@/hooks/useTasks";
 import { useMyTaskRequests } from "@/hooks/useTaskRequests";
 import type { Task } from "@/types/task.types";
 
-// The tasks I received. An employee cannot create a task: they can only move
-// a task to another status and write a remark. To get a new task they send a
-// request, and the task is created for them when somebody approves it.
+// The tasks and requests I received.
+//
+// "Create Task" opens the very same form the organization uses. Whoever I
+// choose decides the name of what I send: a colleague gets a task, a
+// manager or the organization gets a request. The ones I sent are on the
+// "Given Tasks" page (or "Team Tasks" for a manager or a team lead).
 export function MyTasksPage() {
   const tasksQuery = useTasks("assigned");
   const requestsQuery = useMyTaskRequests();
 
   const [taskToUpdateStatus, setTaskToUpdateStatus] = useState<Task | null>(null);
-  const [isRequestOpen, setIsRequestOpen] = useState(false);
+  const [isFormOpen, setIsFormOpen] = useState(false);
 
+  // Task requests of the old kind ("please give me this task"). New ones
+  // cannot be sent anymore, but the old answers stay readable here.
   const myRequests = requestsQuery.data || [];
 
   return (
     <div>
       <PageHeader
         title="My Tasks"
-        description="The tasks your organization or your manager gave to you. Drag a card to move the task to another status."
+        description="The tasks and requests you received. Drag a card to move it to another status."
         action={
-          <Button onClick={() => setIsRequestOpen(true)}>
+          <Button onClick={() => setIsFormOpen(true)}>
             <Plus className="h-4 w-4" />
-            Request a task
+            Create Task
           </Button>
         }
       />
@@ -51,7 +56,7 @@ export function MyTasksPage() {
         onClose={() => setTaskToUpdateStatus(null)}
       />
 
-      {/* The requests I sent, so I can see which ones still wait for an answer. */}
+      {/* The old task requests I sent, with the answer each one got. */}
       {myRequests.length > 0 ? (
         <div className="mt-8">
           <h2 className="mb-3 text-lg font-semibold tracking-tight">My task requests</h2>
@@ -64,10 +69,11 @@ export function MyTasksPage() {
         </div>
       ) : null}
 
-      <TaskRequestDialog
-        key={isRequestOpen ? "open" : "closed"}
-        isOpen={isRequestOpen}
-        onClose={() => setIsRequestOpen(false)}
+      {/* A new task is never edited from here, so task is always null. */}
+      <TaskFormDialog
+        isOpen={isFormOpen}
+        task={null}
+        onClose={() => setIsFormOpen(false)}
       />
     </div>
   );

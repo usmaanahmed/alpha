@@ -240,7 +240,10 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
       {
         key: PERMISSIONS.TASKS_ASSIGN,
         label: "Assign",
-        description: "Give a task to somebody else",
+        // Every employee can give a task now. This one marks a manager: the
+        // work an employee sends them arrives as a request, and they answer
+        // the old task requests.
+        description: "Manager: work sent by an employee arrives as a request",
       },
       {
         key: PERMISSIONS.TASKS_EDIT,

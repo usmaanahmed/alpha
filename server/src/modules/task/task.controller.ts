@@ -9,13 +9,8 @@ export async function getAssignableEmployees(request: Request, response: Respons
     employee: await getLoggedInEmployee(request),
   };
   const result = await service.getAssignableEmployees(actor);
-  let statusCode = 200;
-  if (result.status === "forbidden") {
-    statusCode = 403;
-  }
-  return response.status(statusCode).json({
+  return response.status(200).json({
     success: result.status === "success",
-    message: result.message,
     data: result.data,
   });
 }

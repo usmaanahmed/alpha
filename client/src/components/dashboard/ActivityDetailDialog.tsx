@@ -14,7 +14,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { Avatar } from "@/components/common/Avatar";
 import { useReviewLeaveRequest } from "@/hooks/useLeaves";
 import { LEAVE_STATUS_LOOK } from "@/lib/leaveStatus";
-import { getStatusLabel, getPriorityLabel } from "@/types/task.types";
+import {
+  getStatusLabel,
+  getPriorityLabel,
+  getAssigneeName,
+  isRequest,
+} from "@/types/task.types";
 import { getMeetingStatusLabel, getMeetingTypeLabel } from "@/types/meeting.types";
 import {
   getChequeStatusLabel,
@@ -101,12 +106,13 @@ function getDetailRows(item: ActivityItem): DetailRow[] {
 
   if (record.kind === "task") {
     const task = record.data;
+    const hasReceiver = task.assignedTo !== null || task.assignedToOrganization === true;
     rows = [
-      { label: "Task", value: task.title },
+      { label: isRequest(task) ? "Request" : "Task", value: task.title },
       { label: "Description", value: task.description },
       { label: "Status", value: getStatusLabel(task.status) },
       { label: "Priority", value: getPriorityLabel(task.priority) },
-      { label: "Assigned to", value: task.assignedTo ? task.assignedTo.name : "Not assigned yet" },
+      { label: "Assigned to", value: hasReceiver ? getAssigneeName(task) : "Not assigned yet" },
       { label: "Department", value: task.department ? task.department.name : "" },
       { label: "Start date", value: formatDay(task.startDate) },
       { label: "Due date", value: formatDay(task.dueDate) },

@@ -30,6 +30,7 @@ import type { Employee } from "@/types/employee.types";
 import type { Department } from "@/types/department.types";
 import type { Team } from "@/types/team.types";
 import type { Task } from "@/types/task.types";
+import { isRequest, getAssigneeName } from "@/types/task.types";
 import type { Meeting } from "@/types/meeting.types";
 import type { Cheque } from "@/types/cheque.types";
 import type { LeaveRequest } from "@/types/hr.types";
@@ -271,11 +272,13 @@ export function buildRecentActivity(input: {
       color: COLOR.task,
       actorName: task.assignedByEmployee ? task.assignedByEmployee.name : org,
       actorPhoto: task.assignedByEmployee ? task.assignedByEmployee.photo : "",
-      action: "created task",
+      // A request is "sent" to somebody, a task is "created" for them.
+      action: isRequest(task) ? "sent request" : "created task",
       subject: task.title,
-      detail: task.assignedTo
-        ? "Assigned to " + task.assignedTo.name
-        : "Not assigned yet",
+      detail:
+        task.assignedTo || task.assignedToOrganization
+          ? (isRequest(task) ? "Sent to " : "Assigned to ") + getAssigneeName(task)
+          : "Not assigned yet",
       to: "/organization/tasks",
       at: task.createdAt,
     });

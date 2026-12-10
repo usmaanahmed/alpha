@@ -9,10 +9,12 @@ import { z } from "zod";
 export const taskSchema = z.object({
   title: z.string().min(3, "Task title must be at least 3 characters"),
   description: z.string().optional(),
-  // A MongoDB id is always 24 characters like "6650f1c2a4f1b2c3d4e5f6a7".
+  // An employee id, or the word "organization" when an employee sends the
+  // task to the organization itself. A MongoDB id is always 24 characters
+  // like "6650f1c2a4f1b2c3d4e5f6a7".
   assignedTo: z
     .string()
-    .regex(/^[0-9a-fA-F]{24}$/, "Please choose the employee for this task"),
+    .regex(/^([0-9a-fA-F]{24}|organization)$/, "Please choose who gets this task"),
   // The id of the task type, or an empty text when the task has no type.
   taskType: z.string().optional(),
   priority: z.enum(["low", "medium", "high", "urgent"]),
@@ -51,9 +53,10 @@ export const taskCommentSchema = z.object({
 // The reason is required on purpose: giving a task to somebody else takes
 // it away from the person who had it, and the timeline has to say why.
 export const taskReassignSchema = z.object({
+  // The same two choices as the task form: an employee id or "organization".
   assignedTo: z
     .string()
-    .regex(/^[0-9a-fA-F]{24}$/, "Please choose the new employee for this task"),
+    .regex(/^([0-9a-fA-F]{24}|organization)$/, "Please choose who gets this task now"),
   reason: z
     .string()
     .trim()

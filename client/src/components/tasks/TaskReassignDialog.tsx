@@ -8,15 +8,6 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -25,23 +16,34 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { TaskAssignmentTimeline } from "@/components/tasks/TaskAssignmentTimeline";
+import { AssigneePicker } from "@/components/tasks/AssigneePicker";
 import { Avatar } from "@/components/common/Avatar";
 import { PersonInline } from "@/components/common/PersonInline";
 import { taskReassignSchema } from "@/validators/task.schema";
 import type { TaskReassignFormValues } from "@/validators/task.schema";
 import { useReassignTask, useAssignableEmployees } from "@/hooks/useTasks";
+import { useAuth } from "@/context/AuthContext";
 import type { Task } from "@/types/task.types";
-import { getStatusLabel } from "@/types/task.types";
+import {
+  getStatusLabel,
+  getAssigneeName,
+  ORGANIZATION_ASSIGNEE,
+} from "@/types/task.types";
 
 // Give a task to another person.
 //
 // This is on purpose NOT the edit form: nothing about the work changes
 // here, only the person who has to do it. The reason is required, and the
 // move is written in the timeline the dialog shows at the bottom.
+//
+// The choices are the same as in the task form, with the same field: every
+// active employee, plus the organization itself for an employee. Sending it
+// to a manager or to the organization turns it into a request.
 export function TaskReassignDialog(props: {
   task: Task | null;
   onClose: () => void;
 }) {
+  const { user } = useAuth();
   const reassignTask = useReassignTask();
 
   // We ask for the employee list only while the dialog is open.
@@ -54,12 +56,10 @@ export function TaskReassignDialog(props: {
     (employee) => employee._id !== props.task?.assignedTo?._id
   );
 
-  // Same two groups as the create form: my own team, and the managers of
-  // the other departments.
-  const myTeam = employees.filter((employee) => !employee.isOtherDepartment);
-  const otherDepartmentManagers = employees.filter(
-    (employee) => employee.isOtherDepartment
-  );
+  // Only an employee can send work to the organization, and not when the
+  // task is already there.
+  const showOrganization =
+    user?.role === "employee" && props.task?.assignedToOrganization !== true;
 
   const form = useForm<TaskReassignFormValues>({
     resolver: zodResolver(taskReassignSchema),
@@ -93,17 +93,34 @@ export function TaskReassignDialog(props: {
   const chosenEmployee = employees.find(
     (employee) => employee._id === chosenId
   );
+  const organizationIsChosen = chosenId === ORGANIZATION_ASSIGNEE;
+
+  // The name and the second line of the "To" box.
+  let toName = "Nobody chosen yet";
+  let toNote = "-";
+  if (organizationIsChosen) {
+    toName = "Organization";
+    toNote = "The organization account";
+  } else if (chosenEmployee) {
+    toName = chosenEmployee.name;
+    toNote = chosenEmployee.department.name;
+  }
 
   function onSubmit(values: TaskReassignFormValues) {
     if (!props.task) {
       return;
     }
 
+    let newEmployeeName = chosenEmployee?.name || "the new employee";
+    if (organizationIsChosen) {
+      newEmployeeName = "the organization";
+    }
+
     reassignTask.mutate(
       {
         id: props.task._id,
         values: values,
-        newEmployeeName: chosenEmployee?.name || "the new employee",
+        newEmployeeName: newEmployeeName,
       },
       { onSuccess: () => props.onClose() }
     );
@@ -125,15 +142,17 @@ export function TaskReassignDialog(props: {
               <span className="text-xs text-muted-foreground">From</span>
               <div className="flex min-w-0 items-center gap-2">
                 <Avatar
-                  name={props.task?.assignedTo?.name || "Nobody"}
+                  name={props.task ? getAssigneeName(props.task) : "Nobody"}
                   photo={props.task?.assignedTo?.photo || ""}
                 />
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium">
-                    {props.task?.assignedTo?.name || "-"}
+                    {props.task ? getAssigneeName(props.task) : "-"}
                   </p>
                   <p className="truncate text-xs text-muted-foreground">
-                    {props.task?.department?.name || "-"}
+                    {props.task?.assignedToOrganization
+                      ? "The organization account"
+                      : props.task?.department?.name || "-"}
                   </p>
                 </div>
               </div>
@@ -145,75 +164,36 @@ export function TaskReassignDialog(props: {
               <span className="text-xs text-muted-foreground">To</span>
               <div className="flex min-w-0 items-center gap-2">
                 <Avatar
-                  name={chosenEmployee ? chosenEmployee.name : "?"}
+                  name={chosenEmployee || organizationIsChosen ? toName : "?"}
                   photo={chosenEmployee ? chosenEmployee.photo : ""}
                 />
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium">
-                    {chosenEmployee ? chosenEmployee.name : "Nobody chosen yet"}
-                  </p>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {chosenEmployee ? chosenEmployee.department.name : "-"}
-                  </p>
+                  <p className="truncate text-sm font-medium">{toName}</p>
+                  <p className="truncate text-xs text-muted-foreground">{toNote}</p>
                 </div>
               </div>
             </div>
           </div>
 
           <div className="flex flex-col gap-2">
-            <Label>New employee</Label>
-            <Select
-              value={form.watch("assignedTo")}
-              onValueChange={(value) =>
+            <Label>Give it to</Label>
+            <AssigneePicker
+              employees={employees}
+              value={chosenId}
+              onChange={(value) =>
                 form.setValue("assignedTo", value, { shouldValidate: true })
               }
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Choose who takes this task" />
-              </SelectTrigger>
-              <SelectContent>
-                {myTeam.length > 0 ? (
-                  <SelectGroup>
-                    {otherDepartmentManagers.length > 0 ? (
-                      <SelectLabel>My department</SelectLabel>
-                    ) : null}
-                    {myTeam.map((employee) => (
-                      <SelectItem key={employee._id} value={employee._id}>
-                        <PersonInline
-                          name={employee.name}
-                          photo={employee.photo}
-                          note={
-                            "(" +
-                            employee.role.name +
-                            " - " +
-                            employee.department.name +
-                            ")"
-                          }
-                        />
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                ) : null}
-
-                {otherDepartmentManagers.length > 0 ? (
-                  <SelectGroup>
-                    <SelectLabel>Other departments (goes to their manager)</SelectLabel>
-                    {otherDepartmentManagers.map((employee) => (
-                      <SelectItem key={employee._id} value={employee._id}>
-                        <PersonInline
-                          name={employee.name}
-                          photo={employee.photo}
-                          note={"(Manager - " + employee.department.name + ")"}
-                        />
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                ) : null}
-              </SelectContent>
-            </Select>
-            {employees.length === 0 && !employeesQuery.isLoading ? (
+              isLoading={employeesQuery.isLoading}
+              showOrganization={showOrganization}
+            />
+            {employees.length === 0 && !employeesQuery.isLoading && !showOrganization ? (
               <p className="text-xs text-muted-foreground">
                 There is nobody else you can give this task to right now.
+              </p>
+            ) : null}
+            {organizationIsChosen || chosenEmployee?.becomesRequest ? (
+              <p className="text-xs text-sky-700 dark:text-sky-400">
+                It will become a request.
               </p>
             ) : null}
             {form.formState.errors.assignedTo ? (
@@ -265,12 +245,12 @@ export function TaskReassignDialog(props: {
               action takes the task away from somebody. */}
           <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
             <PersonInline
-              name={props.task?.assignedTo?.name || "The current employee"}
+              name={props.task ? getAssigneeName(props.task) : "The current employee"}
               photo={props.task?.assignedTo?.photo || ""}
               size="xs"
               textClassName="text-xs"
             />
-            <span>will no longer see this task.</span>
+            <span>will no longer hold this task.</span>
 
             {chosenEmployee ? (
               <>
@@ -282,6 +262,10 @@ export function TaskReassignDialog(props: {
                 />
                 <span>will find it in My Tasks.</span>
               </>
+            ) : null}
+
+            {organizationIsChosen ? (
+              <span>The organization will find it on its Tasks page.</span>
             ) : null}
           </div>
 

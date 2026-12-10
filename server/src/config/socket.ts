@@ -1,6 +1,7 @@
 import { Server } from "socket.io";
 import type { Server as HttpServer } from "http";
 import { corsOptions } from "./cors.js";
+import { env } from "./env.js";
 import { verifyToken } from "../utils/jwt.util.js";
 import { AUTH_COOKIE_NAME } from "../utils/cookie.util.js";
 
@@ -114,6 +115,16 @@ export function startSocketServer(httpServer: HttpServer) {
 export function sendToUser(userId: string, event: string, payload: unknown) {
   if (!io) {
     return;
+  }
+
+  // In development, say it out loud when the person has no open socket, which
+  // is the first thing to check when "the bell did not move".
+  if (env.NODE_ENV !== "production" && event === "notification") {
+    const listeners = io.sockets.adapter.rooms.get(String(userId));
+
+    if (!listeners || listeners.size === 0) {
+      console.log("[socket] user " + userId + " has no open socket, notification saved only");
+    }
   }
 
   io.to(String(userId)).emit(event, payload);

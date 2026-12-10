@@ -113,10 +113,27 @@ export function useLiveUpdates() {
 
     socket.on("activity", onActivity);
 
+    // Whatever the server said while the line was down is gone for good: the
+    // socket does not replay it. So after the line comes back, every list
+    // that is on the screen is read again once, and nothing stays stale.
+    // The very first connection has nothing to catch up on, so it is skipped.
+    let hasConnectedBefore = socket.connected;
+
+    function onConnect() {
+      if (hasConnectedBefore) {
+        queryClient.invalidateQueries();
+      }
+
+      hasConnectedBefore = true;
+    }
+
+    socket.on("connect", onConnect);
+
     // Like the bell: we only stop LISTENING here. The line itself belongs to
     // the whole app and is closed on logout.
     return () => {
       socket.off("activity", onActivity);
+      socket.off("connect", onConnect);
     };
   }, [queryClient]);
 }

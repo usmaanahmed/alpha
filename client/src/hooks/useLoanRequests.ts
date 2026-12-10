@@ -5,6 +5,8 @@ import {
   getLoanRequestsRequest,
   createLoanRequestRequest,
   answerLoanRequestRequest,
+  getCarCompaniesRequest,
+  addCarCompanyRequest,
 } from '@/api/loanRequest.api'
 import { getErrorMessage } from '@/api/axiosClient'
 
@@ -31,6 +33,29 @@ export function useCreateLoanRequest() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['myLoanRequests'] })
       toast.success('Your loan request was sent')
+    },
+    onError: (error) => {
+      toast.error(getErrorMessage(error))
+    },
+  })
+}
+
+// The list of car companies for the car loan form.
+export function useCarCompanies(isEnabled: boolean) {
+  return useQuery({
+    queryKey: ['carCompanies'],
+    queryFn: getCarCompaniesRequest,
+    enabled: isEnabled,
+  })
+}
+
+export function useAddCarCompany() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: addCarCompanyRequest,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['carCompanies'] })
     },
     onError: (error) => {
       toast.error(getErrorMessage(error))

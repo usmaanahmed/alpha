@@ -23,6 +23,14 @@ const loanRequestSchema = new mongoose.Schema(
     reason: { type: String, default: "", trim: true },
     months: { type: Number, required: true, min: 1 },
 
+    // The car that is bought. A normal loan leaves these empty.
+    carName: { type: String, default: "", trim: true },
+    carCompany: { type: String, default: "", trim: true },
+    // "new" (brand new) or "used"; empty for a normal loan.
+    carCondition: { type: String, enum: ["", "new", "used"], default: "" },
+    carModelYear: { type: Number, default: 0 },
+    carCc: { type: Number, default: 0 },
+
     // The car loan split. A normal loan leaves them at 0.
     downPayment: { type: Number, default: 0 },
     employeeDownPayment: { type: Number, default: 0 },

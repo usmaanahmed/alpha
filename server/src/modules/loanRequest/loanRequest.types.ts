@@ -1,6 +1,8 @@
 import type mongoose from "mongoose";
 
 export type LoanRequestType = "normal" | "car";
+// A car is "new" (brand new) or "used".
+export type CarCondition = "new" | "used";
 export type RequestStatus = "pending" | "approved" | "rejected";
 
 // One saved loan request of an employee.
@@ -17,6 +19,13 @@ export interface LoanRequestDocument extends mongoose.Document {
   reason: string;
   // In how many monthly installments the employee pays the loan back.
   months: number;
+
+  // Only for a car loan: which car is bought.
+  carName: string;
+  carCompany: string;
+  carCondition: CarCondition | "";
+  carModelYear: number;
+  carCc: number;
 
   // Only for a car loan. The car price is split between the company and the
   // employee: half of the down payment, half of the rest, half of every
@@ -50,6 +59,12 @@ export interface LoanRequestInput {
   loanType: LoanRequestType;
   amount: number;
   reason: string;
+  // The car fields are only sent for a car loan.
+  carName?: string;
+  carCompany?: string;
+  carCondition?: CarCondition;
+  carModelYear?: number;
+  carCc?: number;
 }
 
 // What the approve and reject buttons send.
@@ -71,6 +86,11 @@ export interface LoanRequestRow {
   amount: number;
   reason: string;
   months: number;
+  carName: string;
+  carCompany: string;
+  carCondition: CarCondition | "";
+  carModelYear: number;
+  carCc: number;
   downPayment: number;
   employeeDownPayment: number;
   companyDownPayment: number;

@@ -228,8 +228,9 @@ async function findUsersWhoMayHear(
 export async function notifyPerson(input: {
   organizationId: string;
   // The employee it is about. Somebody without a login account (it can
-  // happen) simply hears nothing.
-  employeeId: string;
+  // happen) simply hears nothing. null means the organization account, for
+  // a request an employee sent to the organization itself.
+  employeeId: string | null;
   type: NotificationType;
   module: string;
   title: string;
@@ -242,7 +243,10 @@ export async function notifyPerson(input: {
   // written. It is left out where the caller has already checked.
   actorUserId?: string;
 }) {
-  const user = await findUserOfEmployee(input.employeeId);
+  const user = await findUserOfEmployeeOrOrganization(
+    input.organizationId,
+    input.employeeId
+  );
 
   if (!user) {
     return null;
@@ -430,7 +434,9 @@ export async function notifyChanged(input: {
 export async function notifyTaskAssigned(input: {
   organizationId: string;
   taskTitle: string;
-  employeeId: string;
+  // The employee who received it, or null when an employee sent a request
+  // to the organization itself (then the organization account is told).
+  employeeId: string | null;
   employeeName: string;
   // The name of the person who gave the task. It is empty when the
   // organization account did it itself.
@@ -439,19 +445,49 @@ export async function notifyTaskAssigned(input: {
   actorUserId: string;
   // true when the task moved from somebody else, false when it is new.
   isReassignment: boolean;
+  // true when an employee sent it up to a manager or to the organization:
+  // then every sentence says "request" instead of "task".
+  isRequest: boolean;
 }) {
   const giver = input.byName || "Your organization";
   const actor = await describeActor(input.actorUserId);
+  const word = input.isRequest ? "request" : "task";
+
+  // The personal line for the receiver.
+  let personalTitle = "New task assigned";
+  let personalMessage = 'You were given the task "' + input.taskTitle + '"';
+
+  if (input.isRequest) {
+    personalTitle = "New request";
+    personalMessage = 'You received the request "' + input.taskTitle + '"';
+  }
+
+  if (input.isReassignment) {
+    personalTitle = "A " + word + " was moved to you";
+    personalMessage = 'The ' + word + ' "' + input.taskTitle + '" was moved to you';
+  }
+
+  // The line for everybody else who may see the tasks module.
+  let workspaceTitle = "A task was assigned";
+  let workspaceMessage = input.employeeName + ' was given the task "' + input.taskTitle + '"';
+
+  if (input.isRequest) {
+    workspaceTitle = "A request was sent";
+    workspaceMessage = 'The request "' + input.taskTitle + '" was sent to ' + input.employeeName;
+  }
+
+  if (input.isReassignment) {
+    workspaceTitle = "A " + word + " was moved";
+    workspaceMessage = 'The ' + word + ' "' + input.taskTitle + '" was moved to ' + input.employeeName;
+  }
 
   const receiverUserId = await notifyPerson({
     organizationId: input.organizationId,
     employeeId: input.employeeId,
     type: "assigned",
     module: "tasks",
-    title: input.isReassignment ? "A task was moved to you" : "New task assigned",
-    message: input.isReassignment
-      ? 'The task "' + input.taskTitle + '" was moved to you'
-      : 'You were given the task "' + input.taskTitle + '"',
+    title: personalTitle,
+    message: personalMessage,
     actorName: giver,
     actorPhoto: actor.photo,
   });
@@ -460,10 +496,8 @@ export async function notifyTaskAssigned(input: {
     organizationId: input.organizationId,
     module: "tasks",
     type: "assigned",
-    title: input.isReassignment ? "A task was moved" : "A task was assigned",
-    message: input.isReassignment
-      ? 'The task "' + input.taskTitle + '" was moved to ' + input.employeeName
-      : input.employeeName + ' was given the task "' + input.taskTitle + '"',
+    title: workspaceTitle,
+    message: workspaceMessage,
     actorName: giver,
     actorPhoto: actor.photo,
     // Not the person who did it, and not the person who just got the
@@ -522,6 +556,8 @@ export async function notifyTaskProgress(input: {
   byName: string;
   // The account that moved it, so it is never told about its own click.
   actorUserId: string;
+  // true for a request, so the sentence says "Request completed".
+  isRequest: boolean;
 }) {
   const user = await findUserOfEmployeeOrOrganization(
     input.organizationId,
@@ -541,18 +577,20 @@ export async function notifyTaskProgress(input: {
 
   const actor = await describeActor(input.actorUserId);
   const label = statusLabel(input.newStatus);
+  // "Task" or "Request", at the start of a sentence.
+  const word = input.isRequest ? "Request" : "Task";
 
   // The two ends of the board are worth their own sentence, because they
   // are the two answers somebody is really waiting for. Everything in
   // between is simply a move.
-  let title = "Task moved to " + label;
+  let title = word + " moved to " + label;
 
   if (input.newStatus === "completed") {
-    title = "Task completed";
+    title = word + " completed";
   }
 
   if (input.newStatus === "cancelled") {
-    title = "Task cancelled";
+    title = word + " cancelled";
   }
 
   await createNotification({
@@ -561,7 +599,7 @@ export async function notifyTaskProgress(input: {
     type: "progress",
     module: "tasks",
     title: title,
-    message: 'The task "' + input.taskTitle + '" was moved to ' + label,
+    message: 'The ' + word.toLowerCase() + ' "' + input.taskTitle + '" was moved to ' + label,
     actorName: input.byName || "Your organization",
     actorPhoto: actor.photo,
     link: givenTasksLink(user.role),
@@ -639,7 +677,8 @@ export async function notifyMeetingInvited(input: {
 export async function notifyTaskChanged(input: {
   organizationId: string;
   taskTitle: string;
-  assigneeEmployeeId: string;
+  // null when the task is with the organization (a request sent to it).
+  assigneeEmployeeId: string | null;
   // true when the task is gone, false when it was only edited.
   wasDeleted: boolean;
   byName: string;
@@ -670,8 +709,9 @@ export async function notifyTaskChanged(input: {
 export async function notifyTaskComment(input: {
   organizationId: string;
   taskTitle: string;
-  // The employee doing the task.
-  assigneeEmployeeId: string;
+  // The employee doing the task, null when the task is with the
+  // organization (a request sent to it).
+  assigneeEmployeeId: string | null;
   // The employee who gave it out, null when the organization gave it.
   assignerEmployeeId: string | null;
   byName: string;
@@ -681,7 +721,10 @@ export async function notifyTaskComment(input: {
 
   // The person doing the work goes to their own board, the person waiting
   // for it goes to the board of the tasks they gave. Same event, two pages.
-  const assignee = await findUserOfEmployee(input.assigneeEmployeeId);
+  const assignee = await findUserOfEmployeeOrOrganization(
+    input.organizationId,
+    input.assigneeEmployeeId
+  );
   const assigner = await findUserOfEmployeeOrOrganization(
     input.organizationId,
     input.assignerEmployeeId
@@ -1232,12 +1275,18 @@ export async function notifyTaskProgressToAssignee(input: {
   organizationId: string;
   taskTitle: string;
   newStatus: string;
-  assigneeEmployeeId: string;
+  // null when the task is with the organization (a request sent to it).
+  assigneeEmployeeId: string | null;
   assignerEmployeeId: string | null;
   byName: string;
   actorUserId: string;
+  // true for a request, so the sentence says "request".
+  isRequest: boolean;
 }) {
-  const assigneeUser = await findUserOfEmployee(input.assigneeEmployeeId);
+  const assigneeUser = await findUserOfEmployeeOrOrganization(
+    input.organizationId,
+    input.assigneeEmployeeId
+  );
 
   if (!assigneeUser) {
     return;
@@ -1258,14 +1307,15 @@ export async function notifyTaskProgressToAssignee(input: {
 
   const actor = await describeActor(input.actorUserId);
   const label = statusLabel(input.newStatus);
+  const word = input.isRequest ? "request" : "task";
 
   await createNotification({
     organizationId: input.organizationId,
     recipientUserId: String(assigneeUser._id),
     type: "progress",
     module: "tasks",
-    title: "Your task moved to " + label,
-    message: 'Your task "' + input.taskTitle + '" was moved to ' + label,
+    title: "Your " + word + " moved to " + label,
+    message: 'Your ' + word + ' "' + input.taskTitle + '" was moved to ' + label,
     actorName: input.byName || "Your organization",
     actorPhoto: actor.photo,
     // It is my own task, so it opens "My tasks".

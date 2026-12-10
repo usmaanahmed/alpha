@@ -38,9 +38,9 @@ router.use(requireLogin, requireOrganizationOrEmployee);
 router.use(requireModule(MODULES.TASKS));
 
 // "/assignable-employees" must stay above "/:id".
-// canGiveTasks decides here: the permission "tasks.assign", or being the lead
-// of a team. A team lead has no permission at all and may still give work to
-// their own people, so this check cannot live in a middleware.
+// Everybody may give work to every active employee, so nothing is checked
+// here. The service only marks the managers: what an employee sends them is
+// a request instead of a task.
 router.get("/assignable-employees", getAssignableEmployees);
 
 // My own tasks, or every task of the organization for somebody who carries
@@ -57,9 +57,10 @@ router.get("/handed-over", getHandedOverTasks);
 router.get("/:id", validateIdParam, getOneTask);
 
 // Creating, editing and deleting a task are all checked inside the
-// controller, against the task itself: canGiveTasks for a new one, and
-// canManageTask ("I gave this task and my role still lets me edit tasks")
-// for the two others.
+// service. A new one is open to everybody (to a colleague it is a task, to
+// a manager or to the organization it is a request). Editing and deleting
+// ask canManageTask / canDeleteTask ("I gave this task and my role still
+// lets me edit / delete tasks").
 router.post("/", validateBody(taskSchema), createTask);
 
 router.put("/:id", validateIdParam, validateBody(taskSchema), updateTask);

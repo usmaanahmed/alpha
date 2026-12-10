@@ -1,5 +1,11 @@
 import { axiosClient } from './axiosClient'
-import type { LoanRequest, MyLoanRequestsResponse, LoanRequestType } from '@/types/loanRequest.types'
+import type {
+  LoanRequest,
+  MyLoanRequestsResponse,
+  LoanRequestType,
+  CarCondition,
+  CarCompany,
+} from '@/types/loanRequest.types'
 
 // My own loan requests and the rules of my role.
 export async function getMyLoanRequestsRequest() {
@@ -17,6 +23,23 @@ export interface LoanRequestValues {
   loanType: LoanRequestType
   amount: number
   reason: string
+  // Only sent for a car loan.
+  carName?: string
+  carCompany?: string
+  carCondition?: CarCondition
+  carModelYear?: number
+  carCc?: number
+}
+
+// The car companies saved by the organization, and adding a new one.
+export async function getCarCompaniesRequest() {
+  const response = await axiosClient.get('/car-companies')
+  return response.data.data as CarCompany[]
+}
+
+export async function addCarCompanyRequest(name: string) {
+  const response = await axiosClient.post('/car-companies', { name: name })
+  return response.data.data as CarCompany
 }
 
 export async function createLoanRequestRequest(values: LoanRequestValues) {

@@ -1,4 +1,4 @@
-import type { TaskIds, TaskInput } from "./task.types.js";
+import type { TaskIds, TaskInput, TaskKind, TaskReceiver } from "./task.types.js";
 import mongoose from "mongoose";
 import { Task } from "./task.model.js";
 import { TaskTypeModel } from "../taskType/taskType.model.js";
@@ -6,7 +6,6 @@ import { Employee } from "../employee/employee.model.js";
 import { TaskComment } from "./taskComment.model.js";
 import type { LoggedInEmployee } from "../../utils/taskAccess.util.js";
 import type { TaskDocument } from "./task.model.js";
-import type { EmployeeDocument } from "../employee/employee.model.js";
 
 export async function findEmployee(assignedToId: string, organizationId: string) {
   return Employee.findOne({
@@ -89,7 +88,8 @@ export async function countComments(task: TaskDocument) {
 export async function insertTask(
   input: TaskInput,
   organizationId: string,
-  employee: EmployeeDocument,
+  receiver: TaskReceiver,
+  kind: TaskKind,
   me: LoggedInEmployee | null,
   status: "todo" | "in_progress" | "in_review" | "completed" | "cancelled",
   startDate: Date | null,
@@ -97,14 +97,29 @@ export async function insertTask(
   tags: string[],
   taskTypeId: string | null,
 ) {
+  // The department of a task is the department of the employee who
+  // received it. A request sent to the organization has no such employee,
+  // so it is counted in the department of the employee who sent it.
+  // department stays undefined only if neither is known, which the service
+  // never lets happen: mongoose would then refuse the task, because the
+  // department is required.
+  let assignedTo: mongoose.Types.ObjectId | null = null;
+  let department: mongoose.Types.ObjectId | undefined = undefined;
+  if (receiver.employee) {
+    assignedTo = receiver.employee._id;
+    department = receiver.employee.department;
+  }
+  else if (me) {
+    department = me.employee.department;
+  }
   return Task.create({
     title: input.title,
     description: input.description || "",
     organization: organizationId,
-    // The department of a task is always the department of the employee
-    // who received it.
-    department: employee.department,
-    assignedTo: employee._id,
+    department: department,
+    assignedTo: assignedTo,
+    assignedToOrganization: receiver.toOrganization,
+    kind: kind,
     taskType: taskTypeId,
     assignedByType: me ? "manager" : "organization",
     assignedByEmployee: me ? me.employee._id : null,
@@ -120,7 +135,8 @@ export async function insertTask(
     // because at this moment the task did not move, it was born.
     assignmentHistory: [
       {
-        employee: employee._id,
+        employee: assignedTo,
+        toOrganization: receiver.toOrganization,
         byEmployee: me ? me.employee._id : null,
         byType: me ? "manager" : "organization",
         reason: "",

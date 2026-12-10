@@ -172,6 +172,17 @@ export function buildMenuGroups(user: AuthUser | null): MenuGroup[] {
         to: "/employee/my-tasks",
         icon: <ListChecks className="h-4 w-4" />,
       });
+
+      // Every employee can give tasks and requests now, so everybody needs
+      // the list of the ones they gave. A manager and a team lead already
+      // find that same page under "Team Tasks" further down.
+      if (!can(PERMISSIONS.TASKS_ASSIGN) && !user?.isTeamLead) {
+        myItems.push({
+          label: "Given Tasks",
+          to: "/employee/team-tasks",
+          icon: <ClipboardList className="h-4 w-4" />,
+        });
+      }
     }
 
     if (hasModule(MODULES.MEETINGS)) {

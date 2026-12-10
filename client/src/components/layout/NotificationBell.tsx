@@ -70,7 +70,18 @@ export function NotificationBell() {
   }
 
   return (
-    <Popover open={isOpen} onOpenChange={setIsOpen}>
+    <Popover
+      open={isOpen}
+      onOpenChange={(open) => {
+        setIsOpen(open);
+
+        // Opening the menu always reads the list again, so what the person
+        // sees is never older than the moment they looked.
+        if (open) {
+          notificationsQuery.refetch();
+        }
+      }}
+    >
       <PopoverTrigger asChild>
         <button
           type="button"

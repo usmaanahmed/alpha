@@ -7,6 +7,7 @@ import {
   answerLoanRequestRequest,
   getCarCompaniesRequest,
   addCarCompanyRequest,
+  markDownPaymentPaidRequest,
 } from '@/api/loanRequest.api'
 import { getErrorMessage } from '@/api/axiosClient'
 
@@ -73,6 +74,23 @@ export function useAnswerLoanRequest() {
       queryClient.invalidateQueries({ queryKey: ['loanRequests'] })
       queryClient.invalidateQueries({ queryKey: ['pendingLoans'] })
       queryClient.invalidateQueries({ queryKey: ['allLoans'] })
+      toast.success(data.message)
+    },
+    onError: (error) => {
+      toast.error(getErrorMessage(error))
+    },
+  })
+}
+
+// Mark the down payment of a car loan as paid.
+export function useMarkDownPaymentPaid() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: markDownPaymentPaidRequest,
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['loanRequests'] })
+      queryClient.invalidateQueries({ queryKey: ['myLoanRequests'] })
       toast.success(data.message)
     },
     onError: (error) => {

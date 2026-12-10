@@ -23,4 +23,6 @@ export const loanRequestSchema = z.object({
 // Approving may carry a note, rejecting must carry one (the service checks it).
 export const decisionSchema = z.object({
   decisionNote: z.string().max(300, "The note can have at most 300 characters").optional(),
+  // Only a car loan approval sends this. The service checks it is needed.
+  downPaymentPercent: z.coerce.number().optional(),
 });

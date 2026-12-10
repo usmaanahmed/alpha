@@ -136,6 +136,8 @@ export interface Task {
   // for somebody who may only READ the task, which happens on one screen:
   // an approver opening a task shown on a leave request.
   canComment: boolean;
+  // I can write comments and replies (only the giver and the receiver).
+  canWriteComment: boolean;
   createdAt: string;
   updatedAt: string;
 }

@@ -46,6 +46,8 @@ export const taskStatusSchema = z.object({
 // files are not in req.body, they are in req.files.
 export const taskCommentSchema = z.object({
   message: z.string().trim().max(2000, "The comment is too long").optional(),
+  // Only filled when the message is a reply to another comment.
+  parentComment: z.string().trim().optional(),
 });
 
 // Rules for the "reassign" form.

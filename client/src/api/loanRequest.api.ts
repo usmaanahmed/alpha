@@ -52,9 +52,18 @@ export async function answerLoanRequestRequest(input: {
   id: string
   decision: 'approve' | 'reject'
   decisionNote: string
+  // Only when approving a car loan.
+  downPaymentPercent?: number
 }) {
   const response = await axiosClient.patch('/loan-requests/' + input.id + '/' + input.decision, {
     decisionNote: input.decisionNote,
+    downPaymentPercent: input.downPaymentPercent,
   })
+  return response.data
+}
+
+// The organization paid the down payment of an approved car loan.
+export async function markDownPaymentPaidRequest(id: string) {
+  const response = await axiosClient.patch('/loan-requests/' + id + '/down-payment-paid')
   return response.data
 }

@@ -12,7 +12,6 @@ import {
   Send,
   Sparkles,
 } from 'lucide-react'
-import { CarLoanSummary } from '@/components/loans/CarLoanSummary'
 import { CarCompanyPicker } from '@/components/loans/CarCompanyPicker'
 import { useCreateLoanRequest, useCarCompanies } from '@/hooks/useLoanRequests'
 import { Button } from '@/components/ui/button'
@@ -36,12 +35,7 @@ import {
 } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
 import { formatMoney } from '@/types/salary.types'
-import {
-  CAR_DOWN_PAYMENT_PERCENT,
-  CAR_LOAN_MONTHS,
-  MAX_USED_CAR_AGE,
-  splitCarLoan,
-} from '@/types/loanRequest.types'
+import { MAX_USED_CAR_AGE } from '@/types/loanRequest.types'
 import type {
   CarCondition,
   LoanRequestRules,
@@ -171,13 +165,6 @@ export function ApplyLoanRequestDialog(props: {
     (!isCar || carIsComplete) &&
     !createRequest.isPending
 
-  // The shares are shown while the manager types the car price.
-  let split = null
-  if (isCar && isFilled && errorMessage === '') {
-    const downPayment = Math.round(amount * CAR_DOWN_PAYMENT_PERCENT) / 100
-    split = splitCarLoan(amount, downPayment, CAR_LOAN_MONTHS)
-  }
-
   function submitRequest() {
     if (!canSubmit) {
       return
@@ -218,7 +205,7 @@ export function ApplyLoanRequestDialog(props: {
               <DialogTitle>{isCar ? 'Apply for a Car Loan' : 'Apply for a Loan'}</DialogTitle>
               <DialogDescription>
                 {isCar
-                  ? 'The installment is taken from your payslip every month once it is approved.'
+                  ? 'The organization answers your request. The down payment and the monthly installment are shown after it is approved.'
                   : 'Your request is answered by the organization. Once it is approved the installments are taken from your payslip.'}
               </DialogDescription>
             </div>
@@ -239,7 +226,7 @@ export function ApplyLoanRequestDialog(props: {
               <ChoiceCard
                 icon={<Car className="h-5 w-5" />}
                 title="Car Loan"
-                subtitle="Company pays 50%"
+                subtitle="Shared with the company"
                 isSelected={isCar}
                 onClick={() => setLoanType('car')}
               />
@@ -363,7 +350,8 @@ export function ApplyLoanRequestDialog(props: {
               </p>
             ) : (
               <p className="text-xs text-muted-foreground">
-                The company pays 50% and you pay 50%, in {CAR_LOAN_MONTHS} months (5 years).
+                Paid in 60 months (5 years). The down payment and your monthly installment are
+                set by the organization when it approves the request.
               </p>
             )}
           </div>
@@ -385,9 +373,6 @@ export function ApplyLoanRequestDialog(props: {
           </div>
 
           {errorMessage ? <p className="text-sm text-destructive">{errorMessage}</p> : null}
-
-          {/* The car loan summary: down payment and monthly, split 50 / 50. */}
-          {split ? <CarLoanSummary split={split} employeeLabel="You" /> : null}
         </div>
 
         <DialogFooter>

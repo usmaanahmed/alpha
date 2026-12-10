@@ -5,6 +5,7 @@ import mongoose from "mongoose";
 import type { AttachmentData } from "../../types/attachment.schema.js";
 import {
   canManageTask,
+  canWriteComment,
   findTaskICanSee,
   findTaskICanRead,
   whoGaveTheTask,
@@ -92,6 +93,43 @@ export async function createTaskComment(
       message: found.message,
     };
   }
+  // Everybody who can open the task can read it, but only the person
+  // holding the task and the person who gave it can write under it.
+  if (!canWriteComment(found.task, me)) {
+    files.forEach((file) => deleteTaskFile(file.filename));
+    return {
+      status: "forbidden",
+      message: "Only the person who gave this task and the person who received it can comment",
+    };
+  }
+  // Is this a reply? Then the comment it answers must exist on this task
+  // and must be a main comment: a reply cannot have replies.
+  let parentCommentId: string | null = null;
+  const wantedParentId = (input.parentComment || "").trim();
+  if (wantedParentId !== "") {
+    let parentError = "";
+    if (!mongoose.isValidObjectId(wantedParentId)) {
+      parentError = "Invalid comment id";
+    } else {
+      const parent = await repository.findComment(
+        { id: ids.id, commentId: wantedParentId },
+        found.task,
+      );
+      if (!parent) {
+        parentError = "The comment you are replying to was not found";
+      } else if (parent.parentComment) {
+        parentError = "You can reply only to a main comment";
+      }
+    }
+    if (parentError !== "") {
+      files.forEach((file) => deleteTaskFile(file.filename));
+      return {
+        status: "invalid",
+        message: parentError,
+      };
+    }
+    parentCommentId = wantedParentId;
+  }
   const message = (input.message || "").trim();
   // A comment with no text and no file is nothing at all.
   if (message === "" && files.length === 0) {
@@ -112,7 +150,7 @@ export async function createTaskComment(
     uploadedByType: me ? "employee" : "organization",
     uploadedAt: new Date(),
   }));
-  const comment = await repository.insertComment(found.task, organizationId, me, message, attachments);
+  const comment = await repository.insertComment(found.task, organizationId, me, message, attachments, parentCommentId);
   // The two people on the other side of this conversation: the one doing the
   // work and the one waiting for it. notifyTaskComment leaves out whoever of
   // them just wrote the message.
@@ -173,7 +211,13 @@ export async function deleteTaskComment(actor: ServiceActor, ids: TaskCommentIds
       message: "You can delete only your own comments",
     };
   }
-  // The message goes away, so its documents go away with it.
+  // The message goes away, so its documents go away with it. A main comment
+  // takes its replies along, and their documents too.
+  const replies = await repository.findReplies(comment);
+  replies.forEach((reply) => {
+    reply.attachments.forEach((file) => deleteTaskFile(file.fileName));
+  });
+  await repository.removeReplies(comment);
   comment.attachments.forEach((file) => deleteTaskFile(file.fileName));
   await repository.removeTaskComment(comment);
   return {

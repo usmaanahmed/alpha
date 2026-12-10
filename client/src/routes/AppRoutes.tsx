@@ -35,6 +35,7 @@ import { ApplyMedicalPage } from "@/pages/medical/ApplyMedicalPage";
 import { MedicalClaimsPage } from "@/pages/medical/MedicalClaimsPage";
 import { MyLoansPage } from "@/pages/loans/MyLoansPage";
 import { LoanRequestsPage } from "@/pages/loans/LoanRequestsPage";
+import { CarDownPaymentsPage } from "@/pages/loans/CarDownPaymentsPage";
 import { MyMedicalPage } from "@/pages/medical/MyMedicalPage";
 import { MedicalRequestsPage } from "@/pages/medical/MedicalRequestsPage";
 import { AttendancePage } from "@/pages/hr/AttendancePage";
@@ -195,6 +196,7 @@ export function AppRoutes() {
           {/* Answering the loan and the medical requests of the employees */}
           <Route element={<PermissionRoute permission={PERMISSIONS.LOANS_APPROVE} />}>
             <Route path="loan-requests" element={<LoanRequestsPage />} />
+            <Route path="car-down-payments" element={<CarDownPaymentsPage />} />
           </Route>
           <Route element={<PermissionRoute permission={PERMISSIONS.MEDICAL_APPROVE} />}>
             <Route path="medical-requests" element={<MedicalRequestsPage />} />
@@ -252,6 +254,7 @@ export function AppRoutes() {
           {/* Answering the loan and the medical requests of the employees */}
           <Route element={<PermissionRoute permission={PERMISSIONS.LOANS_APPROVE} />}>
             <Route path="loan-requests" element={<LoanRequestsPage />} />
+            <Route path="car-down-payments" element={<CarDownPaymentsPage />} />
           </Route>
           <Route element={<PermissionRoute permission={PERMISSIONS.MEDICAL_APPROVE} />}>
             <Route path="medical-requests" element={<MedicalRequestsPage />} />

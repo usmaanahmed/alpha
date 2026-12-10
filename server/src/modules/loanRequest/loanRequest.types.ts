@@ -4,6 +4,8 @@ export type LoanRequestType = "normal" | "car";
 // A car is "new" (brand new) or "used".
 export type CarCondition = "new" | "used";
 export type RequestStatus = "pending" | "approved" | "rejected";
+// The down payment of an approved car loan.
+export type DownPaymentStatus = "none" | "pending" | "paid";
 
 // One saved loan request of an employee.
 //
@@ -39,6 +41,14 @@ export interface LoanRequestDocument extends mongoose.Document {
   companyFinancedAmount: number;
   companyMonthly: number;
 
+  // The percent of the car price that is the down payment. The person who
+  // approves types it. The down payment is NOT taken from the payslip: the
+  // organization only marks it as paid.
+  downPaymentPercent: number;
+  downPaymentStatus: DownPaymentStatus;
+  downPaymentPaidAt: Date | null;
+  downPaymentPaidByName: string;
+
   // What the employee pays every month (taken from the payslip).
   employeeMonthly: number;
 
@@ -70,6 +80,8 @@ export interface LoanRequestInput {
 // What the approve and reject buttons send.
 export interface DecisionInput {
   decisionNote?: string;
+  // Needed only when approving a car loan.
+  downPaymentPercent?: number;
 }
 
 // One request as the screens read it.
@@ -98,6 +110,10 @@ export interface LoanRequestRow {
   employeeFinancedAmount: number;
   companyFinancedAmount: number;
   companyMonthly: number;
+  downPaymentPercent: number;
+  downPaymentStatus: DownPaymentStatus;
+  downPaymentPaidAt: Date | null;
+  downPaymentPaidByName: string;
   employeeMonthly: number;
   status: RequestStatus;
   decisionNote: string;

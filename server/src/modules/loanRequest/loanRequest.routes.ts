@@ -5,6 +5,7 @@ import {
   createRequest,
   approveRequest,
   rejectRequest,
+  markDownPaymentPaid,
 } from "./loanRequest.controller.js";
 import { loanRequestSchema, decisionSchema } from "./loanRequest.validator.js";
 import { validateBody, validateIdParam } from "../../middlewares/validate.middleware.js";
@@ -47,6 +48,15 @@ router.patch(
   validateIdParam,
   validateBody(decisionSchema),
   rejectRequest
+);
+
+// The organization paid the down payment of the car.
+router.patch(
+  "/:id/down-payment-paid",
+  requireOrganizationOrEmployee,
+  requirePermission(PERMISSIONS.LOANS_APPROVE),
+  validateIdParam,
+  markDownPaymentPaid
 );
 
 export default router;

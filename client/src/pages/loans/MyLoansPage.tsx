@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Button } from '@/components/ui/button'
+import { MyCarLoanPanel } from '@/components/loans/MyCarLoanPanel'
+import { DownPaymentAnalytics } from '@/components/loans/DownPaymentAnalytics'
 import { LoanRequestTable } from '@/components/loans/LoanRequestTable'
 import { ApplyLoanRequestDialog } from '@/components/loans/ApplyLoanRequestDialog'
 import { useMyLoanRequests } from '@/hooks/useLoanRequests'
@@ -13,6 +15,10 @@ export function MyLoansPage() {
   const [isApplyOpen, setIsApplyOpen] = useState(false)
 
   const rules = requestsQuery.data ? requestsQuery.data.rules : null
+  const myRequests = requestsQuery.data ? requestsQuery.data.requests : []
+
+  // The approved car loans (they have a down payment).
+  const approvedCarLoans = myRequests.filter((request) => request.downPaymentStatus !== 'none')
 
   return (
     <div>
@@ -33,8 +39,11 @@ export function MyLoansPage() {
         }
       />
 
+      {approvedCarLoans.length > 0 ? <DownPaymentAnalytics requests={approvedCarLoans} /> : null}
+      <MyCarLoanPanel requests={myRequests} />
+
       <LoanRequestTable
-        data={requestsQuery.data ? requestsQuery.data.requests : []}
+        data={myRequests}
         isLoading={requestsQuery.isLoading}
         isFetching={requestsQuery.isFetching}
         showEmployee={false}

@@ -40,6 +40,15 @@ const loanRequestSchema = new mongoose.Schema(
     companyFinancedAmount: { type: Number, default: 0 },
     companyMonthly: { type: Number, default: 0 },
 
+    // The down payment percent the approver types. It stays 0 until the
+    // request is approved, because the split is only counted at that moment.
+    downPaymentPercent: { type: Number, default: 0 },
+    // "none" (not a car loan, or not approved yet), then "pending" after the
+    // approval, then "paid" once the organization marks it paid.
+    downPaymentStatus: { type: String, enum: ["none", "pending", "paid"], default: "none" },
+    downPaymentPaidAt: { type: Date, default: null },
+    downPaymentPaidByName: { type: String, default: "" },
+
     employeeMonthly: { type: Number, required: true, min: 0 },
 
     status: {

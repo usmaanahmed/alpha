@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { PageHeader } from '@/components/common/PageHeader'
 import { LoanRequestTable } from '@/components/loans/LoanRequestTable'
+import { CarLoanApproveDialog } from '@/components/loans/CarLoanApproveDialog'
 import { RequestAnswerDialog } from '@/components/requests/RequestAnswerDialog'
 import { useLoanRequests, useAnswerLoanRequest } from '@/hooks/useLoanRequests'
 import { formatMoney } from '@/types/salary.types'
@@ -16,6 +17,26 @@ export function LoanRequestsPage() {
     request: LoanRequest
     decision: 'approve' | 'reject'
   } | null>(null)
+
+  // Approving a car loan asks for the down payment percent first.
+  const isCarApproval =
+    answering !== null && answering.decision === 'approve' && answering.request.loanType === 'car'
+
+  function confirmCarApproval(downPaymentPercent: number, note: string) {
+    if (!answering) {
+      return
+    }
+
+    answerRequest.mutate(
+      {
+        id: answering.request._id,
+        decision: 'approve',
+        decisionNote: note,
+        downPaymentPercent: downPaymentPercent,
+      },
+      { onSuccess: () => setAnswering(null) }
+    )
+  }
 
   function confirmAnswer(note: string) {
     if (!answering) {
@@ -54,10 +75,18 @@ export function LoanRequestsPage() {
 
       <RequestAnswerDialog
         key={answering ? answering.request._id + answering.decision : 'closed'}
-        decision={answering ? answering.decision : null}
+        decision={answering && !isCarApproval ? answering.decision : null}
         summary={summary}
         isPending={answerRequest.isPending}
         onConfirm={confirmAnswer}
+        onClose={() => setAnswering(null)}
+      />
+
+      <CarLoanApproveDialog
+        key={isCarApproval && answering ? answering.request._id : 'closed'}
+        request={isCarApproval && answering ? answering.request : null}
+        isPending={answerRequest.isPending}
+        onConfirm={confirmCarApproval}
         onClose={() => setAnswering(null)}
       />
     </div>

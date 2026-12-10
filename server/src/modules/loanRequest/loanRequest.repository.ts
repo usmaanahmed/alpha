@@ -58,11 +58,15 @@ export async function answerPendingRequest(
   requestId: string,
   status: "approved" | "rejected",
   decisionNote: string,
-  decidedByName: string
+  decidedByName: string,
+  // The car loan split and the down payment status, only for an approved car
+  // loan. Other requests send an empty object.
+  extraFields: Record<string, unknown>
 ) {
   return LoanRequest.findOneAndUpdate(
     { _id: requestId, organization: organizationId, status: "pending" },
     {
+      ...extraFields,
       status: status,
       decisionNote: decisionNote,
       decidedAt: new Date(),
@@ -79,7 +83,31 @@ export async function reopenRequest(requestId: string) {
     decisionNote: "",
     decidedAt: null,
     decidedByName: "",
+    // Forget the split that was counted at the approval.
+    downPaymentStatus: "none",
+    downPaymentPercent: 0,
+    downPayment: 0,
+    employeeDownPayment: 0,
+    companyDownPayment: 0,
+    financedAmount: 0,
+    employeeFinancedAmount: 0,
+    companyFinancedAmount: 0,
+    employeeMonthly: 0,
+    companyMonthly: 0,
   });
+}
+
+// Mark the down payment as paid, but only while it is still pending.
+export async function markDownPaymentPaidIfPending(
+  organizationId: string,
+  requestId: string,
+  paidByName: string
+) {
+  return LoanRequest.findOneAndUpdate(
+    { _id: requestId, organization: organizationId, downPaymentStatus: "pending" },
+    { downPaymentStatus: "paid", downPaymentPaidAt: new Date(), downPaymentPaidByName: paidByName },
+    { new: true }
+  );
 }
 
 export async function saveLoanOfRequest(requestId: string, loanId: string) {

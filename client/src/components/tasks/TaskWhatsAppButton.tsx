@@ -85,7 +85,18 @@ export function TaskWhatsAppButton(props: TaskWhatsAppButtonProps) {
     event.stopPropagation()
 
     if (number === '') {
-      window.alert('This person has no phone number. Add it in the employee details.')
+      // An organization account is not an employee, so it has no phone.
+      if (!receiver) {
+        window.alert('This task was given by the organization, which has no WhatsApp number.')
+        return
+      }
+      window.alert(receiver.name + ' has no phone number. Add it in the employee details.')
+      return
+    }
+
+    // Never open a chat with yourself (for example a task you gave to yourself).
+    if (user?.employeeId && receiver?._id === user.employeeId) {
+      window.alert('This task was assigned by you, so there is nobody else to message.')
       return
     }
 

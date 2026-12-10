@@ -21,6 +21,7 @@ import { DataTablePagination } from '@/components/table/DataTablePagination'
 import { DataTableColumnHeader } from '@/components/table/DataTableColumnHeader'
 import { isOneOf, countValues } from '@/components/table/facets'
 import { EmployeeAvatar } from '@/components/common/EmployeeAvatar'
+import { DownPaymentStatusBadge } from '@/components/loans/DownPaymentStatusBadge'
 import { RequestStatusBadge } from '@/components/requests/RequestStatusBadge'
 import { RequestDecisionCell } from '@/components/requests/RequestDecisionCell'
 import { formatMoney } from '@/types/salary.types'
@@ -38,6 +39,12 @@ export function LoanRequestTable(props: {
   isFetching?: boolean
   showEmployee: boolean
   onAnswer?: (request: LoanRequest, decision: 'approve' | 'reject') => void
+  // Shows a "Mark as paid" button on the car loans whose down payment is pending.
+  onMarkDownPaymentPaid?: (request: LoanRequest) => void
+  // The down payments page only has approved car loans, so it has no use for
+  // the status and answer columns.
+  hideAnswerColumns?: boolean
+  emptyTitle?: string
 }) {
   const [sorting, setSorting] = useState<SortingState>([{ id: 'createdAt', desc: true }])
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
@@ -139,11 +146,25 @@ export function LoanRequestTable(props: {
           )
         }
 
-        // A car loan: say what each side pays.
+        // A car loan that is not approved has no split yet: the approver
+        // types the down payment percent when approving.
+        if (request.downPaymentStatus === 'none') {
+          if (request.status === 'pending') {
+            return (
+              <span className="text-xs text-muted-foreground">
+                Set when the request is approved
+              </span>
+            )
+          }
+
+          return <span className="text-xs text-muted-foreground">-</span>
+        }
+
+        // An approved car loan: say what each side pays.
         return (
           <div className="flex flex-col text-xs">
             <span>
-              Down payment: {formatMoney(request.employeeDownPayment)} employee /{' '}
+              Down payment ({request.downPaymentPercent}%): {formatMoney(request.employeeDownPayment)} employee /{' '}
               {formatMoney(request.companyDownPayment)} company
             </span>
             <span>
@@ -155,26 +176,77 @@ export function LoanRequestTable(props: {
       },
     },
     {
-      accessorKey: 'status',
-      header: ({ column }) => <DataTableColumnHeader column={column} title="Status" />,
-      filterFn: isOneOf,
-      size: 100,
-      cell: ({ row }) => <RequestStatusBadge status={row.original.status} />,
-    },
-    {
-      id: 'decision',
-      header: 'Answer',
+      id: 'downPayment',
+      header: 'Down payment',
       enableSorting: false,
-      cell: ({ row }) => (
-        <RequestDecisionCell
-          status={row.original.status}
-          decidedAt={row.original.decidedAt}
-          decidedByName={row.original.decidedByName}
-          decisionNote={row.original.decisionNote}
-        />
-      ),
+      size: 120,
+      cell: ({ row }) => {
+        const request = row.original
+
+        if (request.downPaymentStatus === 'none') {
+          return <span className="text-xs text-muted-foreground">-</span>
+        }
+
+        return (
+          <div className="flex flex-col items-start gap-0.5">
+            <DownPaymentStatusBadge status={request.downPaymentStatus} />
+            {request.downPaymentStatus === 'paid' ? (
+              <span className="text-xs text-muted-foreground">
+                {formatRequestDateTime(request.downPaymentPaidAt)}
+              </span>
+            ) : null}
+          </div>
+        )
+      },
     }
   )
+
+  if (!props.hideAnswerColumns) {
+    columns.push(
+      {
+        accessorKey: 'status',
+        header: ({ column }) => <DataTableColumnHeader column={column} title="Status" />,
+        filterFn: isOneOf,
+        size: 100,
+        cell: ({ row }) => <RequestStatusBadge status={row.original.status} />,
+      },
+      {
+        id: 'decision',
+        header: 'Answer',
+        enableSorting: false,
+        cell: ({ row }) => (
+          <RequestDecisionCell
+            status={row.original.status}
+            decidedAt={row.original.decidedAt}
+            decidedByName={row.original.decidedByName}
+            decisionNote={row.original.decisionNote}
+          />
+        ),
+      }
+    )
+  }
+
+  if (props.onMarkDownPaymentPaid) {
+    const onMarkDownPaymentPaid = props.onMarkDownPaymentPaid
+
+    columns.push({
+      id: 'markPaid',
+      header: '',
+      enableHiding: false,
+      size: 130,
+      cell: ({ row }) => {
+        if (row.original.downPaymentStatus !== 'pending') {
+          return null
+        }
+
+        return (
+          <Button size="sm" onClick={() => onMarkDownPaymentPaid(row.original)}>
+            Mark as paid
+          </Button>
+        )
+      },
+    })
+  }
 
   if (props.onAnswer) {
     const onAnswer = props.onAnswer
@@ -234,7 +306,8 @@ export function LoanRequestTable(props: {
         searchValue={searchText}
         onSearchChange={setSearchText}
         searchPlaceholder={props.showEmployee ? 'Search employee name...' : 'Search...'}
-        filterGroups={[
+        filterGroups={
+          props.hideAnswerColumns ? [] : [
           {
             id: 'status',
             title: 'Status',
@@ -260,7 +333,7 @@ export function LoanRequestTable(props: {
         isLoading={props.isLoading}
         isFetching={props.isFetching}
         emptyIcon={<HandCoins className="h-5 w-5" />}
-        emptyTitle="No loan request found"
+        emptyTitle={props.emptyTitle || 'No loan request found'}
         emptyDescription="A request shows here after an employee applies for a loan."
       />
 

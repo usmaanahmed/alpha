@@ -12,7 +12,14 @@ import { useCreateTaskComment } from "@/hooks/useTaskComments";
 // This form has no react-hook-form and no zod, because there is only one
 // text and one list of files, and the only rule is "do not send an empty
 // message with no file at all".
-export function TaskCommentForm(props: { taskId: string }) {
+//
+// The same form writes a reply: when parentCommentId is given the message is
+// saved as the answer to that comment, and onDone closes the reply box.
+export function TaskCommentForm(props: {
+  taskId: string;
+  parentCommentId?: string;
+  onDone?: () => void;
+}) {
   const [message, setMessage] = useState("");
   const [files, setFiles] = useState<File[]>([]);
 
@@ -31,7 +38,11 @@ export function TaskCommentForm(props: { taskId: string }) {
     createComment.mutate(
       {
         taskId: props.taskId,
-        values: { message: cleanMessage, files: files },
+        values: {
+          message: cleanMessage,
+          files: files,
+          parentComment: props.parentCommentId,
+        },
       },
       {
         // The box is emptied only when the message really arrived, so
@@ -39,6 +50,9 @@ export function TaskCommentForm(props: { taskId: string }) {
         onSuccess: () => {
           setMessage("");
           setFiles([]);
+          if (props.onDone) {
+            props.onDone();
+          }
         },
       }
     );
@@ -48,7 +62,11 @@ export function TaskCommentForm(props: { taskId: string }) {
     <form onSubmit={handleSubmit} className="flex flex-col gap-3">
       <Textarea
         rows={3}
-        placeholder="Write a comment about this task..."
+        placeholder={
+          props.parentCommentId
+            ? "Write a reply..."
+            : "Write a comment about this task..."
+        }
         value={message}
         disabled={createComment.isPending}
         onChange={(event) => setMessage(event.target.value)}
@@ -60,14 +78,19 @@ export function TaskCommentForm(props: { taskId: string }) {
         disabled={createComment.isPending}
       />
 
-      <div className="flex justify-end">
+      <div className="flex justify-end gap-2">
+        {props.onDone ? (
+          <Button type="button" size="sm" variant="ghost" onClick={props.onDone}>
+            Cancel
+          </Button>
+        ) : null}
         <Button type="submit" size="sm" disabled={createComment.isPending}>
           {createComment.isPending ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
             <Send className="h-4 w-4" />
           )}
-          Send
+          {props.parentCommentId ? "Reply" : "Send"}
         </Button>
       </div>
     </form>

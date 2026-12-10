@@ -1,5 +1,6 @@
 import {
   Banknote,
+  Car,
   BadgeDollarSign,
   Building2,
   Briefcase,
@@ -469,6 +470,11 @@ export function buildMenuGroups(user: AuthUser | null): MenuGroup[] {
           to: base + "/loan-requests",
           icon: <ClipboardList className="h-4 w-4" />,
         },
+        {
+          label: "Car Down Payments",
+          to: base + "/car-down-payments",
+          icon: <Car className="h-4 w-4" />,
+        },
       ],
     });
 
@@ -520,6 +526,11 @@ export function buildMenuGroups(user: AuthUser | null): MenuGroup[] {
         label: "Loan Requests",
         to: "/employee/loan-requests",
         icon: <ClipboardList className="h-4 w-4" />,
+      });
+      benefitItems.push({
+        label: "Car Down Payments",
+        to: "/employee/car-down-payments",
+        icon: <Car className="h-4 w-4" />,
       });
     }
 

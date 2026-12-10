@@ -65,7 +65,8 @@ function makeAnswerHandler(decision: "approved" | "rejected") {
       String(request.params.id),
       decision,
       note,
-      decidedByName
+      decidedByName,
+      request.body.downPaymentPercent
     );
 
     let statusCode = 200;
@@ -104,3 +105,30 @@ function makeAnswerHandler(decision: "approved" | "rejected") {
 
 export const approveRequest = makeAnswerHandler("approved");
 export const rejectRequest = makeAnswerHandler("rejected");
+
+// The organization marks the down payment of an approved car loan as paid.
+export async function markDownPaymentPaid(request: Request, response: Response) {
+  const organizationId = String(request.user?.organizationId);
+  const paidByName = await loanRequestRepository.findUserName(String(request.user?.userId));
+
+  const result = await loanRequestService.markDownPaymentPaid(
+    organizationId,
+    String(request.params.id),
+    paidByName
+  );
+
+  let statusCode = 200;
+
+  if (result.status === "invalid") {
+    statusCode = 400;
+  }
+
+  if (result.status === "not_found") {
+    statusCode = 404;
+  }
+
+  return response.status(statusCode).json({
+    success: result.status === "success",
+    message: result.message,
+  });
+}

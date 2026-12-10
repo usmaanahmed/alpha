@@ -20,7 +20,7 @@ import {
   MAX_CAR_LOAN_MONTHS,
   isManager,
   roundMoney,
-  splitCarPrice,
+  splitCarLoan,
 } from "../../utils/carLoan.util.js";
 
 // A used car can be at most this many years older than the current year.
@@ -71,6 +71,10 @@ function toRow(request: any): LoanRequestRow {
     employeeFinancedAmount: request.employeeFinancedAmount || 0,
     companyFinancedAmount: request.companyFinancedAmount || 0,
     companyMonthly: request.companyMonthly || 0,
+    downPaymentPercent: request.downPaymentPercent || 0,
+    downPaymentStatus: request.downPaymentStatus || "none",
+    downPaymentPaidAt: request.downPaymentPaidAt || null,
+    downPaymentPaidByName: request.downPaymentPaidByName || "",
     employeeMonthly: request.employeeMonthly || 0,
     status: request.status,
     decisionNote: request.decisionNote || "",
@@ -172,9 +176,10 @@ export async function createRequest(
     // Save the company in the list, so the next manager can pick it.
     await carCompanyService.addCompany(organizationId, carCompany);
 
-    // Always 60 months, and the down payment is counted from the price.
+    // Always 60 months. The down payment and the installment are NOT counted
+    // now: the person who approves types the down payment percent, and the
+    // split is counted at that moment (see answerRequest).
     const months = MAX_CAR_LOAN_MONTHS;
-    const split = splitCarPrice(input.amount);
 
     data = {
       loanType: "car",
@@ -185,7 +190,7 @@ export async function createRequest(
       carCondition: input.carCondition,
       carModelYear: carModelYear,
       carCc: carCc,
-      ...split,
+      employeeMonthly: 0,
     };
   } else {
     // ---- Normal loan: the limit of the role, always 12 months ----
@@ -228,7 +233,8 @@ export async function answerRequest(
   requestId: string,
   decision: "approved" | "rejected",
   decisionNote: string,
-  decidedByName: string
+  decidedByName: string,
+  downPaymentPercent: number | undefined
 ): Promise<LoanRequestResult & { employeeId?: string; loanType?: string }> {
   const note = decisionNote.trim();
 
@@ -272,6 +278,40 @@ export async function answerRequest(
     }
   }
 
+  // What the approval of a car loan adds to the request: the split counted from
+  // the percent that was typed. A normal loan or a rejection adds nothing.
+  let extraFields: Record<string, unknown> = {};
+
+  // The numbers that make the real loan (a normal loan uses the request as it is).
+  let loanAmount = request.amount;
+  let monthlyAmount = request.employeeMonthly;
+
+  if (decision === "approved" && request.loanType === "car") {
+    const percent = downPaymentPercent || 0;
+
+    if (percent <= 0 || percent >= 100) {
+      return {
+        status: "invalid",
+        message: "Please write the down payment percent (more than 0 and less than 100)",
+      };
+    }
+
+    const downPayment = roundMoney((request.amount * percent) / 100);
+    const split = splitCarLoan(request.amount, downPayment, request.months);
+
+    extraFields = {
+      ...split,
+      downPaymentPercent: percent,
+      // Not taken from the salary: it waits until the organization marks it paid.
+      downPaymentStatus: "pending",
+    };
+
+    // Only the half of the financed amount that belongs to the employee is a
+    // loan that the employee pays back from the payslip.
+    loanAmount = split.employeeFinancedAmount;
+    monthlyAmount = split.employeeMonthly;
+  }
+
   // Close the request first. If somebody else answered at the same moment,
   // this returns null and we stop, so one request can never make two loans.
   const answered = await loanRequestRepository.answerPendingRequest(
@@ -279,7 +319,8 @@ export async function answerRequest(
     requestId,
     decision,
     note,
-    decidedByName
+    decidedByName,
+    extraFields
   );
 
   if (!answered) {
@@ -287,21 +328,13 @@ export async function answerRequest(
   }
 
   if (decision === "approved") {
-    // A normal loan is the whole amount. A car loan is only the half of the
-    // financed amount that belongs to the employee.
-    let loanAmount = request.amount;
-
-    if (request.loanType === "car") {
-      loanAmount = request.employeeFinancedAmount;
-    }
-
     try {
       const loan = await loanRepository.insertLoan(
         organizationId,
         employeeId,
         loanAmount,
         request.months,
-        request.employeeMonthly,
+        monthlyAmount,
         // The installments are counted from the day of the approval.
         new Date()
       );
@@ -321,5 +354,45 @@ export async function answerRequest(
     message: "The loan request was " + word,
     employeeId: employeeId,
     loanType: request.loanType,
+  };
+}
+
+// PATCH /api/loan-requests/:id/down-payment-paid
+//
+// The company paid the down payment of the car. The money is not taken from
+// the payslip, so this only records that it is done.
+export async function markDownPaymentPaid(
+  organizationId: string,
+  requestId: string,
+  paidByName: string
+): Promise<LoanRequestResult & { employeeId?: string }> {
+  if (!mongoose.isValidObjectId(requestId)) {
+    return { status: "not_found", message: "Loan request not found" };
+  }
+
+  const request = await loanRequestRepository.findRequestById(organizationId, requestId);
+
+  if (!request) {
+    return { status: "not_found", message: "Loan request not found" };
+  }
+
+  if (request.downPaymentStatus !== "pending") {
+    return { status: "invalid", message: "This down payment is not waiting to be paid" };
+  }
+
+  const updated = await loanRequestRepository.markDownPaymentPaidIfPending(
+    organizationId,
+    requestId,
+    paidByName
+  );
+
+  if (!updated) {
+    return { status: "invalid", message: "This down payment was already marked as paid" };
+  }
+
+  return {
+    status: "success",
+    message: "The down payment was marked as paid",
+    employeeId: request.employee ? String(request.employee._id) : "",
   };
 }

@@ -14,6 +14,8 @@ export interface TaskComment {
   task: string;
   author: TaskPerson | null;
   authorType: "organization" | "employee";
+  // null for a main comment, the id of the main comment for a reply.
+  parentComment: string | null;
   message: string;
   attachments: TaskAttachment[];
   canDelete: boolean;

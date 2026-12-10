@@ -100,6 +100,38 @@ export function canSeeTask(task: any, me: LoggedInEmployee | null) {
   );
 }
 
+// Is this person allowed to WRITE a comment (or a reply) under the task?
+//
+// Reading the discussion is open to everybody who can see the task, but
+// writing is only for the two sides of the work:
+// - the person who holds the task right now,
+// - the person who gave it (the creator, or whoever handed it over last).
+// The organization account can always write.
+export function canWriteComment(task: any, me: LoggedInEmployee | null) {
+  if (!me) {
+    return true;
+  }
+
+  const myId = String(me.employee._id);
+
+  // The task can come populated (an object with _id) or as a plain id.
+  const holder = readId(task.assignedTo);
+  const creator = readId(task.assignedByEmployee);
+  const lastGiver = readId(whoGaveTheTask(task));
+
+  return myId === holder || myId === creator || myId === lastGiver;
+}
+
+function readId(value: any) {
+  if (!value) {
+    return "";
+  }
+  if (typeof value === "object" && "_id" in value) {
+    return String(value._id);
+  }
+  return String(value);
+}
+
 // Is this person the owner of the task?
 //
 // The owner is the organization, or the person who created the task and may

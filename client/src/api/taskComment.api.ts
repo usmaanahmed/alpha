@@ -5,6 +5,8 @@ import type { TaskComment } from "@/types/comment.types";
 export interface TaskCommentValues {
   message: string;
   files: File[];
+  // The id of the comment this one answers. Leave it out for a main comment.
+  parentComment?: string;
 }
 
 // The whole discussion of one task, oldest first.
@@ -25,6 +27,9 @@ export async function createTaskCommentRequest(
   const formData = new FormData();
 
   formData.append("message", values.message);
+  if (values.parentComment) {
+    formData.append("parentComment", values.parentComment);
+  }
   values.files.forEach((file) => formData.append("files", file));
 
   const response = await axiosClient.post(

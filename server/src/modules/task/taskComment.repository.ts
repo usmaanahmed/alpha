@@ -23,12 +23,14 @@ export async function insertComment(
   me: LoggedInEmployee | null,
   message: string,
   attachments: AttachmentData[],
+  parentCommentId: string | null,
 ) {
   return TaskComment.create({
     task: task._id,
     organization: organizationId,
     author: me ? me.employee._id : null,
     authorType: me ? "employee" : "organization",
+    parentComment: parentCommentId,
     message: message,
     attachments: attachments,
   });
@@ -43,4 +45,14 @@ export async function findComment(ids: TaskCommentIds, task: TaskDocument) {
 
 export async function removeTaskComment(comment: TaskCommentDocument) {
   return TaskComment.deleteOne({ _id: comment._id });
+}
+
+// The replies written under one main comment.
+export async function findReplies(comment: TaskCommentDocument) {
+  return TaskComment.find({ parentComment: comment._id });
+}
+
+// When a main comment is deleted its replies go with it.
+export async function removeReplies(comment: TaskCommentDocument) {
+  return TaskComment.deleteMany({ parentComment: comment._id });
 }

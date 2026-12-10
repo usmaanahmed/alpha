@@ -1,6 +1,6 @@
 import { Building2, CalendarClock, User } from 'lucide-react'
 import { formatMoney } from '@/types/salary.types'
-import { CAR_DOWN_PAYMENT_PERCENT, CAR_LOAN_MONTHS } from '@/types/loanRequest.types'
+import { CAR_LOAN_MONTHS } from '@/types/loanRequest.types'
 import type { CarLoanSplit } from '@/types/loanRequest.types'
 
 // One card: a total on top, and under it the 50% of the company and the 50%
@@ -39,13 +39,18 @@ function SplitCard(props: {
 
 // The car loan summary shown under the car price: the down payment and the
 // monthly installment, each split 50 / 50 between the company and the employee.
-export function CarLoanSummary(props: { split: CarLoanSplit; employeeLabel: string }) {
+export function CarLoanSummary(props: {
+  split: CarLoanSplit
+  employeeLabel: string
+  // How much of the car price is the down payment.
+  downPaymentPercent: number
+}) {
   const split = props.split
 
   return (
     <div className="flex flex-col gap-3">
       <SplitCard
-        title={'Down payment (' + CAR_DOWN_PAYMENT_PERCENT + '% of the price)'}
+        title={'Down payment (' + props.downPaymentPercent + '% of the price)'}
         icon={null}
         total={split.downPayment}
         companyPart={split.companyDownPayment}

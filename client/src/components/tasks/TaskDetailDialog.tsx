@@ -266,14 +266,16 @@ export function TaskDetailDialog(props: { task: Task | null; onClose: () => void
                 isLoading={commentsQuery.isLoading}
                 onDelete={setCommentToDelete}
                 isDeleting={deleteComment.isPending}
+                taskId={task._id}
+                canWrite={task.canWriteComment}
               />
 
               <div className="border-t pt-3">
-                {task.canComment ? (
+                {task.canWriteComment ? (
                   <TaskCommentForm taskId={task._id} />
                 ) : (
                   <p className="text-xs text-muted-foreground">
-                    You are reading this task, so you cannot write under it.
+                    Only the person who gave this task and the person who received it can write comments.
                   </p>
                 )}
               </div>

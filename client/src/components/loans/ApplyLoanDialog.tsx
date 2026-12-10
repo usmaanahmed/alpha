@@ -299,7 +299,11 @@ export function ApplyLoanDialog(props: {
 
           {/* The car loan summary: down payment and monthly, split 50 / 50. */}
           {carSplit && employee ? (
-            <CarLoanSummary split={carSplit} employeeLabel={employee.name} />
+            <CarLoanSummary
+              split={carSplit}
+              employeeLabel={employee.name}
+              downPaymentPercent={CAR_DOWN_PAYMENT_PERCENT}
+            />
           ) : null}
 
           {/* A loan from before this software was started (not for a car loan). */}

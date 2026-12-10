@@ -2,6 +2,10 @@ import type { RequestStatus } from '@/types/request.types'
 
 export type LoanRequestType = 'normal' | 'car'
 
+// The down payment of an approved car loan: 'none' until the approval, then
+// 'pending' until the organization marks it as paid.
+export type DownPaymentStatus = 'none' | 'pending' | 'paid'
+
 // A car is brand new or used.
 export type CarCondition = 'new' | 'used'
 
@@ -43,6 +47,11 @@ export interface LoanRequest {
   employeeFinancedAmount: number
   companyFinancedAmount: number
   companyMonthly: number
+  // The percent the approver typed. 0 until a car loan is approved.
+  downPaymentPercent: number
+  downPaymentStatus: DownPaymentStatus
+  downPaymentPaidAt: string | null
+  downPaymentPaidByName: string
   employeeMonthly: number
   status: RequestStatus
   decisionNote: string

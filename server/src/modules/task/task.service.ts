@@ -18,6 +18,7 @@ import {
   whoGaveTheTask,
   whoHoldsTheTask,
   canSeeTask,
+  canWriteComment,
   findTaskICanSee,
   findTaskICanRead,
 } from "../../utils/taskAccess.util.js";
@@ -340,6 +341,9 @@ function addPermissionFlags(task: TaskDetails, me: LoggedInEmployee | null, myEm
     // nothing, and this flag is what tells the dialog to hide the two boxes
     // that would only give them an error.
     canComment: canSeeTask(task, me),
+    // Writing in the discussion is narrower: only the person holding the
+    // task and the person who gave it.
+    canWriteComment: canWriteComment(task, me),
   };
 }
 

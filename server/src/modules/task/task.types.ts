@@ -25,6 +25,8 @@ export interface TaskStatusInput {
 
 export interface TaskCommentInput {
   message?: string;
+  // The id of the comment being answered. Empty for a main comment.
+  parentComment?: string;
 }
 
 export interface TaskReassignInput {
@@ -200,6 +202,8 @@ export interface TaskCommentDocument extends mongoose.Document {
   // account wrote it, because an organization is not an employee.
   author: mongoose.Types.ObjectId | null;
   authorType: "organization" | "employee";
+  // null for a main comment, the id of the main comment for a reply.
+  parentComment: mongoose.Types.ObjectId | null;
   message: string;
   attachments: AttachmentData[];
   createdAt: Date;

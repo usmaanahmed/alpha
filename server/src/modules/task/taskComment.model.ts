@@ -26,6 +26,13 @@ const taskCommentSchema = new mongoose.Schema({
     enum: ["organization", "employee"],
     required: true,
   },
+  // Set only on a reply: the id of the comment it answers. Replies have one
+  // level only, so this always points to a main comment, never to a reply.
+  parentComment: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "TaskComment",
+    default: null,
+  },
   // A message can be empty when the comment carries only a document,
   // for example somebody who just sends the signed contract.
   message: {

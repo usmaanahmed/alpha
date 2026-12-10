@@ -1,6 +1,7 @@
 import type { TaskIds, TaskInput } from "./task.types.js";
 import mongoose from "mongoose";
 import { Task } from "./task.model.js";
+import { TaskTypeModel } from "../taskType/taskType.model.js";
 import { Employee } from "../employee/employee.model.js";
 import { TaskComment } from "./taskComment.model.js";
 import type { LoggedInEmployee } from "../../utils/taskAccess.util.js";
@@ -31,6 +32,7 @@ export async function findTasks(filter: Record<string, unknown>) {
     // that writes a name also draws the small round picture next to it.
     .populate("assignedTo", "name email photo phone")
     .populate("department", "name")
+    .populate("taskType", "name icon color")
     .populate("assignedByEmployee", "name email photo phone")
     // The timeline keeps only ids, so we ask for the two names of every
     // line as well. Without this the dialog would show empty rows.
@@ -54,6 +56,7 @@ export async function findTask(task: TaskDocument) {
   return Task.findById(task._id)
     .populate("assignedTo", "name email photo phone")
     .populate("department", "name")
+    .populate("taskType", "name icon color")
     .populate("assignedByEmployee", "name email photo phone")
     .populate("assignmentHistory.employee", "name email photo")
     .populate("assignmentHistory.byEmployee", "name email photo phone")
@@ -76,6 +79,7 @@ export async function insertTask(
   startDate: Date | null,
   dueDate: Date | null,
   tags: string[],
+  taskTypeId: string | null,
 ) {
   return Task.create({
     title: input.title,
@@ -85,6 +89,7 @@ export async function insertTask(
     // who received it.
     department: employee.department,
     assignedTo: employee._id,
+    taskType: taskTypeId,
     assignedByType: me ? "manager" : "organization",
     assignedByEmployee: me ? me.employee._id : null,
     priority: input.priority,
@@ -107,6 +112,11 @@ export async function insertTask(
       },
     ],
   });
+}
+
+// Used to check that a chosen task type belongs to this organization.
+export async function findTaskTypeOfOrganization(taskTypeId: string, organizationId: string) {
+  return TaskTypeModel.findOne({ _id: taskTypeId, organization: organizationId }).select("_id");
 }
 
 export async function findTaskDocument(ids: TaskIds, organizationId: string) {

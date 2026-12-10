@@ -4,6 +4,7 @@ import type { AttachmentData } from "../../types/attachment.schema.js";
 export interface TaskInput {
   title: string;
   assignedTo: string;
+  taskType?: string;
   priority: "low" | "medium" | "high" | "urgent";
   status: "cancelled" | "in_progress" | "completed" | "todo" | "in_review";
   description?: string;
@@ -102,6 +103,8 @@ export interface TaskDocument extends mongoose.Document {
   assignedByType: TaskAssignerType;
   // Filled only when a manager created the task.
   assignedByEmployee: mongoose.Types.ObjectId | null;
+  // The kind of work, or null when the task has no type.
+  taskType: mongoose.Types.ObjectId | null;
   priority: TaskPriority;
   status: TaskStatus;
   startDate: Date | null;

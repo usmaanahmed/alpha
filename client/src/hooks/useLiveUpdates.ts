@@ -31,6 +31,10 @@ const KEYS_OF_MODULE: Record<string, string[]> = {
     "employeeOverview",
   ],
   meetings: ["meetings", "dashboard-stats", "employeeActivity"],
+  // A meeting type that changes also changes how the meetings are drawn.
+  meetingTypes: ["meetingTypes", "meetings"],
+  // A task type that changes also changes how the tasks are drawn.
+  taskTypes: ["taskTypes", "tasks"],
   holidays: ["holidays", "dashboard-stats"],
   leaveTypes: ["leaveTypes", "dashboard-stats"],
   // An answered leave also writes the days into the attendance sheet, so

@@ -57,6 +57,23 @@ function toTags(text: string | undefined) {
     .filter((tag) => tag.length > 0);
 }
 
+// The form sends the chosen task type as an id, or an empty text for "no
+// type". A type of ANOTHER organization must never be accepted, so we look
+// it up inside this organization first.
+//
+// It answers with the id to save (null means "no type"), or with a message
+// when the chosen type does not exist.
+async function checkTaskType(taskTypeId: string | undefined, organizationId: string) {
+  if (!taskTypeId) {
+    return { ok: true, taskTypeId: null as string | null, message: "" };
+  }
+  const found = await repository.findTaskTypeOfOrganization(taskTypeId, organizationId);
+  if (!found) {
+    return { ok: false, taskTypeId: null as string | null, message: "This task type does not exist" };
+  }
+  return { ok: true, taskTypeId: taskTypeId as string | null, message: "" };
+}
+
 // getLoggedInEmployee lives in utils/taskAccess.util.ts, because the
 // comments of a task need exactly the same answer.
 // Does the role of THAT employee let them give work to other people?
@@ -449,8 +466,15 @@ export async function createTask(actor: ServiceActor, input: TaskInput) {
       message: result.message,
     };
   }
+  const typeCheck = await checkTaskType(input.taskType, organizationId);
+  if (!typeCheck.ok) {
+    return {
+      status: "invalid",
+      message: typeCheck.message,
+    };
+  }
   const status = input.status;
-  const task = await repository.insertTask(input, organizationId, result.employee, me, status, toDate(input.startDate), toDate(input.dueDate), toTags(input.tags));
+  const task = await repository.insertTask(input, organizationId, result.employee, me, status, toDate(input.startDate), toDate(input.dueDate), toTags(input.tags), typeCheck.taskTypeId);
   // The task is safely saved, so now we can ring the bell of the person who
   // received it. This is the moment the notification is born.
   await notifyTaskAssigned({
@@ -495,6 +519,13 @@ export async function updateTask(actor: ServiceActor, input: TaskInput, ids: Tas
       message: result.message,
     };
   }
+  const typeCheck = await checkTaskType(input.taskType, organizationId);
+  if (!typeCheck.ok) {
+    return {
+      status: "invalid",
+      message: typeCheck.message,
+    };
+  }
   const status = input.status;
   // The edit form can also change the employee. When that happens we write
   // a line in the timeline too, otherwise the timeline would say the task
@@ -517,6 +548,7 @@ export async function updateTask(actor: ServiceActor, input: TaskInput, ids: Tas
   task.department = result.employee.department;
   task.assignedTo = result.employee._id;
   task.priority = input.priority;
+  task.taskType = typeCheck.taskTypeId ? new mongoose.Types.ObjectId(typeCheck.taskTypeId) : null;
   task.startDate = toDate(input.startDate);
   task.dueDate = toDate(input.dueDate);
   task.estimatedHours = input.estimatedHours || 0;

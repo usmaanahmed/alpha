@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Loader2, Paperclip } from "lucide-react";
+import { TaskTypeBadge } from "@/components/tasks/TaskTypeBadge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -144,6 +145,7 @@ export function TaskDetailDialog(props: { task: Task | null; onClose: () => void
                 ---------------------------------------------------------- */}
             <div className="flex flex-col gap-2">
               <div className="flex flex-wrap items-center gap-2">
+                <TaskTypeBadge taskType={task.taskType} />
                 <Badge variant="secondary">{getStatusLabel(task.status)}</Badge>
                 <Badge variant="outline">
                   {getPriorityLabel(task.priority)} priority

@@ -14,6 +14,7 @@ import { DataTablePagination } from "@/components/table/DataTablePagination";
 import { DataTableColumnHeader } from "@/components/table/DataTableColumnHeader";
 import { DataTableRowActions } from "@/components/table/DataTableRowActions";
 import { MeetingStatusBadge } from "./MeetingStatusBadge";
+import { MeetingTypeBadge } from "./MeetingTypeBadge";
 import {
   formatMeetingDateTime,
   formatDuration,
@@ -62,6 +63,19 @@ export function MeetingTable(props: {
           ) : null}
         </div>
       ),
+    },
+    {
+      id: "category",
+      accessorFn: (meeting) => (meeting.category ? meeting.category.name : ""),
+      header: "Type",
+      enableSorting: false,
+      size: 150,
+      cell: ({ row }) =>
+        row.original.category ? (
+          <MeetingTypeBadge category={row.original.category} />
+        ) : (
+          <span className="text-muted-foreground">-</span>
+        ),
     },
     {
       accessorKey: "startAt",

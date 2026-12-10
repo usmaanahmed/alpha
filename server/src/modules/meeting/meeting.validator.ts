@@ -21,6 +21,19 @@ export const meetingSchema = z.object({
     .max(1440, "A meeting cannot be longer than one day"),
   location: z.string().trim().max(200, "The location is too long").optional(),
   meetingType: z.enum(["in_person", "online"]),
+  // The chosen meeting type. An empty text means "no type".
+  category: z.string().optional(),
+  // The link of an online meeting. Empty is fine, otherwise it must be a web
+  // address.
+  meetingLink: z
+    .string()
+    .trim()
+    .max(500, "The link is too long")
+    .refine(
+      (value) => value === "" || /^https?:\/\/\S+$/i.test(value),
+      "Please write a link that starts with http:// or https://"
+    )
+    .optional(),
   // At least one person has to be invited, otherwise it is not a meeting.
   attendees: z
     .array(z.string().min(1))
@@ -48,6 +61,19 @@ export const meetingStatusSchema = z.object({
   status: z.enum(["scheduled", "in_progress", "completed", "cancelled"]),
   note: z.string().trim().max(300, "The note is too long").optional(),
 });
+
+// Rules for marking a person as missing from a running or finished meeting.
+// A reason is needed when the person is marked as missing.
+export const meetingAttendanceSchema = z
+  .object({
+    employee: z.string().min(1),
+    missed: z.boolean(),
+    reason: z.enum(["call_not_attended", "absent"]).optional(),
+  })
+  .refine((value) => !value.missed || value.reason !== undefined, {
+    message: "Please choose a reason",
+    path: ["reason"],
+  });
 
 // Rules for the invited employee's answer.
 export const meetingRespondSchema = z.object({

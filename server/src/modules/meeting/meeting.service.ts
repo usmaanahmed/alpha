@@ -6,6 +6,7 @@ import type {
   MeetingRescheduleInput,
   MeetingStatusInput,
   MeetingRespondInput,
+  MeetingAttendanceInput,
   MeetingNotesInput,
 } from "./meeting.types.js";
 import type { LoggedInEmployee } from "../../utils/currentUser.util.js";
@@ -224,16 +225,22 @@ export async function getAllMeetings(actor: ServiceActor) {
     // Am I invited, and what did I answer? The employee page uses this to
     // show the RSVP buttons on my own row.
     let myResponse: string | null = null;
+    let myMissed = false;
+    let myMissedReason = "";
     meeting.attendees.forEach((attendee) => {
       const employeeId = String(attendee.employee?._id || attendee.employee);
       if (employeeId === myEmployeeId) {
         myResponse = attendee.response;
+        myMissed = attendee.missed === true;
+        myMissedReason = attendee.missedReason || "";
       }
     });
     return {
       ...meeting,
       canManage: canManage,
       myResponse: myResponse,
+      myMissed: myMissed,
+      myMissedReason: myMissedReason,
     };
   });
   return {
@@ -274,10 +281,14 @@ export async function getOneMeeting(actor: ServiceActor, ids: MeetingIds) {
   const meeting = await repository.findMeeting(found.meeting);
   const myEmployeeId = me ? String(me.employee._id) : null;
   let myResponse: string | null = null;
+  let myMissed = false;
+  let myMissedReason = "";
   meeting!.attendees.forEach((attendee) => {
     const employeeId = String(attendee.employee?._id || attendee.employee);
     if (employeeId === myEmployeeId) {
       myResponse = attendee.response;
+      myMissed = attendee.missed === true;
+      myMissedReason = attendee.missedReason || "";
     }
   });
   return {
@@ -286,6 +297,8 @@ export async function getOneMeeting(actor: ServiceActor, ids: MeetingIds) {
       ...meeting,
       canManage: canManageMeeting(meeting, me),
       myResponse: myResponse,
+      myMissed: myMissed,
+      myMissedReason: myMissedReason,
     },
   };
 }
@@ -305,6 +318,17 @@ export async function createMeeting(actor: ServiceActor, input: MeetingInput) {
   }
   const durationMinutes = input.durationMinutes;
   const endAt = addMinutes(startAt, durationMinutes);
+  // The meeting type is optional, but when it is chosen it must be one of
+  // this organization's own types.
+  if (input.category) {
+    const type = await repository.findMeetingTypeOfOrganization(input.category, organizationId);
+    if (!type) {
+      return {
+        status: "invalid",
+        message: "Please choose a valid meeting type",
+      };
+    }
+  }
   // Check the chosen people are real, then check the time is free for them.
   const checked = await validateAttendees(organizationId, input.attendees);
   if (!checked.ids) {
@@ -329,6 +353,8 @@ export async function createMeeting(actor: ServiceActor, input: MeetingInput) {
     response: "invited",
     note: "",
     respondedAt: null,
+    missed: false,
+    missedReason: "",
   }));
   const meeting = await repository.insertMeeting(organizationId, input, startAt, durationMinutes, endAt, me, attendees);
   // The meeting is safely saved, so now everybody who has to be there hears
@@ -369,6 +395,15 @@ export async function updateMeeting(actor: ServiceActor, input: MeetingInput, id
       message: "You can edit only the meetings you scheduled",
     };
   }
+  if (input.category) {
+    const type = await repository.findMeetingTypeOfOrganization(input.category, organizationId);
+    if (!type) {
+      return {
+        status: "invalid",
+        message: "Please choose a valid meeting type",
+      };
+    }
+  }
   const checked = await validateAttendees(organizationId, input.attendees);
   if (!checked.ids) {
     return {
@@ -396,6 +431,8 @@ export async function updateMeeting(actor: ServiceActor, input: MeetingInput, id
         response: existing.response,
         note: existing.note,
         respondedAt: existing.respondedAt,
+        missed: existing.missed,
+        missedReason: existing.missedReason,
       };
     }
     return {
@@ -403,6 +440,8 @@ export async function updateMeeting(actor: ServiceActor, input: MeetingInput, id
       response: "invited",
       note: "",
       respondedAt: null,
+      missed: false,
+      missedReason: "",
     };
   });
   // Who is invited now and was NOT invited before. Only these people have
@@ -419,6 +458,9 @@ export async function updateMeeting(actor: ServiceActor, input: MeetingInput, id
   meeting.agenda = input.agenda || "";
   meeting.location = input.location || "";
   meeting.meetingType = input.meetingType;
+  // Only an online meeting keeps a link.
+  meeting.meetingLink = input.meetingType === "online" ? input.meetingLink || "" : "";
+  meeting.category = input.category ? new mongoose.Types.ObjectId(input.category) : null;
   meeting.attendees = newAttendees;
   await repository.saveMeeting(meeting);
   if (addedIds.length > 0) {
@@ -503,6 +545,8 @@ export async function rescheduleMeeting(actor: ServiceActor, input: MeetingResch
     attendee.response = "invited";
     attendee.note = "";
     attendee.respondedAt = null;
+    attendee.missed = false;
+    attendee.missedReason = "";
   });
   // A cancelled meeting that is rescheduled comes back to life.
   if (meeting.status === "cancelled") {
@@ -555,6 +599,13 @@ export async function changeMeetingStatus(actor: ServiceActor, input: MeetingSta
         '" to "' +
         nextStatus +
         '" this way',
+    };
+  }
+  // A meeting can only be started once its time has come.
+  if (nextStatus === "in_progress" && Date.now() < meeting.startAt.getTime()) {
+    return {
+      status: "invalid",
+      message: "This meeting cannot be started before its scheduled time",
     };
   }
   meeting.status = nextStatus;
@@ -634,6 +685,66 @@ export async function respondToMeeting(actor: ServiceActor, input: MeetingRespon
   return {
     status: "success",
     message: "Your answer was saved",
+    data: meeting,
+  };
+}
+
+// PATCH /api/meetings/:id/attendance
+// While the meeting runs (or after it), the organizer marks the invited people
+// who did not come, with the reason. Marking again with missed = false takes
+// the mark away. The record is read back by the dashboards.
+export async function markMeetingAttendance(actor: ServiceActor, input: MeetingAttendanceInput, ids: MeetingIds) {
+  const organizationId = String(actor.user?.organizationId);
+  const me = actor.employee;
+  const meeting = await repository.findMeetingDocument(ids, organizationId);
+  if (!meeting) {
+    return {
+      status: "not_found",
+      message: "Meeting not found",
+    };
+  }
+  if (!canManageMeeting(meeting, me)) {
+    return {
+      status: "forbidden",
+      message: "You can mark attendance only for the meetings you scheduled",
+    };
+  }
+  if (meeting.status !== "in_progress" && meeting.status !== "completed") {
+    return {
+      status: "invalid",
+      message: "Attendance can be marked once the meeting has started",
+    };
+  }
+  const line = meeting.attendees.find((attendee) => String(attendee.employee) === String(input.employee));
+  if (!line) {
+    return {
+      status: "invalid",
+      message: "This person is not invited to the meeting",
+    };
+  }
+  if (input.missed) {
+    line.missed = true;
+    line.missedReason = input.reason || "absent";
+  } else {
+    line.missed = false;
+    line.missedReason = "";
+  }
+  await repository.saveMeeting(meeting);
+  if (input.missed) {
+    await notifyMeetingToGuests({
+      organizationId: organizationId,
+      meetingTitle: meeting.title,
+      attendeeIds: [String(input.employee)],
+      type: "updated",
+      title: "You were marked as missing",
+      message: 'You were marked as missing from the meeting "' + meeting.title + '"',
+      byName: me ? me.employee.name : "",
+      actorUserId: String(actor.user?.userId),
+    });
+  }
+  return {
+    status: "success",
+    message: input.missed ? "Marked as missing" : "Mark removed",
     data: meeting,
   };
 }

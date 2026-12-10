@@ -35,6 +35,18 @@ const attendeeSchema = new mongoose.Schema({
     type: Date,
     default: null,
   },
+  // Set by the organizer while the meeting runs (or after it): this person
+  // was expected, but did not come. The answer above stays as it was.
+  missed: {
+    type: Boolean,
+    default: false,
+  },
+  // Why the person is counted as missing.
+  missedReason: {
+    type: String,
+    enum: ["", "call_not_attended", "absent"],
+    default: "",
+  },
 });
 
 // One action item. It also keeps its own _id for the React list.
@@ -117,6 +129,19 @@ const meetingSchema = new mongoose.Schema({
     type: String,
     enum: ["in_person", "online"],
     default: "in_person",
+  },
+  // The web address of an online meeting (Zoom, Meet, Teams...).
+  meetingLink: {
+    type: String,
+    default: "",
+    trim: true,
+  },
+  // The kind of meeting the organization chose ("Client call", "Standup"...).
+  // It is optional, and it is null for meetings made before types existed.
+  category: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "MeetingType",
+    default: null,
   },
   status: {
     type: String,

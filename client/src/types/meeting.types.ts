@@ -20,6 +20,19 @@ export type AttendeeAnswer = "accepted" | "declined" | "attended";
 
 export type MeetingActorType = "organization" | "manager";
 
+// Why the organizer counted a person as missing from a meeting.
+export type MissedReason = "call_not_attended" | "absent";
+
+export const MISSED_REASON_OPTIONS: { value: MissedReason; label: string }[] = [
+  { value: "call_not_attended", label: "Did not attend the call" },
+  { value: "absent", label: "Absent" },
+];
+
+export function getMissedReasonLabel(reason: string) {
+  const option = MISSED_REASON_OPTIONS.find((item) => item.value === reason);
+  return option ? option.label : "Missed";
+}
+
 // A person, as the server sends them inside a meeting (the organizer, an
 // attendee, or the author of a history line).
 export interface MeetingPerson {
@@ -27,6 +40,17 @@ export interface MeetingPerson {
   name: string;
   email: string;
   photo: string;
+  // The department the person works in. The dashboard groups meetings by it.
+  department?: { _id: string; name: string } | null;
+}
+
+// A meeting type the organization made ("Client call", "Standup"...), as it
+// sits inside a meeting. The icon is a word from lib/meetingTypeIcons.ts.
+export interface MeetingCategory {
+  _id: string;
+  name: string;
+  icon: string;
+  color: string;
 }
 
 // One invited person and their answer.
@@ -36,6 +60,9 @@ export interface MeetingAttendee {
   response: AttendeeResponse;
   note: string;
   respondedAt: string | null;
+  // The organizer marked this person as missing from the meeting.
+  missed: boolean;
+  missedReason: "" | MissedReason;
 }
 
 // One thing to do that came out of the meeting.
@@ -66,7 +93,12 @@ export interface Meeting {
   durationMinutes: number;
   endAt: string;
   location: string;
+  // Where it is held: in a room or online.
   meetingType: MeetingType;
+  // The web address of an online meeting, or "".
+  meetingLink: string;
+  // What kind of meeting it is (the organization's own list), or null.
+  category: MeetingCategory | null;
   status: MeetingStatus;
   organizedByType: MeetingActorType;
   organizedByEmployee: MeetingPerson | null;
@@ -78,6 +110,9 @@ export interface Meeting {
   updatedAt: string;
   canManage: boolean;
   myResponse: AttendeeResponse | null;
+  // Did the organizer mark ME as missing, and why (when I am invited).
+  myMissed: boolean;
+  myMissedReason: "" | MissedReason;
 }
 
 // One active employee the organizer can invite. This is the same shape the
@@ -357,11 +392,18 @@ export function buildMeetingsAhead(meetings: Meeting[], now: number) {
 // trust a location that really is a web address, so a typed room name never
 // becomes a broken link.
 export function getMeetingJoinLink(meeting: Meeting) {
-  const location = meeting.location.trim();
-
   if (meeting.meetingType !== "online") {
     return "";
   }
+
+  // The link field comes first. Older meetings kept the link in the location,
+  // so that one is still read when the link field is empty.
+  const link = (meeting.meetingLink || "").trim();
+  if (link !== "") {
+    return link;
+  }
+
+  const location = meeting.location.trim();
   if (location.startsWith("https://") || location.startsWith("http://")) {
     return location;
   }
@@ -378,6 +420,82 @@ export function getMeetingPlaceText(meeting: Meeting) {
     return meeting.location;
   }
   return getMeetingTypeLabel(meeting.meetingType);
+}
+
+// ---------------------------------------------------------------------------
+// Time left until a meeting starts
+// ---------------------------------------------------------------------------
+
+function plural(count: number, word: string) {
+  return count + " " + word + (count === 1 ? "" : "s");
+}
+
+// How long until the meeting starts, in the biggest units that fit:
+// - under a day:    "5 hours 20 minutes"
+// - under a week:   "3 days 4 hours"
+// - under a month:  "2 weeks 3 days"
+// - a month or more: "2 months 5 days"
+// now is passed in so the screen decides when the clock moves.
+export function formatTimeLeft(startAt: string, now: number) {
+  const start = new Date(startAt).getTime();
+  const minutesLeft = Math.ceil((start - now) / 60000);
+
+  if (minutesLeft <= 0) {
+    return "Time reached";
+  }
+
+  const hoursLeft = Math.floor(minutesLeft / 60);
+  const daysLeft = Math.floor(minutesLeft / (60 * 24));
+
+  // Under a day: hours and minutes.
+  if (daysLeft < 1) {
+    const minutes = minutesLeft % 60;
+    if (hoursLeft === 0) {
+      return plural(minutes, "minute");
+    }
+    if (minutes === 0) {
+      return plural(hoursLeft, "hour");
+    }
+    return plural(hoursLeft, "hour") + " " + plural(minutes, "minute");
+  }
+
+  // Under a week: days and hours.
+  if (daysLeft < 7) {
+    const hours = hoursLeft % 24;
+    if (hours === 0) {
+      return plural(daysLeft, "day");
+    }
+    return plural(daysLeft, "day") + " " + plural(hours, "hour");
+  }
+
+  // A month or more: count whole calendar months, then the days that remain.
+  const nowDate = new Date(now);
+  let months = 0;
+  while (true) {
+    const next = new Date(nowDate);
+    next.setMonth(nowDate.getMonth() + months + 1);
+    if (next.getTime() > start) {
+      break;
+    }
+    months += 1;
+  }
+  if (months >= 1) {
+    const afterMonths = new Date(nowDate);
+    afterMonths.setMonth(nowDate.getMonth() + months);
+    const restDays = Math.floor((start - afterMonths.getTime()) / (1000 * 60 * 60 * 24));
+    if (restDays === 0) {
+      return plural(months, "month");
+    }
+    return plural(months, "month") + " " + plural(restDays, "day");
+  }
+
+  // A week or more, but less than a month: weeks and days.
+  const weeks = Math.floor(daysLeft / 7);
+  const days = daysLeft % 7;
+  if (days === 0) {
+    return plural(weeks, "week");
+  }
+  return plural(weeks, "week") + " " + plural(days, "day");
 }
 
 // ---------------------------------------------------------------------------
@@ -507,13 +625,20 @@ export function groupMeetingsByDay(meetings: Meeting[]): MeetingDayGroup[] {
 export interface MeetingFilters {
   search: string;
   status: string[];
+  // In person / online.
   type: string[];
+  // The ids of the chosen meeting types. NO_CATEGORY stands for "no type".
+  category: string[];
 }
+
+// The value the filter uses for meetings that have no meeting type.
+export const NO_CATEGORY = "none";
 
 export const EMPTY_MEETING_FILTERS: MeetingFilters = {
   search: "",
   status: [],
   type: [],
+  category: [],
 };
 
 export function filterMeetings(meetings: Meeting[], filters: MeetingFilters) {
@@ -531,6 +656,13 @@ export function filterMeetings(meetings: Meeting[], filters: MeetingFilters) {
       return false;
     }
 
+    if (filters.category.length > 0) {
+      const categoryId = meeting.category ? meeting.category._id : NO_CATEGORY;
+      if (!filters.category.includes(categoryId)) {
+        return false;
+      }
+    }
+
     if (search !== "") {
       // We search the title, the agenda, the location, and the names of the
       // invited people.
@@ -544,6 +676,8 @@ export function filterMeetings(meetings: Meeting[], filters: MeetingFilters) {
         meeting.agenda +
         " " +
         meeting.location +
+        " " +
+        (meeting.category ? meeting.category.name : "") +
         " " +
         attendeeNames;
 

@@ -91,6 +91,13 @@ const taskSchema = new mongoose.Schema({
     ref: "Employee",
     default: null,
   },
+  // The kind of work this is ("Bug fix", "Client follow-up"...). It is
+  // optional: null means the task has no type.
+  taskType: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "TaskType",
+    default: null,
+  },
   priority: {
     type: String,
     enum: ["low", "medium", "high", "urgent"],

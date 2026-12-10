@@ -13,6 +13,8 @@ export const taskSchema = z.object({
   assignedTo: z
     .string()
     .regex(/^[0-9a-fA-F]{24}$/, "Please choose the employee for this task"),
+  // The id of the task type, or an empty text when the task has no type.
+  taskType: z.string().optional(),
   priority: z.enum(["low", "medium", "high", "urgent"]),
   status: z.enum(["todo", "in_progress", "in_review", "completed", "cancelled"]),
   startDate: z.string().optional(),

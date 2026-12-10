@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar } from "@/components/common/Avatar";
 import { TaskReassignedBadge } from "@/components/tasks/TaskReassignedBadge";
+import { TaskTypeBadge } from "@/components/tasks/TaskTypeBadge";
 import { TaskPriorityFlag } from "@/components/tasks/TaskPriorityFlag";
 import { TaskTimeSpent } from "@/components/tasks/TaskTimeSpent";
 import { TaskWhatsAppButton } from "@/components/tasks/TaskWhatsAppButton";
@@ -148,8 +149,9 @@ function TaskRow(props: {
           {task.title}
         </button>
 
-        {task.tags.length > 0 || getReassignmentCount(task) > 0 ? (
+        {task.taskType || task.tags.length > 0 || getReassignmentCount(task) > 0 ? (
           <div className="mt-1 flex flex-wrap items-center gap-1">
+            <TaskTypeBadge taskType={task.taskType} />
             <TaskReassignedBadge task={task} />
             {task.tags.map((tag) => (
               <Badge key={tag} variant="outline" className="text-xs">

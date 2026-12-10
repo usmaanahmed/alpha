@@ -719,6 +719,8 @@ export interface PersonLoad {
   minutes: number;
   // How many of those invitations the person has not answered yet.
   waiting: number;
+  // The department the person works in.
+  department: string;
 }
 
 // Only a handful of bars fit in a tile and stay readable.
@@ -755,6 +757,7 @@ export function buildPeopleLoad(meetings: Meeting[]) {
           meetings: 0,
           minutes: 0,
           waiting: 0,
+          department: employee.department ? employee.department.name : "No department",
         };
         people.push(row);
       }
@@ -1055,4 +1058,402 @@ export function buildAttentionGroups(meetings: Meeting[]): AttentionGroup[] {
       noAgenda
     ),
   ];
+}
+
+// ---------------------------------------------------------------------------
+// Meeting types and departments
+// ---------------------------------------------------------------------------
+
+// A meeting that has no meeting type is shown as "No type", in grey: like
+// "No answer yet" above, it is the absence of a choice and not a choice.
+export const NO_TYPE_KEY = "none";
+export const NO_TYPE_COLOR = "#94a3b8";
+
+// The department of a person with no department (or the organization
+// account, which belongs to none).
+export const NO_DEPARTMENT_KEY = "none";
+
+// The key of a meeting's type: its id, or "none".
+export function typeKeyOf(meeting: Meeting) {
+  return meeting.category ? meeting.category._id : NO_TYPE_KEY;
+}
+
+// Keep only the meetings of one meeting type. "" means every type.
+export function filterByCategory(meetings: Meeting[], categoryKey: string) {
+  if (categoryKey === "") {
+    return meetings;
+  }
+  return meetings.filter((meeting) => typeKeyOf(meeting) === categoryKey);
+}
+
+// The ids of the departments that take part in a meeting: the department of
+// every invited person, and of the organizer. Each department is listed once.
+export function departmentsOf(meeting: Meeting) {
+  const found: { id: string; name: string }[] = [];
+
+  function add(person: { department?: { _id: string; name: string } | null } | null) {
+    if (!person) {
+      return;
+    }
+    const id = person.department ? person.department._id : NO_DEPARTMENT_KEY;
+    const name = person.department ? person.department.name : "No department";
+
+    if (!found.some((item) => item.id === id)) {
+      found.push({ id: id, name: name });
+    }
+  }
+
+  meeting.attendees.forEach((attendee) => add(attendee.employee));
+  add(meeting.organizedByEmployee);
+
+  return found;
+}
+
+// Keep only the meetings a department takes part in. "" means every
+// department.
+export function filterByDepartment(meetings: Meeting[], departmentKey: string) {
+  if (departmentKey === "") {
+    return meetings;
+  }
+  return meetings.filter((meeting) =>
+    departmentsOf(meeting).some((department) => department.id === departmentKey)
+  );
+}
+
+// Every department that appears in the meetings, for the filter dropdown.
+export function listDepartments(meetings: Meeting[]) {
+  const list: { id: string; name: string }[] = [];
+
+  meetings.forEach((meeting) => {
+    departmentsOf(meeting).forEach((department) => {
+      if (!list.some((item) => item.id === department.id)) {
+        list.push(department);
+      }
+    });
+  });
+
+  list.sort((left, right) => left.name.localeCompare(right.name));
+  return list;
+}
+
+// One meeting type with everything the dashboard says about it.
+export interface TypeRow {
+  key: string;
+  name: string;
+  icon: string;
+  color: string;
+  // Meetings that were not called off.
+  count: number;
+  minutes: number;
+  averageMinutes: number;
+  // Of ALL the meetings of this type, how many were called off.
+  cancelled: number;
+  cancelRate: number;
+  // Of the meetings that are over or running, how many were completed.
+  completed: number;
+}
+
+// How the meetings split between the meeting types. The types the
+// organization made but never used still get no row: a chart of zeros says
+// nothing. Busiest type first.
+export function buildTypeRows(meetings: Meeting[]): TypeRow[] {
+  const rows: TypeRow[] = [];
+
+  meetings.forEach((meeting) => {
+    const key = typeKeyOf(meeting);
+
+    let row = rows.find((item) => item.key === key);
+    if (!row) {
+      row = {
+        key: key,
+        name: meeting.category ? meeting.category.name : "No type",
+        icon: meeting.category ? meeting.category.icon : "",
+        color: meeting.category ? meeting.category.color : NO_TYPE_COLOR,
+        count: 0,
+        minutes: 0,
+        averageMinutes: 0,
+        cancelled: 0,
+        cancelRate: 0,
+        completed: 0,
+      };
+      rows.push(row);
+    }
+
+    if (meeting.status === "cancelled") {
+      row.cancelled += 1;
+      return;
+    }
+
+    row.count += 1;
+    row.minutes += meeting.durationMinutes;
+
+    if (meeting.status === "completed") {
+      row.completed += 1;
+    }
+  });
+
+  rows.forEach((row) => {
+    row.averageMinutes = row.count > 0 ? Math.round(row.minutes / row.count) : 0;
+    row.cancelRate = percentOf(row.cancelled, row.count + row.cancelled);
+  });
+
+  // A type that only has called-off meetings has nothing to draw.
+  const used = rows.filter((row) => row.count > 0);
+  used.sort((left, right) => right.count - left.count);
+  return used;
+}
+
+// One department with its meetings, cut by meeting type.
+export interface DepartmentRow {
+  key: string;
+  name: string;
+  // Meetings (not called off) that at least one person of the department
+  // takes part in.
+  meetings: number;
+  // Hours × people of this department who did not turn the meeting down.
+  minutes: number;
+  // How many different people of the department sit in meetings.
+  people: number;
+  // How many meetings of each meeting type, by type key.
+  byType: Record<string, number>;
+}
+
+export interface DepartmentAnalysis {
+  rows: DepartmentRow[];
+  // The types used in the rows, in the order of the legend.
+  types: TypeRow[];
+}
+
+// How much each department meets, and in which kinds of meeting.
+//
+// A meeting with people of two departments counts once for each of them,
+// because both really spend that meeting. The hours follow the same idea as
+// the people chart: only the people of the department who did not say no.
+export function buildDepartmentAnalysis(meetings: Meeting[]): DepartmentAnalysis {
+  const real = meetings.filter(isRealMeeting);
+  const rows: DepartmentRow[] = [];
+  // The people already counted for each department, to count them once.
+  const peopleSeen: Record<string, string[]> = {};
+
+  real.forEach((meeting) => {
+    const typeKey = typeKeyOf(meeting);
+
+    departmentsOf(meeting).forEach((department) => {
+      let row = rows.find((item) => item.key === department.id);
+      if (!row) {
+        row = {
+          key: department.id,
+          name: department.name,
+          meetings: 0,
+          minutes: 0,
+          people: 0,
+          byType: {},
+        };
+        rows.push(row);
+        peopleSeen[department.id] = [];
+      }
+
+      row.meetings += 1;
+      row.byType[typeKey] = (row.byType[typeKey] || 0) + 1;
+    });
+
+    // The hours: one share for every invited person who did not say no.
+    meeting.attendees.forEach((attendee) => {
+      const employee = attendee.employee;
+      if (!employee || attendee.response === "declined") {
+        return;
+      }
+
+      const departmentKey = employee.department
+        ? employee.department._id
+        : NO_DEPARTMENT_KEY;
+      const row = rows.find((item) => item.key === departmentKey);
+      if (!row) {
+        return;
+      }
+
+      row.minutes += meeting.durationMinutes;
+
+      if (!peopleSeen[departmentKey].includes(employee._id)) {
+        peopleSeen[departmentKey].push(employee._id);
+        row.people += 1;
+      }
+    });
+  });
+
+  rows.sort((left, right) => right.meetings - left.meetings);
+
+  return { rows: rows, types: buildTypeRows(meetings) };
+}
+
+// ---------------------------------------------------------------------------
+// Attended and missed meetings
+// ---------------------------------------------------------------------------
+
+// A meeting is "held" once it has started: it is running, or it is over. A
+// meeting that was called off, or has not started, cannot be attended or
+// missed yet.
+export function isHeldMeeting(meeting: Meeting) {
+  return meeting.status === "in_progress" || meeting.status === "completed";
+}
+
+// One meeting type in the attendance donuts.
+export interface AttendanceTypeRow {
+  key: string;
+  name: string;
+  icon: string;
+  color: string;
+  attended: number;
+  missed: number;
+  total: number;
+}
+
+export interface MyAttendance {
+  attended: number;
+  missed: number;
+  // Meetings I said no to before they happened: neither attended nor missed.
+  declined: number;
+  // Of the meetings I was expected in, the share I really came to.
+  attendanceRate: number;
+  byType: AttendanceTypeRow[];
+  // How many of my misses carry each reason.
+  reasons: { reason: string; count: number }[];
+}
+
+// How I did with the meetings I was invited to, read from the meeting list of
+// the logged in employee (the server marks my own answer on every meeting).
+//
+// - missed: the organizer marked me as missing,
+// - attended: the meeting started, I did not decline it, and I was not marked,
+// - declined: I said no beforehand, so it counts neither way.
+export function buildMyAttendance(meetings: Meeting[]): MyAttendance {
+  const byType: AttendanceTypeRow[] = [];
+  const reasonCounts: Record<string, number> = {};
+  let attended = 0;
+  let missed = 0;
+  let declined = 0;
+
+  meetings.forEach((meeting) => {
+    // Not invited (I only organized it), or not started yet.
+    if (meeting.myResponse === null || !isHeldMeeting(meeting)) {
+      return;
+    }
+
+    if (meeting.myResponse === "declined" && !meeting.myMissed) {
+      declined += 1;
+      return;
+    }
+
+    const key = typeKeyOf(meeting);
+    let row = byType.find((item) => item.key === key);
+    if (!row) {
+      row = {
+        key: key,
+        name: meeting.category ? meeting.category.name : "No type",
+        icon: meeting.category ? meeting.category.icon : "",
+        color: meeting.category ? meeting.category.color : NO_TYPE_COLOR,
+        attended: 0,
+        missed: 0,
+        total: 0,
+      };
+      byType.push(row);
+    }
+
+    row.total += 1;
+
+    if (meeting.myMissed) {
+      missed += 1;
+      row.missed += 1;
+      const reason = meeting.myMissedReason || "absent";
+      reasonCounts[reason] = (reasonCounts[reason] || 0) + 1;
+    } else {
+      attended += 1;
+      row.attended += 1;
+    }
+  });
+
+  byType.sort((left, right) => right.total - left.total);
+
+  return {
+    attended: attended,
+    missed: missed,
+    declined: declined,
+    attendanceRate: percentOf(attended, attended + missed),
+    byType: byType,
+    reasons: Object.keys(reasonCounts).map((reason) => ({
+      reason: reason,
+      count: reasonCounts[reason],
+    })),
+  };
+}
+
+export interface MissedPersonRow {
+  id: string;
+  name: string;
+  shortName: string;
+  department: string;
+  missed: number;
+  attended: number;
+  callNotAttended: number;
+  absent: number;
+}
+
+// Who misses meetings, for the organization dashboard: every person marked as
+// missing at least once, with how many meetings they came to as well, so the
+// reader sees "missed 3 of 10" and not only "3".
+export function buildMissedByPerson(meetings: Meeting[]) {
+  const people: MissedPersonRow[] = [];
+  const everyone: MissedPersonRow[] = [];
+
+  meetings.filter(isHeldMeeting).forEach((meeting) => {
+    meeting.attendees.forEach((attendee) => {
+      const employee = attendee.employee;
+      if (!employee) {
+        return;
+      }
+      if (attendee.response === "declined" && !attendee.missed) {
+        return;
+      }
+
+      let row = everyone.find((item) => item.id === employee._id);
+      if (!row) {
+        row = {
+          id: employee._id,
+          name: employee.name,
+          shortName: shortenName(employee.name),
+          department: employee.department ? employee.department.name : "No department",
+          missed: 0,
+          attended: 0,
+          callNotAttended: 0,
+          absent: 0,
+        };
+        everyone.push(row);
+      }
+
+      if (attendee.missed) {
+        row.missed += 1;
+        if (attendee.missedReason === "call_not_attended") {
+          row.callNotAttended += 1;
+        } else {
+          row.absent += 1;
+        }
+      } else {
+        row.attended += 1;
+      }
+    });
+  });
+
+  everyone.forEach((row) => {
+    if (row.missed > 0) {
+      people.push(row);
+    }
+  });
+
+  people.sort((left, right) => right.missed - left.missed);
+
+  return {
+    top: people.slice(0, TOP_PEOPLE),
+    peopleCount: people.length,
+    totalMissed: people.reduce((sum, row) => sum + row.missed, 0),
+  };
 }

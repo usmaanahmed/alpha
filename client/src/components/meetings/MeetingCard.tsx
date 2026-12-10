@@ -5,7 +5,9 @@ import {
   Video,
   Users,
   CalendarClock,
+  Timer,
 } from "lucide-react";
+import { useNow } from "@/hooks/useNow";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -16,9 +18,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar } from "@/components/common/Avatar";
 import { MeetingStatusBadge } from "./MeetingStatusBadge";
+import { MeetingTypeBadge } from "./MeetingTypeBadge";
 import {
   formatMeetingDateTime,
   formatDuration,
+  formatTimeLeft,
   getResponseLabel,
   getResponseVariant,
   countResponses,
@@ -35,6 +39,8 @@ export function MeetingCard(props: {
 }) {
   const meeting = props.meeting;
   const counts = countResponses(meeting);
+  // The clock for the "starts in" line.
+  const now = useNow(30000);
 
   // We show the first few attendee pictures, then a "+N" for the rest.
   const shownAttendees = meeting.attendees.slice(0, 4);
@@ -51,6 +57,7 @@ export function MeetingCard(props: {
           <p className="truncate font-medium">{meeting.title}</p>
           <div className="mt-1 flex flex-wrap items-center gap-2">
             <MeetingStatusBadge status={meeting.status} />
+            <MeetingTypeBadge category={meeting.category} />
             {/* On the employee page this shows the person's own answer. */}
             {meeting.myResponse ? (
               <Badge variant={getResponseVariant(meeting.myResponse)}>
@@ -105,9 +112,18 @@ export function MeetingCard(props: {
           ) : (
             <MapPin className="h-4 w-4" />
           )}
-          {meeting.location ||
-            (meeting.meetingType === "online" ? "Online" : "In person")}
+          {meeting.meetingType === "online"
+            ? "Online"
+            : meeting.location || "In person"}
         </span>
+        {meeting.status === "scheduled" ? (
+          <span className="flex items-center gap-2">
+            <Timer className="h-4 w-4" />
+            {new Date(meeting.startAt).getTime() <= now
+              ? "Time reached, ready to start"
+              : "Starts in " + formatTimeLeft(meeting.startAt, now)}
+          </span>
+        ) : null}
       </div>
 
       {/* --- Attendees --- */}

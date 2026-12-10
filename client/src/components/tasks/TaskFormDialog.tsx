@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2 } from "lucide-react";
+import { Loader2, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -25,6 +25,9 @@ import { taskSchema } from "@/validators/task.schema";
 import type { TaskFormValues } from "@/validators/task.schema";
 import { TaskAttachmentPicker } from "@/components/tasks/TaskAttachmentPicker";
 import { AssigneePicker } from "@/components/tasks/AssigneePicker";
+import { TaskTypePicker } from "@/components/tasks/TaskTypePicker";
+import { TaskTypeDialog } from "@/components/tasks/TaskTypeDialog";
+import { useTaskTypes } from "@/hooks/useTaskTypes";
 import {
   useCreateTask,
   useUpdateTask,
@@ -43,6 +46,7 @@ const emptyForm: TaskFormValues = {
   title: "",
   description: "",
   assignedTo: "",
+  taskType: "",
   priority: "medium",
   status: "todo",
   startDate: "",
@@ -81,6 +85,14 @@ export function TaskFormDialog(props: {
   // We ask for the employee list only while the dialog is open.
   const employeesQuery = useAssignableEmployees(props.isOpen);
   const employees = employeesQuery.data || [];
+
+  // The task types of the organization, and the little "add type" window.
+  // newTypeName is the text the user typed in the dropdown's search box
+  // before pressing "Add", so the window can start with it.
+  const typesQuery = useTaskTypes(props.isOpen);
+  const taskTypes = typesQuery.data || [];
+  const [isTypeDialogOpen, setIsTypeDialogOpen] = useState(false);
+  const [newTypeName, setNewTypeName] = useState("");
 
   // The AssigneePicker is the field that shows this list: it has its own
   // search line and it writes the people under the name of their
@@ -121,6 +133,7 @@ export function TaskFormDialog(props: {
       assignedTo: oldEmployeeIsStillThere
         ? String(props.task.assignedTo?._id)
         : "",
+      taskType: props.task.taskType ? props.task.taskType._id : "",
       priority: props.task.priority,
       status: props.task.status,
       startDate: toDateInputValue(props.task.startDate),
@@ -175,6 +188,7 @@ export function TaskFormDialog(props: {
     createTask.isPending || updateTask.isPending || uploadAttachments.isPending;
 
   return (
+    <>
     <Dialog open={props.isOpen} onOpenChange={props.onClose}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
@@ -233,6 +247,37 @@ export function TaskFormDialog(props: {
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
+            {/* --- Task type, with the "+" to add a new one --- */}
+            <div className="flex flex-col gap-2 sm:col-span-2">
+              <Label>Task type (optional)</Label>
+              <div className="flex gap-2">
+                <div className="min-w-0 flex-1">
+                  <TaskTypePicker
+                    types={taskTypes}
+                    value={form.watch("taskType")}
+                    onChange={(typeId) => form.setValue("taskType", typeId)}
+                    onAddNew={(name) => {
+                      setNewTypeName(name);
+                      setIsTypeDialogOpen(true);
+                    }}
+                    isLoading={typesQuery.isLoading}
+                  />
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  title="Add a task type"
+                  onClick={() => {
+                    setNewTypeName("");
+                    setIsTypeDialogOpen(true);
+                  }}
+                >
+                  <Plus className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+
             <div className="flex flex-col gap-2">
               <Label>Priority</Label>
               <Select
@@ -355,5 +400,18 @@ export function TaskFormDialog(props: {
         </form>
       </DialogContent>
     </Dialog>
+
+    {/* The "+" window. Once a type is added it is selected at once. */}
+    <TaskTypeDialog
+      isOpen={isTypeDialogOpen}
+      types={taskTypes}
+      initialName={newTypeName}
+      onClose={() => setIsTypeDialogOpen(false)}
+      onCreated={(id) => {
+        form.setValue("taskType", id);
+        setIsTypeDialogOpen(false);
+      }}
+    />
+    </>
   );
 }

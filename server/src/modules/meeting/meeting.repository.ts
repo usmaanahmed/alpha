@@ -3,6 +3,19 @@ import type { MeetingAttendee, MeetingDocument } from "./meeting.model.js";
 import type { LoggedInEmployee } from "../../utils/currentUser.util.js";
 import { Meeting } from "./meeting.model.js";
 import { Employee } from "../employee/employee.model.js";
+import { MeetingTypeModel } from "../meetingType/meetingType.model.js";
+
+// The people of a meeting come with their department, so the dashboard can
+// group the meetings by department.
+const PERSON_WITH_DEPARTMENT = {
+  select: "name email photo department",
+  populate: { path: "department", select: "name" },
+};
+
+// Checks that a meeting type really belongs to this organization.
+export async function findMeetingTypeOfOrganization(categoryId: string, organizationId: string) {
+  return MeetingTypeModel.findOne({ _id: categoryId, organization: organizationId }).select("_id");
+}
 
 export async function findEmployees(uniqueIds: string[], organizationId: string) {
   return Employee.find({
@@ -32,8 +45,9 @@ export async function findActiveEmployees(organizationId: string) {
 
 export async function findMeetings(filter: Record<string, unknown>) {
   return Meeting.find(filter)
-    .populate("organizedByEmployee", "name email photo")
-    .populate<{ attendees: MeetingGuest[] }>("attendees.employee", "name email photo")
+    .populate("category", "name icon color")
+    .populate({ path: "organizedByEmployee", ...PERSON_WITH_DEPARTMENT })
+    .populate<{ attendees: MeetingGuest[] }>({ path: "attendees.employee", ...PERSON_WITH_DEPARTMENT })
     .populate("statusHistory.byEmployee", "name email photo")
     .sort({ startAt: -1 })
     .lean();
@@ -41,8 +55,9 @@ export async function findMeetings(filter: Record<string, unknown>) {
 
 export async function findMeeting(meeting: MeetingDocument) {
   return Meeting.findById(meeting._id)
-    .populate("organizedByEmployee", "name email photo")
-    .populate<{ attendees: MeetingGuest[] }>("attendees.employee", "name email photo")
+    .populate("category", "name icon color")
+    .populate({ path: "organizedByEmployee", ...PERSON_WITH_DEPARTMENT })
+    .populate<{ attendees: MeetingGuest[] }>({ path: "attendees.employee", ...PERSON_WITH_DEPARTMENT })
     .populate("statusHistory.byEmployee", "name email photo")
     .lean();
 }
@@ -65,6 +80,8 @@ export async function insertMeeting(
     endAt: endAt,
     location: input.location || "",
     meetingType: input.meetingType,
+    category: input.category || null,
+    meetingLink: input.meetingType === "online" ? input.meetingLink || "" : "",
     status: "scheduled",
     organizedByType: me ? "manager" : "organization",
     organizedByEmployee: me ? me.employee._id : null,

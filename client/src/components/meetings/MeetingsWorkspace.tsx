@@ -6,6 +6,7 @@ import { countValues } from "@/components/table/facets";
 import { PageHeader } from "@/components/common/PageHeader";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { MeetingCard } from "./MeetingCard";
+import { useMeetingTypes } from "@/hooks/useMeetingTypes";
 import { MeetingTable } from "./MeetingTable";
 import { MeetingFormDialog } from "./MeetingFormDialog";
 import { MeetingDetailDialog } from "./MeetingDetailDialog";
@@ -20,6 +21,7 @@ import {
   EMPTY_MEETING_FILTERS,
   MEETING_STATUS_OPTIONS,
   MEETING_TYPE_OPTIONS,
+  NO_CATEGORY,
 } from "@/types/meeting.types";
 import type {
   Meeting,
@@ -38,6 +40,15 @@ export function MeetingsWorkspace(props: {
   canSchedule: boolean;
 }) {
   const meetingsQuery = useMeetings();
+  const meetingTypesQuery = useMeetingTypes();
+  // The options of the "Meeting type" filter: every type, and "No type".
+  const categoryOptions = [
+    ...(meetingTypesQuery.data || []).map((type) => ({
+      value: type._id,
+      label: type.name,
+    })),
+    { value: NO_CATEGORY, label: "No type" },
+  ];
   const deleteMeeting = useDeleteMeeting();
 
   const meetings = meetingsQuery.data || [];
@@ -86,7 +97,8 @@ export function MeetingsWorkspace(props: {
   const isFiltered =
     filters.search !== "" ||
     filters.status.length > 0 ||
-    filters.type.length > 0;
+    filters.type.length > 0 ||
+    filters.category.length > 0;
 
   function openCreateForm() {
     setMeetingToEdit(null);
@@ -191,8 +203,18 @@ export function MeetingsWorkspace(props: {
             onChange: (next) => setFilters({ ...filters, status: next }),
           },
           {
+            id: "category",
+            title: "Meeting type",
+            options: categoryOptions,
+            counts: countValues(meetings, (meeting) =>
+              meeting.category ? meeting.category._id : NO_CATEGORY
+            ),
+            selected: filters.category,
+            onChange: (next) => setFilters({ ...filters, category: next }),
+          },
+          {
             id: "type",
-            title: "Type",
+            title: "Format",
             options: MEETING_TYPE_OPTIONS,
             counts: countValues(meetings, (meeting) => meeting.meetingType),
             selected: filters.type,
@@ -263,7 +285,14 @@ export function MeetingsWorkspace(props: {
       />
 
       <MeetingDetailDialog
-        meeting={meetingToView}
+        // The open meeting is read from the live list, so a change made in
+        // the dialog (like marking somebody absent) shows at once.
+        meeting={
+          meetingToView
+            ? meetings.find((item) => item._id === meetingToView._id) ||
+              meetingToView
+            : null
+        }
         onClose={() => setMeetingToView(null)}
         onEdit={openEditForm}
         onReschedule={startReschedule}

@@ -14,9 +14,23 @@ import {
   ThumbsDown,
   UserCheck,
   Trash2,
+  Tag,
+  Link2,
+  Copy,
+  UserX,
+  Timer,
 } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { useNow } from "@/hooks/useNow";
+import { useMarkMeetingAttendance } from "@/hooks/useMeetings";
 import {
   Dialog,
   DialogContent,
@@ -26,6 +40,7 @@ import {
 } from "@/components/ui/dialog";
 import { PersonInline } from "@/components/common/PersonInline";
 import { MeetingStatusBadge } from "./MeetingStatusBadge";
+import { MeetingTypeIcon } from "@/components/meetings/MeetingTypeIcon";
 import { useAuth } from "@/context/AuthContext";
 import { FEATURES } from "@/lib/features";
 import {
@@ -35,6 +50,10 @@ import {
   getResponseLabel,
   getResponseVariant,
   getMeetingStatusLabel,
+  getMeetingJoinLink,
+  formatTimeLeft,
+  getMissedReasonLabel,
+  MISSED_REASON_OPTIONS,
 } from "@/types/meeting.types";
 import type { Meeting, AttendeeAnswer } from "@/types/meeting.types";
 
@@ -82,6 +101,11 @@ export function MeetingDetailDialog(props: {
   // Rescheduling and the notes are two sections the SaaS owner can
   // switch off, and then their buttons are simply not drawn.
   const { hasFeature } = useAuth();
+  const markAttendance = useMarkMeetingAttendance();
+
+  // The clock for the "time left" line. It moves every 20 seconds, and the
+  // Start button wakes up the moment the time is reached.
+  const now = useNow(20000);
 
   const meeting = props.meeting;
 
@@ -90,6 +114,22 @@ export function MeetingDetailDialog(props: {
   }
 
   const isOpen = meeting.status === "scheduled" || meeting.status === "in_progress";
+
+  // The meeting can be started only when its time has come.
+  const timeReached = new Date(meeting.startAt).getTime() <= now;
+  const joinLink = getMeetingJoinLink(meeting);
+  // The organizer marks who did not come once the meeting has started.
+  const canMarkAttendance =
+    meeting.canManage &&
+    !props.readOnly &&
+    (meeting.status === "in_progress" || meeting.status === "completed");
+
+  function copyLink() {
+    navigator.clipboard.writeText(joinLink).then(
+      () => toast.success("Meeting link copied"),
+      () => toast.error("Could not copy the link")
+    );
+  }
 
   const organizerName =
     meeting.organizedByType === "organization"
@@ -130,15 +170,73 @@ export function MeetingDetailDialog(props: {
                   <MapPin className="h-4 w-4" />
                 )
               }
-              label="Type"
+              label="Format"
               value={getMeetingTypeLabel(meeting.meetingType)}
             />
             <Fact
-              icon={<MapPin className="h-4 w-4" />}
-              label={meeting.meetingType === "online" ? "Link" : "Place"}
-              value={meeting.location || "-"}
+              icon={
+                meeting.category ? (
+                  <MeetingTypeIcon
+                    icon={meeting.category.icon}
+                    color={meeting.category.color}
+                  />
+                ) : (
+                  <Tag className="h-4 w-4" />
+                )
+              }
+              label="Meeting type"
+              value={meeting.category ? meeting.category.name : "-"}
             />
+            {meeting.meetingType === "online" ? null : (
+              <Fact
+                icon={<MapPin className="h-4 w-4" />}
+                label="Place"
+                value={meeting.location || "-"}
+              />
+            )}
+            {meeting.status === "scheduled" ? (
+              <Fact
+                icon={<Timer className="h-4 w-4" />}
+                label="Starts in"
+                value={timeReached ? "Time reached" : formatTimeLeft(meeting.startAt, now)}
+              />
+            ) : null}
           </div>
+
+          {/* --- The link of an online meeting, to open or to share --- */}
+          {meeting.meetingType === "online" ? (
+            <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/30 p-3">
+              <Link2 className="h-4 w-4 text-muted-foreground" />
+              {joinLink !== "" ? (
+                <>
+                  <a
+                    href={joinLink}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="min-w-0 flex-1 truncate text-sm text-primary underline-offset-2 hover:underline"
+                  >
+                    {joinLink}
+                  </a>
+                  <Button variant="outline" size="sm" onClick={copyLink}>
+                    <Copy className="h-4 w-4" />
+                    Copy link
+                  </Button>
+                  {isOpen ? (
+                    <Button size="sm" asChild>
+                      <a href={joinLink} target="_blank" rel="noreferrer">
+                        <Video className="h-4 w-4" />
+                        Join
+                      </a>
+                    </Button>
+                  ) : null}
+                </>
+              ) : (
+                <span className="text-sm text-muted-foreground">
+                  No meeting link was added yet. Use Edit to add one.
+                </span>
+              )}
+            </div>
+          ) : null}
 
           {/* --- Agenda --- */}
           {meeting.agenda ? (
@@ -165,9 +263,70 @@ export function MeetingDetailDialog(props: {
                     name={attendee.employee?.name || "?"}
                     photo={attendee.employee?.photo || ""}
                   />
-                  <Badge variant={getResponseVariant(attendee.response)}>
-                    {getResponseLabel(attendee.response)}
-                  </Badge>
+                  <div className="flex items-center gap-2">
+                    {attendee.missed ? (
+                      <Badge variant="destructive">
+                        {"Missed: " + getMissedReasonLabel(attendee.missedReason)}
+                      </Badge>
+                    ) : (
+                      <Badge variant={getResponseVariant(attendee.response)}>
+                        {getResponseLabel(attendee.response)}
+                      </Badge>
+                    )}
+
+                    {canMarkAttendance && attendee.employee ? (
+                      attendee.missed ? (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          disabled={markAttendance.isPending}
+                          onClick={() =>
+                            markAttendance.mutate({
+                              id: meeting._id,
+                              values: {
+                                employee: attendee.employee!._id,
+                                missed: false,
+                              },
+                            })
+                          }
+                        >
+                          Undo
+                        </Button>
+                      ) : (
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              disabled={markAttendance.isPending}
+                            >
+                              <UserX className="h-4 w-4" />
+                              Not in meeting
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            {MISSED_REASON_OPTIONS.map((option) => (
+                              <DropdownMenuItem
+                                key={option.value}
+                                onClick={() =>
+                                  markAttendance.mutate({
+                                    id: meeting._id,
+                                    values: {
+                                      employee: attendee.employee!._id,
+                                      missed: true,
+                                      reason: option.value,
+                                    },
+                                  })
+                                }
+                              >
+                                {option.label}
+                              </DropdownMenuItem>
+                            ))}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      )
+                    ) : null}
+                  </div>
                 </li>
               ))}
             </ul>
@@ -298,6 +457,13 @@ export function MeetingDetailDialog(props: {
                 <Button
                   variant="outline"
                   size="sm"
+                  // Only when the time has come.
+                  disabled={!timeReached}
+                  title={
+                    timeReached
+                      ? "Start the meeting"
+                      : "You can start in " + formatTimeLeft(meeting.startAt, now)
+                  }
                   onClick={() =>
                     props.onStatusMove?.(meeting, "in_progress", "Start")
                   }

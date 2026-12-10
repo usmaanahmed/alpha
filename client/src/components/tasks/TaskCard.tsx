@@ -9,6 +9,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { TaskTypeBadge } from "@/components/tasks/TaskTypeBadge";
 import { TaskReassignedBadge } from "@/components/tasks/TaskReassignedBadge";
 import { TaskTimeSpent } from "@/components/tasks/TaskTimeSpent";
 import { TaskWhatsAppButton } from "@/components/tasks/TaskWhatsAppButton";
@@ -188,6 +189,8 @@ export function TaskCard(props: TaskCardProps) {
         <Badge variant={getPriorityVariant(task.priority)}>
           {getPriorityLabel(task.priority)}
         </Badge>
+
+        <TaskTypeBadge taskType={task.taskType} />
 
         <TaskReassignedBadge task={task} />
 

@@ -120,7 +120,7 @@ function getDetailRows(item: ActivityItem): DetailRow[] {
       { label: "Meeting", value: meeting.title },
       { label: "Agenda", value: meeting.agenda },
       { label: "Status", value: getMeetingStatusLabel(meeting.status) },
-      { label: "Type", value: getMeetingTypeLabel(meeting.meetingType) },
+      { label: "Format", value: getMeetingTypeLabel(meeting.meetingType) },
       { label: "Starts", value: formatMoment(meeting.startAt) },
       { label: "Duration", value: meeting.durationMinutes + " minutes" },
       { label: "Location", value: meeting.location },

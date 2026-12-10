@@ -8,6 +8,7 @@ import {
   rescheduleMeeting,
   changeMeetingStatus,
   respondToMeeting,
+  markMeetingAttendance,
   saveMeetingNotes,
   deleteMeeting,
 } from "./meeting.controller.js";
@@ -16,6 +17,7 @@ import {
   meetingRescheduleSchema,
   meetingStatusSchema,
   meetingRespondSchema,
+  meetingAttendanceSchema,
   meetingNotesSchema,
 } from "./meeting.validator.js";
 import { validateBody, validateIdParam } from "../../middlewares/validate.middleware.js";
@@ -61,6 +63,9 @@ router.patch("/:id/status", requirePermission(PERMISSIONS.MEETINGS_EDIT), valida
 // Saying yes or no to my own invitation. Everybody who is invited may do it,
 // so there is no permission on this line.
 router.patch("/:id/respond", validateIdParam, validateBody(meetingRespondSchema), respondToMeeting);
+
+// The organizer marks who did not come to a running or finished meeting.
+router.patch("/:id/attendance", requirePermission(PERMISSIONS.MEETINGS_EDIT), validateIdParam, validateBody(meetingAttendanceSchema), markMeetingAttendance);
 
 router.patch("/:id/notes", requireFeature(FEATURES.MEETINGS_NOTES), requirePermission(PERMISSIONS.MEETINGS_EDIT), validateIdParam, validateBody(meetingNotesSchema), saveMeetingNotes);
 

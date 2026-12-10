@@ -5,6 +5,10 @@ export interface MeetingInput {
   startAt: string;
   durationMinutes: number;
   meetingType: "in_person" | "online";
+  // The id of a meeting type, or an empty text for "no type".
+  category?: string;
+  // The web address of an online meeting. Ignored for an in-person one.
+  meetingLink?: string;
   attendees: string[];
   agenda?: string;
   location?: string;
@@ -26,6 +30,16 @@ export interface MeetingStatusInput {
 export interface MeetingRespondInput {
   response: "accepted" | "declined" | "attended";
   note?: string;
+}
+
+// The two reasons the organizer can give for a person who did not come.
+export type MissedReason = "call_not_attended" | "absent";
+
+// Mark one invited person as missing, or take the mark away again.
+export interface MeetingAttendanceInput {
+  employee: string;
+  missed: boolean;
+  reason?: MissedReason;
 }
 
 export interface MeetingNotesInput {
@@ -68,6 +82,8 @@ export interface MeetingAttendee {
   response: AttendeeResponse;
   note: string;
   respondedAt: Date | null;
+  missed: boolean;
+  missedReason: "" | MissedReason;
 }
 
 // One thing to do that came out of the meeting. It is a plain to-do, kept
@@ -100,6 +116,9 @@ export interface MeetingDocument extends mongoose.Document {
   endAt: Date;
   location: string;
   meetingType: MeetingType;
+  // The chosen meeting type (see the meetingType module), or null.
+  category: mongoose.Types.ObjectId | null;
+  meetingLink: string;
   status: MeetingStatus;
   // Who set up the meeting. The organization account has no employee, so
   // organizedByEmployee is null for it.
@@ -123,6 +142,8 @@ export interface MeetingGuest {
   response: AttendeeResponse;
   note: string;
   respondedAt: Date | null;
+  missed?: boolean;
+  missedReason?: string;
 }
 
 export interface MeetingConflict {

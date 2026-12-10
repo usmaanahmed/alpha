@@ -184,6 +184,32 @@ export async function respondToMeeting(request: Request, response: Response) {
   });
 }
 
+export async function markMeetingAttendance(request: Request, response: Response) {
+  const actor = {
+    user: request.user,
+    employee: await getLoggedInEmployee(request),
+  };
+  const ids = {
+    id: String(request.params.id),
+  };
+  const result = await service.markMeetingAttendance(actor, request.body, ids);
+  let statusCode = 200;
+  if (result.status === "not_found") {
+    statusCode = 404;
+  }
+  if (result.status === "forbidden") {
+    statusCode = 403;
+  }
+  if (result.status === "invalid") {
+    statusCode = 400;
+  }
+  return response.status(statusCode).json({
+    success: result.status === "success",
+    message: result.message,
+    data: result.data,
+  });
+}
+
 export async function saveMeetingNotes(request: Request, response: Response) {
   const actor = {
     user: request.user,

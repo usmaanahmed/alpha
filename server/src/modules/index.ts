@@ -7,6 +7,8 @@ import employeeRoutes from "./employee/employee.routes.js";
 import teamRoutes from "./team/team.routes.js";
 import taskRoutes from "./task/task.routes.js";
 import meetingRoutes from "./meeting/meeting.routes.js";
+import meetingTypeRoutes from "./meetingType/meetingType.routes.js";
+import taskTypeRoutes from "./taskType/taskType.routes.js";
 import holidayRoutes from "./holiday/holiday.routes.js";
 import leaveTypeRoutes from "./leaveType/leaveType.routes.js";
 import leaveRoutes from "./leave/leave.routes.js";
@@ -32,7 +34,9 @@ router.use("/employees", employeeRoutes);
 router.use("/teams", teamRoutes);
 router.use("/tasks", taskRoutes);
 router.use("/task-requests", taskRequestRoutes);
+router.use("/task-types", taskTypeRoutes);
 router.use("/meetings", meetingRoutes);
+router.use("/meeting-types", meetingTypeRoutes);
 
 // The HR module.
 router.use("/holidays", holidayRoutes);

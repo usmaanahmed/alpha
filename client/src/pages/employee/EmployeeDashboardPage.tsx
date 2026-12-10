@@ -6,7 +6,10 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { Avatar } from "@/components/common/Avatar";
 import { MyLoansPanel } from "@/components/dashboard/MyLoansPanel";
 import { MyMedicalPanel } from "@/components/dashboard/MyMedicalPanel";
+import { MyUpcomingTasksPanel } from "@/components/dashboard/MyUpcomingTasksPanel";
 import { MyUpcomingMeetingsPanel } from "@/components/dashboard/MyUpcomingMeetingsPanel";
+import { MyMeetingAttendancePanel } from "@/components/meetings/MyMeetingAttendancePanel";
+import { useMeetings } from "@/hooks/useMeetings";
 import { LateArrivalsCard, countMinutesLate } from "@/components/hr/LateArrivalsCard";
 import type { LateEntry } from "@/components/hr/LateArrivalsCard";
 import { useMyAttendance } from "@/hooks/useAttendance";
@@ -15,6 +18,14 @@ import { useAuth } from "@/context/AuthContext";
 import { useTasks } from "@/hooks/useTasks";
 import { PERMISSIONS } from "@/lib/permissions";
 import { MODULES } from "@/lib/features";
+
+// The meeting record reads the meeting list itself, so the list is asked for
+// only when this component is drawn: that is, only when the organization has
+// the meetings module.
+function MyMeetingRecord() {
+  const meetingsQuery = useMeetings();
+  return <MyMeetingAttendancePanel meetings={meetingsQuery.data || []} />;
+}
 
 // The first page an employee (or a manager) sees after the login.
 export function EmployeeDashboardPage() {
@@ -112,12 +123,24 @@ export function EmployeeDashboardPage() {
           </CardContent>
         </Card>
 
+        {/* My tasks with a calendar, a type donut and a status donut. */}
+        <div className="sm:col-span-2 lg:col-span-3">
+          <MyUpcomingTasksPanel tasks={myTasks} isLoading={myTasksQuery.isLoading} />
+        </div>
+
         {/* My meetings that have not ended yet. Only when the organization
             has the meeting module, so the panel never asks for a list the
             server would refuse. */}
         {hasModule(MODULES.MEETINGS) ? (
           <div className="sm:col-span-2 lg:col-span-3">
             <MyUpcomingMeetingsPanel />
+          </div>
+        ) : null}
+
+        {/* How many meetings I attended and how many I missed. */}
+        {hasModule(MODULES.MEETINGS) ? (
+          <div className="sm:col-span-2 lg:col-span-3">
+            <MyMeetingRecord />
           </div>
         ) : null}
 

@@ -20,6 +20,17 @@ export const meetingSchema = z.object({
     .max(1440, "A meeting cannot be longer than one day"),
   location: z.string().trim().max(200, "The location is too long"),
   meetingType: z.enum(["in_person", "online"]),
+  // The id of the chosen meeting type, or an empty text for none.
+  category: z.string(),
+  // The link of an online meeting. Empty is fine, otherwise a web address.
+  meetingLink: z
+    .string()
+    .trim()
+    .max(500, "The link is too long")
+    .refine(
+      (value) => value === "" || /^https?:\/\/\S+$/i.test(value),
+      "Please write a link that starts with http:// or https://"
+    ),
   // At least one person has to be invited.
   attendees: z
     .array(z.string().min(1))

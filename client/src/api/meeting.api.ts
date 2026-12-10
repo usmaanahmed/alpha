@@ -30,6 +30,9 @@ export interface MeetingValues {
   durationMinutes: number;
   location?: string;
   meetingType: "in_person" | "online";
+  // The id of the chosen meeting type, or "" for none.
+  category?: string;
+  meetingLink?: string;
   attendees: string[];
   ignoreConflicts?: boolean;
 }
@@ -52,6 +55,24 @@ export interface MeetingStatusValues {
 export interface MeetingRespondValues {
   response: "accepted" | "declined" | "attended";
   note?: string;
+}
+
+// Marking one invited person as missing (or taking the mark away).
+export interface MeetingAttendanceValues {
+  employee: string;
+  missed: boolean;
+  reason?: "call_not_attended" | "absent";
+}
+
+export async function markMeetingAttendanceRequest(
+  id: string,
+  values: MeetingAttendanceValues
+) {
+  const response = await axiosClient.patch(
+    "/meetings/" + id + "/attendance",
+    values
+  );
+  return response.data;
 }
 
 // What the "notes and action items" form sends.

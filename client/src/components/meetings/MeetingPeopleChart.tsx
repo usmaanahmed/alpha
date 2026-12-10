@@ -37,7 +37,8 @@ function PersonTooltip(props: {
 
   return (
     <div className="rounded-xl border border-border bg-card px-3 py-2 text-xs shadow-lg">
-      <p className="mb-1.5 font-semibold">{person.name}</p>
+      <p className="font-semibold">{person.name}</p>
+      <p className="mb-1.5 text-muted-foreground">{person.department}</p>
       <p className="flex items-center justify-between gap-4">
         <span className="text-muted-foreground">In meetings</span>
         <span className="font-semibold tabular-nums">

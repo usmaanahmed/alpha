@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2 } from "lucide-react";
+import { Loader2, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -31,6 +31,9 @@ import {
 import { getMeetingConflicts } from "@/api/meeting.api";
 import { AttendeePicker } from "./AttendeePicker";
 import { MeetingConflictNotice } from "./MeetingConflictNotice";
+import { MeetingTypeDialog } from "./MeetingTypeDialog";
+import { useMeetingTypes } from "@/hooks/useMeetingTypes";
+import { MeetingTypeIcon } from "@/components/meetings/MeetingTypeIcon";
 import { MEETING_TYPE_OPTIONS, toDateTimeInput } from "@/types/meeting.types";
 import type { Meeting, MeetingConflict } from "@/types/meeting.types";
 
@@ -42,8 +45,13 @@ const emptyForm: MeetingFormValues = {
   durationMinutes: 30,
   location: "",
   meetingType: "in_person",
+  category: "",
+  meetingLink: "",
   attendees: [],
 };
+
+// The dropdown cannot hold an empty text as a value, so "no type" uses this.
+const NO_TYPE = "none";
 
 // One dialog for both jobs:
 // - meeting is null  -> we are scheduling a new meeting
@@ -63,6 +71,11 @@ export function MeetingFormDialog(props: {
   // The invite list is only fetched while the dialog is open.
   const employeesQuery = useAssignableMeetingEmployees(props.isOpen);
   const employees = employeesQuery.data || [];
+
+  // The meeting types for the dropdown, and the little "add type" window.
+  const typesQuery = useMeetingTypes();
+  const meetingTypes = typesQuery.data || [];
+  const [isTypeDialogOpen, setIsTypeDialogOpen] = useState(false);
 
   // The clashes the server sent back, shown in the yellow box.
   const [conflicts, setConflicts] = useState<MeetingConflict[]>([]);
@@ -94,13 +107,27 @@ export function MeetingFormDialog(props: {
       .map((attendee) => attendee.employee?._id || "")
       .filter((id) => id !== "");
 
+    // Older online meetings kept their link in the location text, so we move
+    // it into the link field when the link field is empty.
+    const oldLink =
+      props.meeting.location.startsWith("http://") ||
+      props.meeting.location.startsWith("https://");
+    const moveLocationToLink =
+      props.meeting.meetingType === "online" &&
+      props.meeting.meetingLink === "" &&
+      oldLink;
+
     form.reset({
       title: props.meeting.title,
       agenda: props.meeting.agenda,
       startAt: toDateTimeInput(props.meeting.startAt),
       durationMinutes: props.meeting.durationMinutes,
-      location: props.meeting.location,
+      location: moveLocationToLink ? "" : props.meeting.location,
+      meetingLink: moveLocationToLink
+        ? props.meeting.location
+        : props.meeting.meetingLink,
       meetingType: props.meeting.meetingType,
+      category: props.meeting.category ? props.meeting.category._id : "",
       attendees: attendeeIds,
     });
   }, [props.isOpen, props.meeting, form]);
@@ -130,6 +157,8 @@ export function MeetingFormDialog(props: {
       durationMinutes: values.durationMinutes,
       location: values.location,
       meetingType: values.meetingType,
+      category: values.category,
+      meetingLink: values.meetingLink,
       attendees: values.attendees,
       ignoreConflicts: override,
     };
@@ -161,6 +190,7 @@ export function MeetingFormDialog(props: {
   // The buttons that carry the number-input values register with valueAsNumber
   // so the form holds a real number, not the text of it.
   return (
+    <>
     <Dialog open={props.isOpen} onOpenChange={props.onClose}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
@@ -226,10 +256,46 @@ export function MeetingFormDialog(props: {
             </div>
           ) : null}
 
-          {/* --- Type + location --- */}
+          {/* --- Meeting type (with the "+" to add one) + format --- */}
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-2">
               <Label>Meeting type</Label>
+              <div className="flex gap-2">
+                <Select
+                  value={form.watch("category") || NO_TYPE}
+                  onValueChange={(value) =>
+                    form.setValue("category", value === NO_TYPE ? "" : value)
+                  }
+                >
+                  <SelectTrigger className="flex-1">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={NO_TYPE}>No type</SelectItem>
+                    {meetingTypes.map((type) => (
+                      <SelectItem key={type._id} value={type._id}>
+                        <span className="flex items-center gap-2">
+                          <MeetingTypeIcon icon={type.icon} color={type.color} />
+                          {type.name}
+                        </span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  title="Add a meeting type"
+                  onClick={() => setIsTypeDialogOpen(true)}
+                >
+                  <Plus className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <Label>Format</Label>
               <Select
                 value={form.watch("meetingType")}
                 onValueChange={(value) =>
@@ -251,24 +317,38 @@ export function MeetingFormDialog(props: {
                 </SelectContent>
               </Select>
             </div>
+          </div>
 
+          {/* --- Link (online) or place (in person) --- */}
+          {form.watch("meetingType") === "online" ? (
             <div className="flex flex-col gap-2">
-              <Label htmlFor="meeting-location">
-                {form.watch("meetingType") === "online"
-                  ? "Meeting link"
-                  : "Room / place"}
-              </Label>
+              <Label htmlFor="meeting-link">Meeting link</Label>
+              <Input
+                id="meeting-link"
+                type="url"
+                placeholder="https://meet.google.com/abc-defg-hij"
+                {...form.register("meetingLink")}
+              />
+              <p className="text-xs text-muted-foreground">
+                Paste the Zoom, Google Meet or Teams link. Everybody invited
+                can open it from the meeting.
+              </p>
+              {form.formState.errors.meetingLink ? (
+                <p className="text-sm text-destructive">
+                  {form.formState.errors.meetingLink.message}
+                </p>
+              ) : null}
+            </div>
+          ) : (
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="meeting-location">Room / place</Label>
               <Input
                 id="meeting-location"
-                placeholder={
-                  form.watch("meetingType") === "online"
-                    ? "https://..."
-                    : "Meeting room 2"
-                }
+                placeholder="Meeting room 2"
                 {...form.register("location")}
               />
             </div>
-          </div>
+          )}
 
           {/* --- Agenda --- */}
           <div className="flex flex-col gap-2">
@@ -318,5 +398,14 @@ export function MeetingFormDialog(props: {
         </form>
       </DialogContent>
     </Dialog>
+
+    {/* The "+" window. Once a type is added it is selected at once. */}
+    <MeetingTypeDialog
+      isOpen={isTypeDialogOpen}
+      types={meetingTypes}
+      onClose={() => setIsTypeDialogOpen(false)}
+      onCreated={(id) => form.setValue("category", id)}
+    />
+    </>
   );
 }

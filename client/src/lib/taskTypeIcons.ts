@@ -1,0 +1,203 @@
+import {
+  ClipboardList,
+  Briefcase,
+  Bug,
+  Code,
+  Terminal,
+  GitBranch,
+  Database,
+  Server,
+  Cloud,
+  Cpu,
+  Smartphone,
+  Globe,
+  Palette,
+  PenTool,
+  Image,
+  Video,
+  Camera,
+  FileText,
+  FilePen,
+  FileCheck,
+  FileSearch,
+  BookOpen,
+  GraduationCap,
+  Presentation,
+  Mail,
+  Phone,
+  Headphones,
+  MessageSquare,
+  Megaphone,
+  Share2,
+  Handshake,
+  Users,
+  UserCheck,
+  UserPlus,
+  Target,
+  Flag,
+  Rocket,
+  Lightbulb,
+  Search,
+  ClipboardCheck,
+  CheckCircle2,
+  ShieldCheck,
+  Scale,
+  Gavel,
+  Lock,
+  KeyRound,
+  Wrench,
+  Settings,
+  Hammer,
+  Truck,
+  Package,
+  Warehouse,
+  ShoppingCart,
+  Store,
+  Receipt,
+  Banknote,
+  Wallet,
+  Calculator,
+  PiggyBank,
+  Landmark,
+  CreditCard,
+  TrendingUp,
+  ChartColumn,
+  ChartPie,
+  Calendar,
+  Clock,
+  Plane,
+  Building2,
+  Stethoscope,
+  Languages,
+  Printer,
+  Archive,
+  RefreshCw,
+  Zap,
+  Star,
+  Heart,
+  Leaf,
+  Coffee,
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+
+// The icons an organization can give to a task type. "key" is the short word
+// the server stores. "label" is the name shown to the user, and "words" are
+// extra words the search box also looks at (so typing "money" finds Finance).
+export interface TaskTypeIconItem {
+  key: string;
+  label: string;
+  words: string;
+  icon: LucideIcon;
+}
+
+export const TASK_TYPE_ICONS: TaskTypeIconItem[] = [
+  // --- General work ---
+  { key: "clipboard", label: "General task", words: "work todo list", icon: ClipboardList },
+  { key: "briefcase", label: "Business", words: "work office job", icon: Briefcase },
+  { key: "target", label: "Goal", words: "objective planning kpi", icon: Target },
+  { key: "flag", label: "Milestone", words: "deadline checkpoint", icon: Flag },
+  { key: "rocket", label: "Launch", words: "release deploy start", icon: Rocket },
+  { key: "lightbulb", label: "Idea", words: "brainstorm innovation", icon: Lightbulb },
+  { key: "search", label: "Research", words: "investigate find analysis", icon: Search },
+  { key: "review", label: "Review", words: "check audit inspect", icon: ClipboardCheck },
+  { key: "approval", label: "Approval", words: "approve done verify", icon: CheckCircle2 },
+  { key: "refresh", label: "Follow-up", words: "repeat recurring update", icon: RefreshCw },
+  { key: "zap", label: "Quick job", words: "urgent fast", icon: Zap },
+  { key: "star", label: "Special", words: "important priority vip", icon: Star },
+
+  // --- Software and IT ---
+  { key: "bug", label: "Bug fix", words: "issue defect error", icon: Bug },
+  { key: "code", label: "Development", words: "programming software coding", icon: Code },
+  { key: "terminal", label: "DevOps", words: "command script automation", icon: Terminal },
+  { key: "git", label: "Version control", words: "git branch merge", icon: GitBranch },
+  { key: "database", label: "Database", words: "data sql storage", icon: Database },
+  { key: "server", label: "Server", words: "hosting infrastructure it", icon: Server },
+  { key: "cloud", label: "Cloud", words: "hosting aws backup", icon: Cloud },
+  { key: "cpu", label: "Hardware", words: "computer it technical", icon: Cpu },
+  { key: "mobile", label: "Mobile app", words: "phone android ios", icon: Smartphone },
+  { key: "web", label: "Website", words: "web internet online", icon: Globe },
+  { key: "settings", label: "Configuration", words: "setup settings", icon: Settings },
+
+  // --- Design and content ---
+  { key: "palette", label: "Design", words: "ui ux graphic creative", icon: Palette },
+  { key: "pen", label: "Drawing", words: "sketch illustration", icon: PenTool },
+  { key: "image", label: "Graphics", words: "image photo banner", icon: Image },
+  { key: "video", label: "Video", words: "film edit meeting", icon: Video },
+  { key: "camera", label: "Photography", words: "photo shoot", icon: Camera },
+  { key: "document", label: "Documentation", words: "document file report write", icon: FileText },
+  { key: "content", label: "Content writing", words: "blog article copy write", icon: FilePen },
+  { key: "translate", label: "Translation", words: "language urdu english", icon: Languages },
+  { key: "print", label: "Printing", words: "print copy paper", icon: Printer },
+
+  // --- Sales, marketing, support ---
+  { key: "handshake", label: "Client meeting", words: "customer deal partner", icon: Handshake },
+  { key: "sales", label: "Sales", words: "revenue growth increase", icon: TrendingUp },
+  { key: "megaphone", label: "Marketing", words: "campaign advertise promotion", icon: Megaphone },
+  { key: "social", label: "Social media", words: "share post facebook", icon: Share2 },
+  { key: "email", label: "Email", words: "mail message send", icon: Mail },
+  { key: "phone", label: "Phone call", words: "call contact", icon: Phone },
+  { key: "support", label: "Customer support", words: "help desk service", icon: Headphones },
+  { key: "chat", label: "Discussion", words: "talk message chat", icon: MessageSquare },
+  { key: "cart", label: "Orders", words: "purchase shopping order", icon: ShoppingCart },
+  { key: "store", label: "Retail", words: "shop store outlet", icon: Store },
+
+  // --- People and HR ---
+  { key: "users", label: "Team work", words: "group people team", icon: Users },
+  { key: "recruit", label: "Recruitment", words: "hiring hr interview", icon: UserPlus },
+  { key: "interview", label: "Interview", words: "hr candidate", icon: UserCheck },
+  { key: "training", label: "Training", words: "learn teach course", icon: GraduationCap },
+  { key: "presentation", label: "Presentation", words: "slides demo", icon: Presentation },
+  { key: "learning", label: "Study", words: "read book learn", icon: BookOpen },
+
+  // --- Finance and legal ---
+  { key: "money", label: "Finance", words: "cash payment salary", icon: Banknote },
+  { key: "accounts", label: "Accounting", words: "bookkeeping calculate tax", icon: Calculator },
+  { key: "invoice", label: "Invoice", words: "bill receipt payment", icon: Receipt },
+  { key: "wallet", label: "Payments", words: "pay cheque money", icon: Wallet },
+  { key: "card", label: "Card payment", words: "credit bank", icon: CreditCard },
+  { key: "savings", label: "Budget", words: "saving plan cost", icon: PiggyBank },
+  { key: "bank", label: "Banking", words: "loan bank finance", icon: Landmark },
+  { key: "chart", label: "Reports", words: "analytics statistics data", icon: ChartColumn },
+  { key: "pie", label: "Analysis", words: "chart data insight", icon: ChartPie },
+  { key: "legal", label: "Legal", words: "law contract court", icon: Scale },
+  { key: "gavel", label: "Compliance", words: "rules policy regulation", icon: Gavel },
+  { key: "contract", label: "Contract", words: "agreement sign legal", icon: FileCheck },
+  { key: "audit", label: "Audit", words: "inspect examine records", icon: FileSearch },
+
+  // --- Security, operations, logistics ---
+  { key: "shield", label: "Security", words: "safe protect risk", icon: ShieldCheck },
+  { key: "lock", label: "Access control", words: "password private", icon: Lock },
+  { key: "key", label: "Licenses", words: "key permit access", icon: KeyRound },
+  { key: "wrench", label: "Maintenance", words: "repair fix technical", icon: Wrench },
+  { key: "hammer", label: "Construction", words: "build site work", icon: Hammer },
+  { key: "truck", label: "Delivery", words: "shipping transport logistics", icon: Truck },
+  { key: "package", label: "Inventory", words: "stock product goods", icon: Package },
+  { key: "warehouse", label: "Warehouse", words: "storage stock", icon: Warehouse },
+  { key: "archive", label: "Filing", words: "records archive store", icon: Archive },
+  { key: "building", label: "Office", words: "admin facility company", icon: Building2 },
+  { key: "travel", label: "Travel", words: "trip flight visit", icon: Plane },
+  { key: "calendar", label: "Scheduling", words: "plan date event", icon: Calendar },
+  { key: "clock", label: "Time sensitive", words: "hours deadline", icon: Clock },
+  { key: "medical", label: "Medical", words: "health doctor clinic", icon: Stethoscope },
+  { key: "green", label: "Sustainability", words: "environment eco", icon: Leaf },
+  { key: "care", label: "Welfare", words: "care employee health", icon: Heart },
+  { key: "casual", label: "Casual", words: "break tea coffee", icon: Coffee },
+];
+
+// The colours offered in the "add task type" form.
+export const TASK_TYPE_SWATCHES: string[] = [
+  "#6366f1",
+  "#0284c7",
+  "#0d9488",
+  "#059669",
+  "#d97706",
+  "#dc2626",
+  "#db2777",
+  "#7c3aed",
+];
+
+// The same icons as a lookup: the word the server stores -> the picture.
+export const TASK_ICON_BY_KEY: Record<string, LucideIcon> = {};
+TASK_TYPE_ICONS.forEach((item) => {
+  TASK_ICON_BY_KEY[item.key] = item.icon;
+});

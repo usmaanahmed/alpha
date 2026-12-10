@@ -8,6 +8,8 @@ export const taskSchema = z.object({
   title: z.string().min(3, "Task title must be at least 3 characters"),
   description: z.string().optional(),
   assignedTo: z.string().min(1, "Please choose the employee for this task"),
+  // The id of the chosen task type, or an empty text for no type.
+  taskType: z.string(),
   priority: z.enum(["low", "medium", "high", "urgent"]),
   status: z.enum(["todo", "in_progress", "in_review", "completed", "cancelled"]),
   startDate: z.string().optional(),

@@ -23,6 +23,8 @@ const MODULE_OF_PATH: Record<string, string> = {
   tasks: "tasks",
   "task-requests": "tasks",
   meetings: "meetings",
+  "meeting-types": "meetingTypes",
+  "task-types": "taskTypes",
   holidays: "holidays",
   "leave-types": "leaveTypes",
   leaves: "leaves",

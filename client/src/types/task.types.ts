@@ -56,6 +56,15 @@ export interface TaskAttachment {
   uploadedAt: string;
 }
 
+// One kind of work an organization defined, for example "Bug fix". The icon
+// is a short word, the picture for it lives in lib/taskTypeIcons.ts.
+export interface TaskTypeInfo {
+  _id: string;
+  name: string;
+  icon: string;
+  color: string;
+}
+
 // The server sends the task with the employee, the department and the
 // manager already filled in (that is what populate does on the server).
 //
@@ -77,6 +86,8 @@ export interface Task {
   assignedTo: TaskPerson | null;
   assignedByType: "organization" | "manager";
   assignedByEmployee: TaskPerson | null;
+  // The kind of work, or null when the task has no type.
+  taskType: TaskTypeInfo | null;
   priority: TaskPriority;
   status: TaskStatus;
   startDate: string | null;

@@ -10,6 +10,7 @@ import {
   changeMeetingStatusRequest,
   respondToMeetingRequest,
   saveMeetingNotesRequest,
+  markMeetingAttendanceRequest,
   deleteMeetingRequest,
   getMeetingConflicts,
 } from "@/api/meeting.api";
@@ -19,6 +20,7 @@ import type {
   MeetingStatusValues,
   MeetingRespondValues,
   MeetingNotesValues,
+  MeetingAttendanceValues,
 } from "@/api/meeting.api";
 import { getErrorMessage } from "@/api/axiosClient";
 
@@ -74,6 +76,23 @@ export function useCreateMeeting() {
       toast.success("Meeting scheduled");
     },
     onError: toastIfNotConflict,
+  });
+}
+
+// The organizer marks a person as missing from a running or finished meeting.
+export function useMarkMeetingAttendance() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: { id: string; values: MeetingAttendanceValues }) =>
+      markMeetingAttendanceRequest(input.id, input.values),
+    onSuccess: (result) => {
+      queryClient.invalidateQueries({ queryKey: ["meetings"] });
+      toast.success(result.message || "Attendance saved");
+    },
+    onError: (error) => {
+      toast.error(getErrorMessage(error));
+    },
   });
 }
 

@@ -6,6 +6,8 @@ export interface TaskValues {
   title: string;
   description?: string;
   assignedTo: string;
+  // The id of the task type, or an empty text for no type.
+  taskType?: string;
   priority: "low" | "medium" | "high" | "urgent";
   status: "todo" | "in_progress" | "in_review" | "completed" | "cancelled";
   startDate?: string;

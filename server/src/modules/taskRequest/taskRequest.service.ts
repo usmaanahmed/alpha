@@ -234,7 +234,9 @@ export async function answerRequest(
       "todo",
       null,
       request.dueDate || null,
-      []
+      [],
+      // A task made from a request has no type.
+      null
     );
     await taskRequestRepository.saveTaskOfRequest(requestId, String(task._id));
   } catch (error) {

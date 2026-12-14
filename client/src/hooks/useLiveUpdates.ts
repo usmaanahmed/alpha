@@ -47,7 +47,15 @@ const KEYS_OF_MODULE: Record<string, string[]> = {
     "employeeActivity",
     "employeeOverview",
   ],
-  attendance: ["attendance", "dashboard-stats", "employeeActivity", "employeeOverview"],
+  // "employee" is the attendance calendar on the detail page of one employee
+  // (its key is ["employee", id, "attendance", ...]), so a check in moves it too.
+  attendance: [
+    "attendance",
+    "dashboard-stats",
+    "employeeActivity",
+    "employeeOverview",
+    "employee",
+  ],
   cheques: ["cheques", "dashboard-stats"],
   // A salary that changes moves the list and the one salary a view dialog
   // may be showing right now.

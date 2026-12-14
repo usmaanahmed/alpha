@@ -6,6 +6,9 @@ import { CheckInOutCard } from "@/components/hr/CheckInOutCard";
 import { AttendanceSummaryCards } from "@/components/hr/AttendanceSummaryCards";
 import { AttendanceCalendar } from "@/components/hr/AttendanceCalendar";
 import { MyAttendanceTable } from "@/components/hr/MyAttendanceTable";
+import { LateArrivalsCard, countMinutesLate } from "@/components/hr/LateArrivalsCard";
+import type { LateEntry } from "@/components/hr/LateArrivalsCard";
+import { formatDay } from "@/lib/date";
 import { useMyAttendance } from "@/hooks/useAttendance";
 import { useAuth } from "@/context/AuthContext";
 import { FEATURES } from "@/lib/features";
@@ -59,6 +62,21 @@ export function MyAttendancePage() {
 
   // All the hours of the month added together.
   const totalHours = days.reduce((sum, day) => sum + day.workedHours, 0);
+
+  // The late days of the month we are looking at, for the late card.
+  const lateEntries: LateEntry[] = [];
+  days.forEach((day) => {
+    if (day.isLate) {
+      lateEntries.push({
+        key: day._id,
+        title: formatDay(day.date),
+        checkIn: day.checkIn,
+        minutesLate: countMinutesLate(day.checkIn),
+      });
+    }
+  });
+  // Newest day first.
+  lateEntries.reverse();
 
   return (
     <div>
@@ -136,6 +154,17 @@ export function MyAttendancePage() {
 
       <div className="mb-6">
         <AttendanceSummaryCards data={days} />
+      </div>
+
+      {/* The days of this month I checked in at 09:30 or after. */}
+      <div className="mb-6">
+        <LateArrivalsCard
+          title="My late arrivals"
+          description={"Days in " + monthName + " you checked in at 09:30 or after"}
+          summary={lateEntries.length + (lateEntries.length === 1 ? " day" : " days")}
+          emptyText="You were not late this month. Well done!"
+          entries={lateEntries}
+        />
       </div>
 
       {view === "calendar" ? (

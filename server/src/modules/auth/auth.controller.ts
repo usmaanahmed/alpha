@@ -38,6 +38,21 @@ export async function getMyProfile(request: Request, response: Response) {
   });
 }
 
+export async function changeMyPassword(request: Request, response: Response) {
+  const result = await authService.changeMyPassword(request.user?.userId, request.body);
+  let statusCode = 200;
+  if (result.status === "bad_request") {
+    statusCode = 400;
+  }
+  if (result.status === "not_found") {
+    statusCode = 404;
+  }
+  return response.status(statusCode).json({
+    success: result.status === "success",
+    message: result.message,
+  });
+}
+
 export async function logout(request: Request, response: Response) {
   clearAuthCookie(response);
   return response.status(200).json({

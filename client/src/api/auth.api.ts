@@ -18,6 +18,17 @@ export async function getMyProfileRequest() {
   return response.data.data as AuthUser;
 }
 
+export interface ChangeMyPasswordValues {
+  currentPassword: string;
+  newPassword: string;
+}
+
+// Change the password of the logged in user.
+export async function changeMyPasswordRequest(values: ChangeMyPasswordValues) {
+  const response = await axiosClient.patch("/auth/change-password", values);
+  return response.data;
+}
+
 // Tell the server to delete the login cookie.
 export async function logoutRequest() {
   const response = await axiosClient.post("/auth/logout");

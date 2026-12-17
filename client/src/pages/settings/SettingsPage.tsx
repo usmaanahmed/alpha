@@ -2,6 +2,7 @@ import { LogOut, Monitor, Moon, ShieldCheck, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Avatar } from "@/components/common/Avatar";
+import { ChangePasswordCard } from "@/components/settings/ChangePasswordCard";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/context/AuthContext";
@@ -202,6 +203,8 @@ export function SettingsPage() {
               )}
             </CardContent>
           </Card>
+
+          <ChangePasswordCard />
 
           <Card>
             <CardHeader>

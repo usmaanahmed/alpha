@@ -1,8 +1,8 @@
 import * as userRepository from "../user/user.repository.js";
 import * as authRepository from "./auth.repository.js";
-import type { LoginInput } from "./auth.types.js";
+import type { LoginInput, ChangeMyPasswordInput } from "./auth.types.js";
 import type { UserDocument } from "../user/user.model.js";
-import { comparePassword } from "../../utils/password.util.js";
+import { comparePassword, hashPassword } from "../../utils/password.util.js";
 import { createToken } from "../../utils/jwt.util.js";
 import { isTeamLeadEmployee, isInAnyTeam } from "../../utils/team.util.js";
 import { readRolePermissions } from "../../utils/currentUser.util.js";
@@ -177,6 +177,42 @@ export async function login(input: LoginInput) {
     message: "Login successful",
     token: token,
     data: profile,
+  };
+}
+
+// PATCH /api/auth/change-password
+// Every logged in user (saas owner, organization, employee) changes their
+// own password here. The current password must be correct first.
+export async function changeMyPassword(userId: string | undefined, input: ChangeMyPasswordInput) {
+  // 1. Find the logged in user, with the password hash.
+  const user = await userRepository.findUserWithPassword(userId);
+  if (!user) {
+    return {
+      status: "not_found",
+      message: "User not found",
+    };
+  }
+  // 2. The current password must match the saved one.
+  const isCurrentCorrect = await comparePassword(input.currentPassword, user.password);
+  if (!isCurrentCorrect) {
+    return {
+      status: "bad_request",
+      message: "Current password is not correct",
+    };
+  }
+  // 3. A new password equal to the old one changes nothing, so stop here.
+  if (input.currentPassword === input.newPassword) {
+    return {
+      status: "bad_request",
+      message: "New password must be different from the current password",
+    };
+  }
+  // 4. Hash the new password and save it.
+  const hashedPassword = await hashPassword(input.newPassword);
+  await userRepository.updateUserPasswordById(String(user._id), hashedPassword);
+  return {
+    status: "success",
+    message: "Password changed successfully",
   };
 }
 

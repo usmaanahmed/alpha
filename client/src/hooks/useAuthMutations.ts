@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { loginRequest, logoutRequest } from "@/api/auth.api";
-import type { LoginValues } from "@/api/auth.api";
+import { loginRequest, logoutRequest, changeMyPasswordRequest } from "@/api/auth.api";
+import type { LoginValues, ChangeMyPasswordValues } from "@/api/auth.api";
 import { getErrorMessage } from "@/api/axiosClient";
 import { disconnectSocket } from "@/lib/socket";
 import type { AuthUser } from "@/types/auth.types";
@@ -25,6 +25,19 @@ export function useLogin() {
       } else {
         navigate("/organization");
       }
+    },
+    onError: (error) => {
+      toast.error(getErrorMessage(error));
+    },
+  });
+}
+
+// Hook used by the "change password" card in Settings.
+export function useChangeMyPassword() {
+  return useMutation({
+    mutationFn: (values: ChangeMyPasswordValues) => changeMyPasswordRequest(values),
+    onSuccess: () => {
+      toast.success("Password changed successfully");
     },
     onError: (error) => {
       toast.error(getErrorMessage(error));

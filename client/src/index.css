@@ -158,6 +158,17 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
+/* Login page tour: the thin line above the active step fills up from left
+   to right. When it is full, LoginShowcase.tsx shows the next step. */
+@keyframes onboarding-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

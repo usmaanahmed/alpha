@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Trash2, MessageSquare, Reply } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TaskAttachmentList } from "@/components/tasks/TaskAttachmentList";
@@ -28,7 +28,8 @@ function CommentMessage(props: {
     comment.authorType === "organization" ? "" : comment.author?.photo || "";
 
   return (
-    <div className="flex gap-3">
+    // data-comment-id lets the list find this message and scroll to it.
+    <div className="flex gap-3" data-comment-id={comment._id}>
       {/* The picture of the person who wrote the message. */}
       <Avatar name={authorName} photo={authorPhoto} />
 
@@ -105,6 +106,34 @@ export function TaskCommentList(props: {
   // The main comment that has its reply box open right now (one at a time).
   const [replyingToId, setReplyingToId] = useState<string | null>(null);
 
+  // The comments have their own small scroll box. It always opens on the
+  // newest message, otherwise that one would be hidden at the very bottom.
+  const scrollBoxRef = useRef<HTMLUListElement>(null);
+
+  // The server sends them oldest first, so the last one is the newest. It can
+  // be a main comment or a reply under an older one.
+  const newestComment = props.comments[props.comments.length - 1];
+  const newestId = newestComment ? newestComment._id : "";
+
+  // Runs when the dialog opens and again every time a newer message arrives.
+  useEffect(() => {
+    const box = scrollBoxRef.current;
+
+    if (!box || newestId === "") {
+      return;
+    }
+
+    const message = box.querySelector<HTMLElement>('[data-comment-id="' + newestId + '"]');
+
+    if (!message) {
+      return;
+    }
+
+    // Scroll only this box (not the whole dialog) until the bottom of the
+    // newest message is visible.
+    box.scrollTop = message.offsetTop + message.offsetHeight - box.clientHeight;
+  }, [newestId]);
+
   if (props.isLoading) {
     return <p className="text-sm text-muted-foreground">Loading comments...</p>;
   }
@@ -127,7 +156,8 @@ export function TaskCommentList(props: {
   );
 
   return (
-    <ul className="flex flex-col gap-4">
+    // "relative" makes offsetTop above count from the top of this box.
+    <ul ref={scrollBoxRef} className="relative flex max-h-80 flex-col gap-4 overflow-y-auto pr-1">
       {mainComments.map((mainComment) => {
         // Step 2: the replies of this main comment, still oldest first.
         const replies = props.comments.filter(

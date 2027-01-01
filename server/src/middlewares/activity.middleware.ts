@@ -21,7 +21,6 @@ const MODULE_OF_PATH: Record<string, string> = {
   departments: "departments",
   teams: "teams",
   tasks: "tasks",
-  "task-requests": "tasks",
   meetings: "meetings",
   "meeting-types": "meetingTypes",
   "task-types": "taskTypes",

@@ -34,6 +34,9 @@ export function useTasks(view: TaskView, enabled = true) {
     queryKey: ["tasks", view],
     queryFn: () => getTasksRequest(view),
     enabled: enabled,
+    // Safety net for the live updates: a tab that was asleep catches up the
+    // moment somebody looks at it again.
+    refetchOnWindowFocus: true,
   });
 }
 

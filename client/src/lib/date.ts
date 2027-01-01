@@ -122,53 +122,54 @@ export function toTimeInputValue(value: string | null | undefined) {
 }
 
 // ---------------------------------------------------------------------------
-// How long somebody worked, written the way this app counts a day.
+// How long a task took, from the moment it was given to somebody until it was
+// completed. This is calendar time, so a day is 24 hours:
 //
-// A working day here is EIGHT hours, not twenty four, because this figure
-// answers "how much work went into it" and nobody works through the night.
-// So anything from eight hours upwards is said in days:
-//
-//   45      -> "45m"
-//   465     -> "7h 45m"
-//   482     -> "1d 2m"
-//   540     -> "1d 1h"
-//   1200    -> "2d 4h"
-//
-// Two parts are enough for a person to picture the size of it, so the days
-// are followed by the hours, or by the minutes when there is no whole hour
-// left over.
+//   45 minutes  -> "45 mins"
+//   200 minutes -> "3 hrs 20 mins"
+//   2 days      -> "2 days"          (from 24 hours on, days are counted)
+//   10 days     -> "1 week 3 days"   (from 7 days on, weeks are counted)
 // ---------------------------------------------------------------------------
 
-// The eight hour day, in minutes.
-export const WORK_DAY_MINUTES = 8 * 60;
+// "1 day", "2 days". A zero gives an empty text, so it can be left out.
+function countWord(count: number, word: string) {
+  if (count === 0) {
+    return "";
+  }
+  if (count === 1) {
+    return "1 " + word;
+  }
+  return count + " " + word + "s";
+}
 
-export function formatWorkDuration(minutes: number) {
-  if (minutes <= 0) {
-    return "0m";
+// Put the big and the small part together, skipping an empty one.
+function joinParts(big: string, small: string) {
+  if (small === "") {
+    return big;
+  }
+  return big + " " + small;
+}
+
+export function formatTaskDuration(totalMinutes: number) {
+  if (totalMinutes < 1) {
+    return "less than a min";
   }
 
-  if (minutes < 60) {
-    return minutes + "m";
+  const totalHours = Math.floor(totalMinutes / 60);
+  const totalDays = Math.floor(totalHours / 24);
+
+  if (totalHours === 0) {
+    return countWord(totalMinutes, "min");
   }
 
-  const days = Math.floor(minutes / WORK_DAY_MINUTES);
-  const restOfDays = minutes % WORK_DAY_MINUTES;
-  const hours = Math.floor(restOfDays / 60);
-  const restMinutes = restOfDays % 60;
-
-  if (days > 0) {
-    if (hours > 0) {
-      return days + "d " + hours + "h";
-    }
-    if (restMinutes > 0) {
-      return days + "d " + restMinutes + "m";
-    }
-    return days + "d";
+  if (totalDays === 0) {
+    return joinParts(countWord(totalHours, "hr"), countWord(totalMinutes % 60, "min"));
   }
 
-  if (restMinutes > 0) {
-    return hours + "h " + restMinutes + "m";
+  if (totalDays < 7) {
+    return joinParts(countWord(totalDays, "day"), countWord(totalHours % 24, "hr"));
   }
 
-  return hours + "h";
+  const weeks = Math.floor(totalDays / 7);
+  return joinParts(countWord(weeks, "week"), countWord(totalDays % 7, "day"));
 }

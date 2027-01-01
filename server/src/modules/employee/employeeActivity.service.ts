@@ -4,7 +4,6 @@ import type { ServiceActor } from "../../types/service.types.js";
 import type { TaskStatus } from "../task/task.model.js";
 import type { MeetingStatus } from "../meeting/meeting.model.js";
 import { todayStart } from "../../utils/date.util.js";
-import { readTaskTime } from "../../utils/taskTime.util.js";
 import { syncLeaveAttendance } from "../../utils/leaveAttendance.util.js";
 
 // ---------------------------------------------------------------------------
@@ -226,10 +225,11 @@ export async function getEmployeeActivity(actor: ServiceActor, ids: EmployeeIds)
   const recentTasks = await repository.findRecentTasks(organizationId, employeeId, MAX_TIMELINE);
   recentTasks.forEach((task) => {
     if (task.status === "completed" && task.completedAt) {
-      // A finished task has a final answer to "how long did this take", so
-      // the line carries it. Its clock was stopped the moment it was
-      // completed, so every stretch is settled and the number never moves.
-      const time = readTaskTime(task.workSessions, dayStart);
+      // A finished task also says how long it took: from the moment it was
+      // given to the person until the moment it was completed.
+      const lastLine = task.assignmentHistory[task.assignmentHistory.length - 1];
+      const assignedAt = lastLine ? lastLine.at : task.createdAt;
+      const tookMilliseconds = task.completedAt.getTime() - assignedAt.getTime();
       events.push({
         id: "task-done-" + String(task._id),
         kind: "task",
@@ -237,7 +237,7 @@ export async function getEmployeeActivity(actor: ServiceActor, ids: EmployeeIds)
         title: task.title,
         at: task.completedAt,
         refId: String(task._id),
-        tookMinutes: time.settledMinutesTotal,
+        tookMinutes: Math.floor(tookMilliseconds / 60000),
       });
       return;
     }
@@ -359,23 +359,13 @@ export async function getEmployeeActivity(actor: ServiceActor, ids: EmployeeIds)
       },
       // Only the fields the panel draws, so the answer stays small even for
       // somebody carrying fifty tasks.
-      tasks: sortedTasks.slice(0, MAX_TASKS).map((task) => {
-        // How long this task has been worked on: today, and in total since
-        // the first time somebody started it. A stretch that is still running
-        // is not counted here - the browser adds it, so the figure on the
-        // screen keeps climbing between two answers.
-        const time = readTaskTime(task.workSessions, dayStart);
-        return {
-          _id: String(task._id),
-          title: task.title,
-          status: task.status,
-          priority: task.priority,
-          dueDate: task.dueDate,
-          settledMinutesToday: time.settledMinutesToday,
-          settledMinutesTotal: time.settledMinutesTotal,
-          runningSince: time.runningSince,
-        };
-      }),
+      tasks: sortedTasks.slice(0, MAX_TASKS).map((task) => ({
+        _id: String(task._id),
+        title: task.title,
+        status: task.status,
+        priority: task.priority,
+        dueDate: task.dueDate,
+      })),
       meetings: meetingsToday.slice(0, MAX_MEETINGS).map((meeting) => ({
         _id: String(meeting._id),
         title: meeting.title,

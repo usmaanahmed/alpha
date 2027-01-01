@@ -13,14 +13,6 @@ import { canSeeWorkOfEmployee } from "./leaveApprover.util.js";
 export { getLoggedInEmployee } from "./currentUser.util.js";
 export type { LoggedInEmployee } from "./currentUser.util.js";
 
-// Is this person allowed to give a task to somebody at all?
-//
-// The organization always can. An employee can in two different ways, and
-// they are not the same thing:
-// - the permission "tasks.assign" is ticked on their role, or
-// - they are the lead of at least one active team. A team lead is not a role:
-//   it is the employee the organization put at the head of a team, so they
-//   can always give work to their own people.
 // Who gave this task to the person holding it right now.
 //
 // The timeline is the honest answer and not assignedByEmployee: a task can
@@ -52,14 +44,6 @@ export function whoHoldsTheTask(task: any) {
   }
 
   return String(task.assignedTo);
-}
-
-export function canGiveTasks(me: LoggedInEmployee | null) {
-  if (!me) {
-    return true;
-  }
-
-  return can(me, PERMISSIONS.TASKS_ASSIGN) || me.isTeamLead;
 }
 
 // Is this person allowed to open the task, read its documents and read

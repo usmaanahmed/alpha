@@ -6,6 +6,7 @@ import { TaskFormDialog } from "@/components/tasks/TaskFormDialog";
 import { TaskStatusDialog } from "@/components/tasks/TaskStatusDialog";
 import { TaskReassignDialog } from "@/components/tasks/TaskReassignDialog";
 import { useTasks, useDeleteTask } from "@/hooks/useTasks";
+import { useAuth } from "@/context/AuthContext";
 import { useOpenCreateFromUrl } from "@/hooks/useOpenCreateFromUrl";
 import type { Task } from "@/types/task.types";
 
@@ -22,6 +23,8 @@ import type { Task } from "@/types/task.types";
 export function TasksPage() {
   const tasksQuery = useTasks("assigned");
   const deleteTask = useDeleteTask();
+  // Only an employee can filter by "me", the organization is not a person.
+  const { user } = useAuth();
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [taskToEdit, setTaskToEdit] = useState<Task | null>(null);
@@ -64,6 +67,7 @@ export function TasksPage() {
         tasks={tasksQuery.data || []}
         isLoading={tasksQuery.isLoading}
         showAssignee={true}
+        showDirectionFilter={Boolean(user?.employeeId)}
         // The organization has the tasks of everybody, so the list with
         // its columns answers more questions than the board.
         defaultView="list"

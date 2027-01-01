@@ -15,7 +15,7 @@ import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { EmployeeAvatar } from "@/components/common/EmployeeAvatar";
 import { TaskAttachmentPicker } from "@/components/tasks/TaskAttachmentPicker";
 import { TaskAttachmentList } from "@/components/tasks/TaskAttachmentList";
-import { TaskTimeSpent } from "@/components/tasks/TaskTimeSpent";
+import { TaskDuration } from "@/components/tasks/TaskDuration";
 import { TaskCommentList } from "@/components/tasks/TaskCommentList";
 import { TaskCommentForm } from "@/components/tasks/TaskCommentForm";
 import { TaskAssignmentTimeline } from "@/components/tasks/TaskAssignmentTimeline";
@@ -168,16 +168,8 @@ export function TaskDetailDialog(props: { task: Task | null; onClose: () => void
                   </span>
                 ) : null}
 
-                {/* What the task has really cost. A finished task says how
-                    long it took in the end, an open one says how much has
-                    gone into it so far. */}
-                <TaskTimeSpent
-                  settledMinutesToday={task.settledMinutesToday}
-                  settledMinutesTotal={task.settledMinutesTotal}
-                  runningSince={task.runningSince}
-                  isDone={task.status === "completed"}
-                  className="text-xs text-muted-foreground"
-                />
+                {/* How long it took, once it is completed. */}
+                <TaskDuration task={task} className="text-xs text-muted-foreground" />
               </div>
 
               {task.description ? (

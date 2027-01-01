@@ -321,6 +321,7 @@ export function TaskToolbar(props: {
                     // the dropdown filters are wiped.
                     ...EMPTY_TASK_FILTERS,
                     search: props.filters.search,
+                    direction: props.filters.direction,
                   })
                 }
               >

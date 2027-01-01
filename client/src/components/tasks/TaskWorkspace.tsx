@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { TaskToolbar } from "@/components/tasks/TaskToolbar";
 import type { TaskViewMode } from "@/components/tasks/TaskToolbar";
 import { TaskKanbanBoard } from "@/components/tasks/TaskKanbanBoard";
@@ -9,6 +10,13 @@ import { useAuth } from "@/context/AuthContext";
 import { FEATURES } from "@/lib/features";
 import type { Task } from "@/types/task.types";
 import { EMPTY_TASK_FILTERS, filterTasks } from "@/types/task.types";
+
+// The choices of the "who assigned it" filter.
+const DIRECTION_OPTIONS = [
+  { value: "all", label: "All" },
+  { value: "toMe", label: "Assigned to me" },
+  { value: "byMe", label: "Assigned by me" },
+];
 
 // Everything that is on a task page except the dialogs: the toolbar with
 // its three view tabs, then the Kanban board, the grouped list or the
@@ -30,8 +38,10 @@ export function TaskWorkspace(props: {
   onDelete?: (task: Task) => void;
   onUpdateStatus?: (task: Task) => void;
   onReassign?: (task: Task) => void;
+  // Show the "All / Assigned to me / Assigned by me" buttons.
+  showDirectionFilter?: boolean;
 }) {
-  const { hasFeature } = useAuth();
+  const { hasFeature, user } = useAuth();
 
   // Which views this organization has. The list is always there: it is what
   // the page falls back to when the SaaS owner took the two others away.
@@ -66,7 +76,7 @@ export function TaskWorkspace(props: {
   const openTask = props.tasks.find((task) => task._id === openTaskId) || null;
 
   // The views show only the tasks that answer the filters.
-  const visibleTasks = filterTasks(props.tasks, filters);
+  const visibleTasks = filterTasks(props.tasks, filters, user?.employeeId || null);
 
   return (
     <div className="flex flex-col gap-4">
@@ -78,6 +88,22 @@ export function TaskWorkspace(props: {
         onViewChange={setView}
         onCreate={props.onCreate}
       />
+
+      {props.showDirectionFilter ? (
+        <div className="flex flex-wrap gap-2">
+          {DIRECTION_OPTIONS.map((option) => (
+            <Button
+              key={option.value}
+              type="button"
+              size="sm"
+              variant={filters.direction === option.value ? "default" : "outline"}
+              onClick={() => setFilters({ ...filters, direction: option.value })}
+            >
+              {option.label}
+            </Button>
+          ))}
+        </div>
+      ) : null}
 
       {shownView === "board" ? (
         <TaskKanbanBoard

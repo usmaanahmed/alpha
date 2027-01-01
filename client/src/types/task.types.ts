@@ -109,15 +109,6 @@ export interface Task {
   dueDate: string | null;
   completedAt: string | null;
   estimatedHours: number;
-  // What the task really cost: the FINISHED minutes it spent in "in progress"
-  // today, and over its whole life. The server adds them up, so no screen has
-  // to walk the work stretches itself.
-  settledMinutesToday: number;
-  settledMinutesTotal: number;
-  // When the stretch of work that is still open began, or null when nobody is
-  // working on the task right now. The browser counts this one, so a running
-  // figure climbs on the screen instead of standing still.
-  runningSince: string | null;
   tags: string[];
   remarks: string;
   // The documents of the task itself. The files written inside a comment
@@ -187,6 +178,21 @@ export function getAssigneeName(task: Task) {
     return "Organization";
   }
   return task.assignedTo?.name || "Nobody";
+}
+
+// Who gave the task to the person holding it now. The last line of the
+// timeline knows that, also after a reassignment.
+export function getAssigner(task: Task) {
+  const history = task.assignmentHistory || [];
+  const lastLine = history[history.length - 1];
+  const person = lastLine ? lastLine.byEmployee : task.assignedByEmployee;
+
+  // No employee on that line means the organization account did it.
+  if (!person) {
+    return { _id: "", name: "Organization", photo: "" };
+  }
+
+  return person;
 }
 
 // The dropdowns and the table read the nice text from these two lists,
@@ -362,6 +368,8 @@ export interface TaskFilters {
   status: string;
   // "all", "task" or "request".
   kind: string;
+  // "all", "toMe" (assigned to me) or "byMe" (I assigned it).
+  direction: string;
   overdueOnly: boolean;
 }
 
@@ -373,12 +381,18 @@ export const EMPTY_TASK_FILTERS: TaskFilters = {
   priority: "all",
   status: "all",
   kind: "all",
+  direction: "all",
   overdueOnly: false,
 };
 
 // Keep only the tasks that answer every filter. The board and the table
 // both get the same list, so the two views always agree.
-export function filterTasks(tasks: Task[], filters: TaskFilters) {
+export function filterTasks(
+  tasks: Task[],
+  filters: TaskFilters,
+  // The logged in employee, or null for the organization account.
+  myEmployeeId: string | null
+) {
   const search = filters.search.trim().toLowerCase();
 
   return tasks.filter((task) => {
@@ -415,6 +429,14 @@ export function filterTasks(tasks: Task[], filters: TaskFilters) {
       if (assigneeId !== filters.assigneeId) {
         return false;
       }
+    }
+
+    if (filters.direction === "toMe" && task.assignedTo?._id !== myEmployeeId) {
+      return false;
+    }
+
+    if (filters.direction === "byMe" && task.assignedByEmployee?._id !== myEmployeeId) {
+      return false;
     }
 
     if (filters.kind === "request" && !isRequest(task)) {

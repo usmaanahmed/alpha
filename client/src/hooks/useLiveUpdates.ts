@@ -22,8 +22,10 @@ const KEYS_OF_MODULE: Record<string, string[]> = {
   // counts on its own side.
   tasks: [
     "tasks",
-    "taskRequests",
-    "myTaskRequests",
+    // One task opened on its own, and the discussion of an open task, so a new
+    // comment shows up without closing and opening the task again.
+    "task",
+    "task-comments",
     "dashboard-stats",
     "task-progress",
     "department-tasks",

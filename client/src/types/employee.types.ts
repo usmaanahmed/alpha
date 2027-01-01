@@ -105,8 +105,8 @@ export interface EmployeeActivityEvent {
   at: string;
   // Which record to open, empty when the line opens nothing.
   refId: string;
-  // Only a finished task carries this: the minutes of work it took, added up
-  // over every stretch somebody spent on it.
+  // Only a finished task carries this: the minutes between the task being
+  // assigned and being completed.
   tookMinutes?: number;
 }
 
@@ -117,13 +117,6 @@ export interface EmployeeActivityTask {
   status: TaskStatus;
   priority: TaskPriority;
   dueDate: string | null;
-  // The minutes of FINISHED work on this task, today and in total. Only the
-  // time it spent in "in progress" is counted, and the stretch that is still
-  // running is not in here - runningSince is, and the browser adds it.
-  settledMinutesToday: number;
-  settledMinutesTotal: number;
-  // When the current stretch of work began, or null when nobody is on it.
-  runningSince: string | null;
 }
 
 // One meeting of today.

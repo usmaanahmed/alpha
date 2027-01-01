@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { useDraggable } from "@dnd-kit/core";
+import { useAuth } from "@/context/AuthContext";
 import { GripVertical, MoreHorizontal, Paperclip, MessageSquare } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,7 +13,7 @@ import {
 import { TaskTypeBadge } from "@/components/tasks/TaskTypeBadge";
 import { TaskReassignedBadge } from "@/components/tasks/TaskReassignedBadge";
 import { TaskKindBadge } from "@/components/tasks/TaskKindBadge";
-import { TaskTimeSpent } from "@/components/tasks/TaskTimeSpent";
+import { TaskDuration } from "@/components/tasks/TaskDuration";
 import { TaskWhatsAppButton } from "@/components/tasks/TaskWhatsAppButton";
 import { PersonInline } from "@/components/common/PersonInline";
 import type { Task, TaskPriority } from "@/types/task.types";
@@ -23,6 +24,7 @@ import {
   getPreviousAssignee,
   getTaskAttachments,
   getAssigneeName,
+  getAssigner,
 } from "@/types/task.types";
 
 interface TaskCardProps {
@@ -53,6 +55,7 @@ function getPriorityVariant(priority: TaskPriority) {
 // status of this task cannot drag the card, the card is only readable.
 export function TaskCard(props: TaskCardProps) {
   const task = props.task;
+  const { user } = useAuth();
   const canDrag = task.canUpdateStatus;
 
   // useDraggable gives us everything dnd-kit needs on this card:
@@ -211,15 +214,15 @@ export function TaskCard(props: TaskCardProps) {
         ) : null}
       </div>
 
-      {/* How long the card has been worked on. It draws nothing for a task
-          nobody has started, so a fresh board stays clean. */}
-      <TaskTimeSpent
-        settledMinutesToday={task.settledMinutesToday}
-        settledMinutesTotal={task.settledMinutesTotal}
-        runningSince={task.runningSince}
-        isDone={task.status === "completed"}
-        className="text-xs text-muted-foreground"
-      />
+      {/* How long it took, only on a completed card. */}
+      <TaskDuration task={task} className="text-xs text-muted-foreground" />
+
+      {/* Who gave me this, when it was somebody else. */}
+      {getAssigner(task)._id !== user?.employeeId ? (
+        <span className="text-xs text-muted-foreground">
+          Assigned by {getAssigner(task).name}
+        </span>
+      ) : null}
 
       {/* The two counters: how many documents and how many comments this
           task has. Pressing them opens the task on that same content, so

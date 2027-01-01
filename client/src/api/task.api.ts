@@ -30,10 +30,11 @@ export interface TaskReassignValues {
   resetStatus: boolean;
 }
 
-// "assigned" = the tasks I received, "created" = the tasks I gave.
+// "assigned" = the tasks I received, "created" = the tasks I gave,
+// "mine" = both of them together.
 // An organization always gets every task of the organization, so for
 // the organization pages this value does not change anything.
-export type TaskView = "assigned" | "created";
+export type TaskView = "assigned" | "created" | "mine";
 
 // One single task, for the screens that know an id but do not hold the list.
 // The leave approval screen uses it: it lists the tasks that would stall if a

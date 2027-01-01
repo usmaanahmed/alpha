@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useAuth } from "@/context/AuthContext";
 import {
   ChevronDown,
   ChevronRight,
@@ -24,7 +25,7 @@ import { TaskReassignedBadge } from "@/components/tasks/TaskReassignedBadge";
 import { TaskTypeBadge } from "@/components/tasks/TaskTypeBadge";
 import { TaskKindBadge } from "@/components/tasks/TaskKindBadge";
 import { TaskPriorityFlag } from "@/components/tasks/TaskPriorityFlag";
-import { TaskTimeSpent } from "@/components/tasks/TaskTimeSpent";
+import { TaskDuration } from "@/components/tasks/TaskDuration";
 import { TaskWhatsAppButton } from "@/components/tasks/TaskWhatsAppButton";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -37,6 +38,7 @@ import {
   isTaskLate,
   getTaskAttachments,
   getAssigneeName,
+  getAssigner,
   isRequest,
 } from "@/types/task.types";
 
@@ -115,7 +117,7 @@ function ColumnHeader(props: { showAssignee: boolean }) {
       <span className="hidden w-24 shrink-0 sm:block">Start</span>
       <span className="w-24 shrink-0">Due Date</span>
       <span className="w-24 shrink-0">Priority</span>
-      <span className="hidden w-28 shrink-0 lg:block">Time spent</span>
+      <span className="hidden w-28 shrink-0 lg:block">Time taken</span>
       <span className="hidden w-12 shrink-0 sm:block">Attach</span>
       <span className="hidden w-12 shrink-0 sm:block">Chat</span>
       <span className="w-10 shrink-0">Share</span>
@@ -138,6 +140,8 @@ function TaskRow(props: {
   const attachments = getTaskAttachments(task);
   const commentCount = task.commentCount || 0;
   const late = isTaskLate(task);
+  const { user } = useAuth();
+  const assigner = getAssigner(task);
 
   return (
     <div className="flex items-center gap-3 border-b px-4 py-3 last:border-b-0 hover:bg-muted/40">
@@ -151,6 +155,13 @@ function TaskRow(props: {
         >
           {task.title}
         </button>
+
+        {/* Who gave this task, when it was somebody else. */}
+        {assigner._id !== user?.employeeId ? (
+          <p className="truncate text-xs text-muted-foreground">
+            Assigned by {assigner.name}
+          </p>
+        ) : null}
 
         {isRequest(task) || task.taskType || task.tags.length > 0 || getReassignmentCount(task) > 0 ? (
           <div className="mt-1 flex flex-wrap items-center gap-1">
@@ -203,15 +214,9 @@ function TaskRow(props: {
         <TaskPriorityFlag priority={task.priority} />
       </span>
 
-      {/* The hours that really went into the task. A task nobody started
-          leaves the cell empty rather than writing a zero in it. */}
+      {/* How long it took. The cell stays empty until the task is completed. */}
       <span className="hidden w-28 shrink-0 text-xs text-muted-foreground lg:block">
-        <TaskTimeSpent
-          settledMinutesToday={task.settledMinutesToday}
-          settledMinutesTotal={task.settledMinutesTotal}
-          runningSince={task.runningSince}
-          isDone={task.status === "completed"}
-        />
+        <TaskDuration task={task} />
       </span>
 
       {/* Attach — the paperclip and the number of documents. When the task

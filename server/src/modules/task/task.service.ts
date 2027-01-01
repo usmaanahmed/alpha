@@ -28,8 +28,6 @@ import { PERMISSIONS } from "../../config/permissions.js";
 import { getMyTeamMemberIds } from "../../utils/team.util.js";
 import { notifyTaskAssigned, notifyTaskProgress, notifyTaskProgressToAssignee, notifyTaskChanged } from "../../utils/notification.util.js";
 import { deleteTaskFile } from "../../middlewares/upload.middleware.js";
-import { readTaskTime } from "../../utils/taskTime.util.js";
-import { todayStart } from "../../utils/date.util.js";
 
 // ---------------------------------------------------------------------------
 // Small helpers used by the routes below
@@ -293,21 +291,6 @@ function keepFirstAssignmentLine(task: TaskDocument) {
 
 // Every task in a list gets a few extra true/false fields, so the React
 // side knows which buttons it can show for that row.
-// How long the task has been worked on, added to the answer so that no
-// screen has to add up the work stretches for itself.
-//
-// Only the finished stretches are counted. The one still running is handed
-// over as the moment it began, and the browser keeps counting it on screen.
-function addTimeSpent(task: TaskDetails) {
-  const time = readTaskTime(task.workSessions || [], todayStart());
-  return {
-    ...task,
-    settledMinutesToday: time.settledMinutesToday,
-    settledMinutesTotal: time.settledMinutesTotal,
-    runningSince: time.runningSince,
-  };
-}
-
 function addPermissionFlags(task: TaskDetails, me: LoggedInEmployee | null, myEmployeeId: string | null) {
   // The organization can change every task of its own organization. An
   // employee can change the tasks it created itself, and only while its role
@@ -329,7 +312,8 @@ function addPermissionFlags(task: TaskDetails, me: LoggedInEmployee | null, myEm
     canEdit: canEdit,
     // While the task is in review the assignee cannot change the status,
     // so the status control is hidden for them (the server checks it too).
-    canUpdateStatus: canEdit || iGaveIt || (isMyTask && task.status !== "in_review"),
+    // A completed task is locked: nobody can move it anymore.
+    canUpdateStatus: task.status !== "completed" && (canEdit || iGaveIt || (isMyTask && task.status !== "in_review")),
     canReassign: canEdit && !isClosed,
     // May this person add to the task: write a comment, hang a file on it?
     //
@@ -401,7 +385,7 @@ export async function getAssignableEmployees(actor: ServiceActor) {
   };
 }
 
-// GET /api/tasks?view=assigned|created
+// GET /api/tasks?view=assigned|created|mine
 // Who sees what:
 // - the organization, and an employee whose role carries "tasks.view_all",
 //   see every task of the organization,
@@ -412,9 +396,17 @@ export async function getAllTasks(actor: ServiceActor, options: TaskOptions) {
   const organizationId = String(actor.user?.organizationId);
   const me = actor.employee;
   const filter: Record<string, unknown> = { organization: organizationId };
+  // "view=mine" is the My Tasks page: everything I received AND everything I
+  // gave, whatever my role is. The page itself lets me filter between the two.
+  if (me && options.view === "mine") {
+    filter.$or = [
+      { assignedTo: me.employee._id },
+      { assignedByEmployee: me.employee._id },
+    ];
+  }
   // "view=created" still narrows the list down for somebody who may read
   // everything, because that is the "the tasks I gave" page asking.
-  if (me && can(me, PERMISSIONS.TASKS_VIEW_ALL)) {
+  else if (me && can(me, PERMISSIONS.TASKS_VIEW_ALL)) {
     if (options.view === "created") {
       filter.assignedByEmployee = me.employee._id;
     }
@@ -444,7 +436,7 @@ export async function getAllTasks(actor: ServiceActor, options: TaskOptions) {
     return line ? line.count : 0;
   }
   const tasksWithFlags = tasks.map((task) => ({
-    ...addPermissionFlags(addTimeSpent(addFirstAssignmentLine(task)), me, myEmployeeId),
+    ...addPermissionFlags(addFirstAssignmentLine(task), me, myEmployeeId),
     commentCount: countCommentsOf(String(task._id)),
   }));
   return {
@@ -573,7 +565,7 @@ export async function getOneTask(actor: ServiceActor, ids: TaskIds) {
   return {
     status: "success",
     data: {
-      ...addPermissionFlags(addTimeSpent(addFirstAssignmentLine(task)), me, myEmployeeId),
+      ...addPermissionFlags(addFirstAssignmentLine(task), me, myEmployeeId),
       commentCount: commentCount,
     },
   };
@@ -658,6 +650,13 @@ export async function updateTask(actor: ServiceActor, input: TaskInput, ids: Tas
     };
   }
   const status = input.status;
+  // A completed task is locked. Its other details can still be corrected.
+  if (task.status === "completed" && status !== "completed") {
+    return {
+      status: "invalid",
+      message: "A completed task cannot be moved",
+    };
+  }
   // The edit form can also change the receiver. When that happens we write
   // a line in the timeline too, otherwise the timeline would say the task
   // never moved while it really did.
@@ -785,17 +784,21 @@ export async function updateTaskStatus(actor: ServiceActor, input: TaskStatusInp
       };
     }
   }
+  // A completed task is locked for everybody, the organization included.
+  if (task.status === "completed") {
+    return {
+      status: "forbidden",
+      message: "A completed task cannot be moved",
+    };
+  }
   const status = input.status;
   // Where the task was before this request. We read it now, because two
   // lines below task.status is already the new one, and the notification is
   // only worth sending when the card really moved.
   const statusBefore = task.status;
-  if (status === "completed" && task.status !== "completed") {
-    task.completedAt = new Date();
-  }
-  if (status !== "completed") {
-    task.completedAt = null;
-  }
+  // The task was not completed before (checked above), so a completion date
+  // only has to be written when it becomes completed now.
+  task.completedAt = status === "completed" ? new Date() : null;
   task.status = status;
   task.remarks = input.remarks || "";
   await repository.saveTask(task);

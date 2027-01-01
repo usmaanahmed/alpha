@@ -20,7 +20,6 @@ import loanRoutes from "./loan/loan.routes.js";
 import medicalRoutes from "./medical/medical.routes.js";
 import loanRequestRoutes from "./loanRequest/loanRequest.routes.js";
 import carCompanyRoutes from "./carCompany/carCompany.routes.js";
-import taskRequestRoutes from "./taskRequest/taskRequest.routes.js";
 import dashboardRoutes from "./dashboard/dashboard.routes.js";
 import notificationRoutes from "./notification/notification.routes.js";
 
@@ -34,7 +33,6 @@ router.use("/departments", departmentRoutes);
 router.use("/employees", employeeRoutes);
 router.use("/teams", teamRoutes);
 router.use("/tasks", taskRoutes);
-router.use("/task-requests", taskRequestRoutes);
 router.use("/task-types", taskTypeRoutes);
 router.use("/meetings", meetingRoutes);
 router.use("/meeting-types", meetingTypeRoutes);

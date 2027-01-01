@@ -21,7 +21,6 @@ import { EmployeeDashboardPage } from "@/pages/employee/EmployeeDashboardPage";
 import { MyTasksPage } from "@/pages/employee/MyTasksPage";
 import { MyTeamPage } from "@/pages/employee/MyTeamPage";
 import { TeamTasksPage } from "@/pages/employee/TeamTasksPage";
-import { TaskRequestsPage } from "@/pages/employee/TaskRequestsPage";
 import { HolidaysPage } from "@/pages/hr/HolidaysPage";
 import { LeaveTypesPage } from "@/pages/hr/LeaveTypesPage";
 import { LeaveRequestsPage } from "@/pages/hr/LeaveRequestsPage";
@@ -143,8 +142,6 @@ export function AppRoutes() {
             <Route path="tasks" element={<TasksPage />} />
           </Route>
 
-          {/* Answering the task requests of the employees (the organization account) */}
-          <Route path="task-requests" element={<TaskRequestsPage />} />
 
           <Route element={<PermissionRoute permission={PERMISSIONS.ROLES_VIEW} />}>
             <Route path="roles" element={<RolesPage />} />
@@ -243,7 +240,6 @@ export function AppRoutes() {
             <Route path="my-team" element={<MyTeamPage />} />
           </Route>
           <Route path="team-tasks" element={<TeamTasksPage />} />
-          <Route path="task-requests" element={<TaskRequestsPage />} />
           <Route path="my-meetings" element={<MyMeetingsPage />} />
           <Route path="my-leaves" element={<MyLeavesPage />} />
           <Route path="my-attendance" element={<MyAttendancePage />} />

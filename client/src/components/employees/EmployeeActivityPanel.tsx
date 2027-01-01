@@ -17,7 +17,6 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { TaskPriorityFlag } from "@/components/tasks/TaskPriorityFlag";
-import { TaskTimeSpent } from "@/components/tasks/TaskTimeSpent";
 import { useEmployeeActivity } from "@/hooks/useEmployees";
 import { useAuth } from "@/context/AuthContext";
 import { FEATURES } from "@/lib/features";
@@ -25,7 +24,7 @@ import {
   formatTime,
   formatDay,
   formatTimeAgo,
-  formatWorkDuration,
+  formatTaskDuration,
 } from "@/lib/date";
 import { getStatusLabel } from "@/types/task.types";
 import { getMeetingStatusLabel } from "@/types/meeting.types";
@@ -814,16 +813,6 @@ function TaskLine(props: { task: EmployeeActivityTask; today: string }) {
           <span className="text-[11px] text-muted-foreground">
             {getStatusLabel(task.status)}
           </span>
-
-          {/* What the task has cost so far. It draws nothing at all for a
-              task nobody has started yet, so an untouched list stays quiet. */}
-          <TaskTimeSpent
-            settledMinutesToday={task.settledMinutesToday}
-            settledMinutesTotal={task.settledMinutesTotal}
-            runningSince={task.runningSince}
-            isDone={false}
-            className="text-[11px] text-muted-foreground"
-          />
         </div>
       </div>
 
@@ -949,7 +938,7 @@ function TimelineEvent(props: {
           carries the chip. */}
       {props.event.tookMinutes ? (
         <span className="shrink-0 self-center rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">
-          took {formatWorkDuration(props.event.tookMinutes)}
+          took {formatTaskDuration(props.event.tookMinutes)}
         </span>
       ) : null}
 

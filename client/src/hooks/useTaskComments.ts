@@ -21,6 +21,7 @@ export function useTaskComments(taskId: string | null) {
     queryKey: ["task-comments", taskId],
     queryFn: () => getTaskCommentsRequest(String(taskId)),
     enabled: taskId !== null,
+    refetchOnWindowFocus: true,
   });
 }
 
